@@ -41,6 +41,9 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 4px;font-weight:80
 .info{flex:1}
 .name{font-size:26px;font-weight:800;line-height:1.1}
 .status{color:#d6d0f3;font-size:15px}
+.song{color:#fff;font-size:17px;font-weight:600;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}
+.song small{display:block;color:#d6d0f3;font-weight:400;font-size:15px}
+.song:empty{display:none}
 .eq{display:flex;gap:4px;align-items:flex-end;height:30px}
 .eq i{width:6px;background:var(--rose);border-radius:3px;height:6px}
 .playing .eq i{animation:b 1s ease-in-out infinite}
@@ -98,6 +101,7 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
       <div class="info">
         <div class="name" id="name">K-LOVE</div>
         <div class="status" id="status">Ready</div>
+        <div class="song" id="song" aria-live="polite"></div>
       </div>
       <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </div>
@@ -119,12 +123,12 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
 {
   // Edit this list to add or remove stations. Only these streams can be played.
   const STATIONS = [
-    {id:'klove',    name:'K-LOVE',           desc:'Positive, encouraging hits', url:'https://maestro.emfcdn.com/stream_for/k-love/web/aac'},
-    {id:'air1',     name:'Air1',             desc:'Worship music',              url:'https://maestro.emfcdn.com/stream_for/air1/web/aac'},
-    {id:'pop',      name:'K-LOVE POP!',      desc:'Upbeat Christian pop',        url:'https://maestro.emfcdn.com/stream_for/k-love-pop/web/aac'},
-    {id:'christmas',name:'K-LOVE Christmas', desc:'Christmas music',            url:'https://maestro.emfcdn.com/stream_for/k-love-christmas/web/aac'},
-    {id:'k90s',     name:'K-LOVE 90s',       desc:'Hits from the 1990s',        url:'https://maestro.emfcdn.com/stream_for/k-love-90s/web/aac'},
-    {id:'k2000s',   name:'K-LOVE 2000s',     desc:'Hits from the 2000s',        url:'https://maestro.emfcdn.com/stream_for/k-love-2000s/web/aac'}
+    {id:'klove',    name:'K-LOVE',           desc:'Positive, encouraging hits', url:'https://maestro.emfcdn.com/stream_for/k-love/web/aac', ch:5},
+    {id:'air1',     name:'Air1',             desc:'Worship music',              url:'https://maestro.emfcdn.com/stream_for/air1/web/aac', ch:3},
+    {id:'pop',      name:'K-LOVE POP!',      desc:'Upbeat Christian pop',        url:'https://maestro.emfcdn.com/stream_for/k-love-pop/web/aac', ch:12},
+    {id:'christmas',name:'K-LOVE Christmas', desc:'Christmas music',            url:'https://maestro.emfcdn.com/stream_for/k-love-christmas/web/aac', ch:2},
+    {id:'k90s',     name:'K-LOVE 90s',       desc:'Hits from the 1990s',        url:'https://maestro.emfcdn.com/stream_for/k-love-90s/web/aac', ch:17},
+    {id:'k2000s',   name:'K-LOVE 2000s',     desc:'Hits from the 2000s',        url:'https://maestro.emfcdn.com/stream_for/k-love-2000s/web/aac', ch:18}
   ];
 
   const $ = id => document.getElementById(id);
@@ -175,10 +179,34 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
     }
   }
 
+  /* Song and singer, from K-LOVE's own "now playing" list (checked every 15 seconds while playing) */
+  let nowT=null, lastSong='';
+  function showSong(title, artist){
+    const el=$('song'); el.textContent='';
+    if(!title) { lastSong=''; return; }
+    const t=document.createElement('span'); t.textContent='♪ '+title; el.appendChild(t);
+    if(artist){ const a=document.createElement('small'); a.textContent=artist; el.appendChild(a); }
+    if(lastSong!==title+artist && 'mediaSession' in navigator && window.MediaMetadata){
+      try{ navigator.mediaSession.metadata=new MediaMetadata({title, artist:artist||'', album:current.name}); }catch(e){}
+    }
+    lastSong=title+artist;
+  }
+  async function fetchSong(){
+    const st=current; if(!st.ch || !playing) return;
+    try{
+      const j=await fetch('https://www.klove.com/api/music/nowPlaying?channelId='+st.ch, {cache:'no-store'}).then(r=>r.ok?r.json():null);
+      if(st!==current || !playing) return;
+      const n=j && j.nowPlaying;
+      showSong(n && n.songTitle ? String(n.songTitle) : '', n && n.artistName ? String(n.artistName) : '');
+    }catch(e){}
+  }
+  function songWatch(on){ clearInterval(nowT); nowT=null; if(on){ fetchSong(); nowT=setInterval(()=>{ if(!document.hidden) fetchSong(); }, 15000); } else showSong('',''); }
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && playing) fetchSong(); });
+
   function stop(){
     audio.pause();
     audio.removeAttribute('src'); audio.load(); // fully disconnect from the stream
-    playing = false; setStatus('Stopped'); render();
+    playing = false; setStatus('Stopped'); songWatch(false); render();
   }
 
   $('play').addEventListener('click', () => { playing ? stop() : start(); });
@@ -187,10 +215,10 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
     const b = e.target.closest('.st'); if (!b) return;
     current = STATIONS.find(s => s.id === b.dataset.id);
     store.set('station', current.id);
-    render(); start();
+    showSong('',''); render(); start().then(()=>{ if(playing) songWatch(true); });
   });
 
-  audio.addEventListener('playing', () => { playing = true; setStatus('Live now'); render(); });
+  audio.addEventListener('playing', () => { const was=playing; playing = true; setStatus('Live now'); render(); if(!was || !nowT) songWatch(true); });
   audio.addEventListener('waiting', () => setStatus('Buffering…'));
   audio.addEventListener('error', () => {
     if (!audio.getAttribute('src')) return;

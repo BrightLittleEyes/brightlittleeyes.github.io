@@ -394,7 +394,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-11-29v1';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-11-29m1';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1536,6 +1536,12 @@ function normalizeMain(d){
   if(c.v < 57){                       // Bekah: radio is added to a Fun Choice (knit + radio), not a choice of its own
     c.tags.fun = (c.tags.fun||[]).filter(t=>t.id!=='radio');
     c.v = 57;
+  }
+  if(c.v < 58){                       // Bekah: Christian Music is also a Fun Choice of its own, to just listen quietly (the radio app plays while it's picked and not checked off)
+    c.tags.fun = c.tags.fun||[];
+    if(!c.tags.fun.some(t=>t.id==='radio'))
+      c.tags.fun.push({id:'radio', name:'Christian Music', sub:'Just listen quietly. Headphones in the school room.', gate:true, noRadio:true, links:[{name:'Open Christian Music', url:'/radio/'}]});
+    c.v = 58;
   }
   return c;
 }

@@ -258,6 +258,7 @@ body.theme-dance .block.weekend h2{font-family:"Fredoka",sans-serif}
 #vidClose{min-height:48px;border:0;border-radius:12px;background:#fff;color:#22303C;font-weight:700;font-size:17px;cursor:pointer}
 button.applink{border:0;cursor:pointer;font:inherit;font-weight:700}
 .taglinks{display:flex;gap:8px;flex-wrap:wrap}
+.vidpick{margin-top:8px;min-height:44px;max-width:100%;padding:10px 14px;border-radius:10px;border:2px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;font-size:16px;cursor:pointer}
 .momonly{margin-top:6px;font-size:13px;color:var(--muted);font-weight:700}
 .kidswitch{display:flex;gap:8px;justify-content:center;margin:10px 0 4px;flex-wrap:wrap}
 .kidswitch button{min-height:44px;padding:0 20px;border-radius:22px;border:2px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;font-size:16px;cursor:pointer}
@@ -393,7 +394,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-11-29r4';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-11-29v1';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1858,6 +1859,28 @@ function radioHTML(i){
   if(radiosUsed(i.id)>=2) return `<div class="momonly">Radio is already added to 2 Fun Choices today.</div>`;
   return `<div class="slot"><button class="remindbtn" data-radio="${esc(i.id)}">♪ Add Christian Radio</button></div>`;
 }
+/* Craft how-to videos: one drop-down, grouped by craft, easiest first */
+const VID_INFO = {
+  'Du2ClKNihvY':['Bracelets',1,'Spiral staircase (easiest)'], 'KOuCM6QPRlM':['Bracelets',2,'Candy stripe, easy (4 strings)'], '3R2jD6j3pDI':['Bracelets',3,'Candy stripe, more colors'],
+  'aMVNXeL_E6w':['Crochet',1,'Learn to crochet'], 'KE4rZ_7JzEc':['Crochet',2,'First stitches: single & double crochet'],
+  '9tYzlZa4u5s':['Crochet',3,'Name blanket: C2C stitch'], 'yn0o08cfUuY':['Crochet',4,'Name blanket: letters'],
+  '_ITKAjedx0w':['Cross stitch',1,'Stamped cross stitch (no counting)'],
+  'Tff3ng-djtk':['Knitting',1,'Learn to knit']
+};
+function vidGroup(l){
+  const k=VID_INFO[l.video]; if(k) return k;
+  const n=String(l.name||'').replace(/^▶\s*/,''), low=n.toLowerCase();
+  const g = /bracelet/.test(low)?'Bracelets' : /crochet|blanket/.test(low)?'Crochet' : /cross/.test(low)?'Cross stitch' : /knit/.test(low)?'Knitting' : 'More videos';
+  return [g, 99, n];
+}
+function videoMenu(vids){
+  const groups={};
+  vids.forEach(l=>{ const [g,o,label]=vidGroup(l); (groups[g]=groups[g]||[]).push({o,label,v:l.video}); });
+  const names=Object.keys(groups).sort((a,b)=>(a==='More videos')-(b==='More videos') || a.localeCompare(b));
+  return `<div class="taglinks"><select class="vidpick" aria-label="Watch a how-to video"><option value="">▶ Watch a how-to video…</option>${
+    names.map(g=>`<optgroup label="${esc(g)}">${groups[g].sort((a,b)=>a.o-b.o).map(x=>`<option value="${esc(x.v)}">${esc(x.label)}</option>`).join('')}</optgroup>`).join('')
+  }</select></div>`;
+}
 function rowHTML(i, ord){
   const D=S.data, on=isOn(i);
   let extra='';
@@ -1872,7 +1895,10 @@ function rowHTML(i, ord){
     if(tag && tag.timer) extra += timerBox(i.id);
     if(tag && radioAddOn(i) && !noRadioTag(tag)) extra += radioHTML(i);
     if(tag && Array.isArray(tag.links) && tag.links.length && !tag.gate){
-      extra += `<div class="taglinks">${tag.links.map(l=> l.video
+      const vids=tag.links.filter(l=>l.video), others=tag.links.filter(l=>!l.video);
+      if(vids.length>=3) extra += videoMenu(vids);
+      const shown = vids.length>=3 ? others : tag.links;
+      if(shown.length) extra += `<div class="taglinks">${shown.map(l=> l.video
         ? `<button type="button" class="applink" data-video="${esc(l.video)}" data-vtitle="${esc(l.name)}">${esc(l.name)}</button>`
         : `<a class="applink" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</div>`;
     } else if(tag && Array.isArray(tag.links) && tag.links.length){
@@ -2031,6 +2057,12 @@ function openPicker(slotId){
 function closePicker(){ $('#scrim').hidden=true; S.picking=null; }
 
 /* ---------- board events ---------- */
+/* the craft video drop-down: picking one plays it, then the menu goes back to its title */
+$('#app').addEventListener('change', e=>{
+  const sel=e.target.closest('select.vidpick'); if(!sel || !sel.value) return;
+  const opt=sel.options[sel.selectedIndex], id=sel.value; sel.value='';
+  openVideo(id, opt ? opt.textContent : 'Video');
+});
 $('#app').addEventListener('click', async e=>{
   const t=e.target.closest('button'); if(!t) return;
   const D=S.data;

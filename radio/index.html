@@ -72,10 +72,20 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
 .gcard input{font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
 .gcard button,.gcard a{font:600 17px Outfit,system-ui,sans-serif;min-height:48px;border-radius:12px;border:0;background:var(--deep);color:#fff;cursor:pointer;display:grid;place-items:center;text-decoration:none}
 .gcard a{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.rule{margin-top:14px;background:#ffffff1a;border-radius:12px;padding:10px 14px;color:#fff;font-size:15px}
+.rule[hidden]{display:none}
 .gmsg{color:#c2304d;min-height:1.4em;font-size:15px}
 </style>
 </head>
 <body>
+<div class="gate" id="funlock" hidden>
+  <div class="gcard">
+    <h2>Radio time is Fun Choice time</h2>
+    <p>On your Rhythm board, pick <b>Christian Radio</b> for a Fun Choice. You can pick it for two Fun Choices a day. When you check that Fun Choice off, the radio turns off.</p>
+    <a href="/rhythm/">Go to my Rhythm board</a>
+    <button type="button" id="funAgain">I picked it. Check again</button>
+  </div>
+</div>
 <div class="gate" id="gate">
   <form class="gcard" id="gform" autocomplete="off">
     <h2>Christian Radio</h2>
@@ -111,6 +121,7 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
       <input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume">
     </label>
     <div class="err" id="err" role="alert"></div>
+    <div class="rule" id="rule" hidden>School room: headphones on. Other rooms: out loud only if no one needs quiet.</div>
   </section>
 
   <h2>Stations</h2>
@@ -167,7 +178,7 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
   }
 
   async function start(){
-    if(!document.getElementById('gate').hidden) return;
+    if(!document.getElementById('gate').hidden || !document.getElementById('funlock').hidden) return;
     showError('');
     setStatus('Connecting…');
     // Add a cache-buster so the stream starts live, not from an old buffer.
@@ -244,6 +255,7 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
   // Block right-click menu so students can't "open in new tab" anything
   document.addEventListener('contextmenu', e => e.preventDefault());
 
+  window.radioStop = () => { if(playing) stop(); };
   render();
 }
 </script>
@@ -255,11 +267,42 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
   const read=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
   const write=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
   const allowed=new Set();
-  const addCfg=c=>{ if(!c) return; [c.pwParent,c.pwKid].forEach(h=>h&&allowed.add(h)); Object.values(c.kids||{}).forEach(k=>k&&k.pw&&allowed.add(k.pw)); };
+  let bekah = read('radio:bekah') || '';   // Bekah's password (scrambled): her radio only plays during a radio Fun Choice
+  const addCfg=c=>{ if(!c) return; [c.pwParent,c.pwKid].forEach(h=>h&&allowed.add(h)); Object.values(c.kids||{}).forEach(k=>k&&k.pw&&allowed.add(k.pw)); if(c.pwKid) bekah=c.pwKid; };
   try{ addCfg(JSON.parse(read('rhythm:config')||'null')); }catch(e){}
   try{ JSON.parse(read('radio:hashes')||'[]').forEach(h=>allowed.add(h)); }catch(e){}
   const unlocked=()=>{ const r=read('rhythm:role'), ok=read('radio:ok'); return (r && allowed.has(r)) || (ok && allowed.has(ok)); };
-  const open=()=>{ gate.hidden=true; };
+  const who=()=>{ const r=read('rhythm:role'), ok=read('radio:ok'); return r && allowed.has(r) ? r : ok && allowed.has(ok) ? ok : ''; };
+  const open=()=>{ gate.hidden=true; checkFun(); };
+
+  /* Bekah: the radio works only while one of her Fun Choices today is Christian Radio and not checked off yet */
+  const funlock=document.getElementById('funlock'), rule=document.getElementById('rule');
+  const pad=n=>String(n).padStart(2,'0'), today=()=>{ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+  const DAY='https://firestore.googleapis.com/v1/projects/survivor51-league/databases/(default)/documents/rhythm_days/';
+  function setFun(ok, isBekah){
+    funlock.hidden = ok; rule.hidden = !(ok && isBekah);
+    if(!ok && window.radioStop) window.radioStop();
+  }
+  let checking=false;
+  async function checkFun(){
+    if(!gate.hidden || checking) return;
+    if(!bekah || who()!==bekah){ setFun(true, false); return; }
+    checking=true;
+    const key=today(), picked=new Set(), done=new Set();
+    const take=(slots,checks)=>{ Object.entries(slots||{}).forEach(([k,v])=>{ if(v==='radio') picked.add(k); }); Object.entries(checks||{}).forEach(([k,v])=>{ if(v) done.add(k); }); };
+    try{ const loc=JSON.parse(read('rhythm:'+key)||'null'); if(loc) take(loc.slots, loc.checks); }catch(e){}
+    try{
+      const r=await fetch(DAY+key, {cache:'no-store'});
+      if(r.ok){ const f=((await r.json()).fields)||{};
+        const m=x=>Object.fromEntries(Object.entries((x&&x.mapValue&&x.mapValue.fields)||{}).map(([k,v])=>[k, v.stringValue!==undefined?v.stringValue:v.booleanValue]));
+        take(m(f.slots), m(f.checks)); }
+    }catch(e){}
+    checking=false;
+    setFun([...picked].some(k=>!done.has(k)), true);
+  }
+  document.getElementById('funAgain').addEventListener('click', checkFun);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkFun(); });
+  setInterval(()=>{ if(!document.hidden) checkFun(); }, 30000);
   if(unlocked()) open();
 
   /* The board's settings online (same database the board uses) */
@@ -267,11 +310,12 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
   const online = fetch(URL, {cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
     const f=(j&&j.fields)||{}, str=x=>x&&x.stringValue;
     const hs=[str(f.pwParent), str(f.pwKid)];
+    if(str(f.pwKid)){ bekah=str(f.pwKid); write('radio:bekah', bekah); }
     const kids=(f.kids&&f.kids.mapValue&&f.kids.mapValue.fields)||{};
     Object.values(kids).forEach(k=>hs.push(str(k&&k.mapValue&&k.mapValue.fields&&k.mapValue.fields.pw)));
     const got=hs.filter(Boolean); got.forEach(h=>allowed.add(h));
     if(got.length) write('radio:hashes', JSON.stringify(got));
-    if(!gate.hidden && unlocked()) open();
+    if(!gate.hidden && unlocked()) open(); else checkFun();
   }).catch(()=>{});
 
   const sha=async t=>{ const b=await crypto.subtle.digest('SHA-256', new TextEncoder().encode('rhythm|'+t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); };

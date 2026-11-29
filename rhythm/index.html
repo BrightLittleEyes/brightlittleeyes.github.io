@@ -393,7 +393,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-11-27m1';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-11-29r1';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1523,6 +1523,15 @@ function normalizeMain(d){
     }
     c.v = 55;
   }
+  if(c.v < 56){                       // Bekah: radio only as a Fun Choice, for any 2 of her 3 a day, until she checks it off (no line after Bible)
+    [...c.blocks,...c.satBlocks,...c.sunBlocks].forEach(b=>{ b.items=b.items.filter(i=>i.id!=='radio_slot'); });
+    c.tags.fun = c.tags.fun||[];
+    let t = c.tags.fun.find(t=>t.id==='radio');
+    if(!t){ t={id:'radio', name:'Christian Radio'}; c.tags.fun.push(t); }
+    Object.assign(t, {sub:'Headphones in the school room. Out loud only if no one needs quiet.', gate:true, perDay:2, links:[{name:'Open Christian Radio', url:'/radio/'}]});
+    delete t.timer;
+    c.v = 56;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
@@ -1849,6 +1858,7 @@ function rowHTML(i, ord){
       const today = S.date===keyOf(new Date()), ended = !!(S.ended||{})[i.id], running = !!S.timers[i.id];
       if(!today) extra += `<div class="momonly">The station buttons only work on the day it's picked.</div>`;
       else if(tag.timer && ended) extra += `<div class="momonly">Radio time is done for today.</div>`;
+      else if(!tag.timer && (S.data.checks||{})[i.id]) extra += `<div class="momonly">Radio is done for this Fun Choice.</div>`;
       else if(tag.timer && !running) extra += `<div class="momonly">Tap ${(S.paused||{})[i.id]!=null?'Resume':'Start'} to get the station buttons.</div>`;
       else extra += `<div class="taglinks">${tag.links.map(l=>`<a class="applink" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</div>`;
     }
@@ -1970,7 +1980,8 @@ function openPicker(slotId){
   $('#sheetTitle').textContent = item.t;
   const dow=tagDow(S.date);
   const list=(TAGS[kind]||[]).filter(t=>kind==='flag' || tagToday(t,dow) || D.slots[slotId]===t.id);
-  const usedOf = t => (kind==='flag'?CHG_IDS:SLOT_IDS).find(s=>s!==slotId && D.slots[s]===t.id);
+  const capOf = t => kind!=='flag' && +t.perDay>1 ? +t.perDay : 1;   // Christian Radio: up to 2 Fun Choices a day
+  const usedOf = t => { const ids=(kind==='flag'?CHG_IDS:SLOT_IDS).filter(s=>s!==slotId && D.slots[s]===t.id); return ids.length>=capOf(t) ? ids[0] : undefined; };
   // No repeats: a Helping Hands job done yesterday can't be picked today (unless nothing else would be left)
   const yday = new Set(Object.values((S.recent||{})[1]||{}));
   // "Every N days": the last time it was done (board history, or the date you set in Edit board) decides when it's back
@@ -1986,7 +1997,7 @@ function openPicker(slotId){
   $('#opts').innerHTML = list.map(t=>{
     const usedIn = usedOf(t), wk = !usedIn && weekly(t), rest = !usedIn && !wk && rested(t);
     const cur = D.slots[slotId]===t.id;
-    const where = usedIn ? `<small>${kind==='flag'?'Already on the board':'On '+esc(ALL_ITEMS.find(i=>i.id===usedIn).t.replace(/^Lunch & /,''))}</small>`
+    const where = usedIn ? `<small>${kind==='flag'?'Already on the board':capOf(t)>1?`Already picked ${capOf(t)} times today`:'On '+esc(ALL_ITEMS.find(i=>i.id===usedIn).t.replace(/^Lunch & /,''))}</small>`
                 : wk ? `<small>Back ${esc(fromKey(dueOn(t)).toLocaleDateString(undefined,{weekday:'short', month:'short', day:'numeric'}))}</small>` : rest ? `<small>You did this yesterday</small>` : (t.sub?`<small>${esc(t.sub)}</small>`:'');
     return `<button class="opt ${kind} ${cur?'cur':''}" data-pick="${esc(t.id)}" ${usedIn||rest||wk?'disabled':''}>${esc(t.name)}${where}</button>`;
   }).join('') || '<p>No tags yet. Add some in Edit board.</p>';

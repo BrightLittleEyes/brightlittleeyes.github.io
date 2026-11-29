@@ -393,7 +393,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-11-29r2';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-11-29r3';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1844,6 +1844,7 @@ function ordered(b){
 /* Bekah: Christian Radio is an add-on to a Fun Choice (knit + radio), for up to 2 Fun Choices a day.
    Saved in the day's slots as "radio:<slot>": "on" while it's playing time, "done" once that Fun Choice is checked off. */
 const RKEY = id => 'radio:'+id;
+const noRadioTag = t => !!t && (t.noRadio || /outdoor|outside/i.test(t.name||''));   // playing outside: no radio
 const radioAddOn = i => S.kid==='main' && i && i.slot==='fun';
 const radiosUsed = except => SLOT_IDS.filter(s=>s!==except && (S.data.slots||{})[RKEY(s)]).length;
 function radioHTML(i){
@@ -1869,7 +1870,7 @@ function rowHTML(i, ord){
     if(tag && tag.snack) extra += snackBoxes(i.id);
     if(tag && tag.note) extra += noteHTML(tag.note);
     if(tag && tag.timer) extra += timerBox(i.id);
-    if(tag && radioAddOn(i)) extra += radioHTML(i);
+    if(tag && radioAddOn(i) && !noRadioTag(tag)) extra += radioHTML(i);
     if(tag && Array.isArray(tag.links) && tag.links.length && !tag.gate){
       extra += `<div class="taglinks">${tag.links.map(l=> l.video
         ? `<button type="button" class="applink" data-video="${esc(l.video)}" data-vtitle="${esc(l.name)}">${esc(l.name)}</button>`
@@ -2095,7 +2096,7 @@ $('#scrim').addEventListener('click', e=>{
   const D=S.data;
   if(t.dataset.pick){ if(isLocked(S.picking) && D.slots[S.picking]!==t.dataset.pick) D.noMust=true;
     const was=D.slots[S.picking], nowNone=t.dataset.pick===NONE;
-    if(nowNone && D.slots[RKEY(S.picking)]==='on') delete D.slots[RKEY(S.picking)];
+    if((nowNone || noRadioTag(findTag('fun', t.dataset.pick))) && D.slots[RKEY(S.picking)]==='on') delete D.slots[RKEY(S.picking)];
     if(nowNone && !D.checks[S.picking]){ D.checks[S.picking]=true; (S.ck=S.ck||{})[S.picking]=1; }
     else if(!nowNone && was===NONE && D.checks[S.picking]){ delete D.checks[S.picking]; (S.ck=S.ck||{})[S.picking]=1; }
     if(D.slots[S.picking]!==t.dataset.pick){ delete S.timers[S.picking]; delete S.paused[S.picking]; saveTimers(); } D.slots[S.picking]=t.dataset.pick; closePicker(); save(); render(); return; }

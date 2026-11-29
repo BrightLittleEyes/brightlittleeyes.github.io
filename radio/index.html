@@ -80,10 +80,10 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
 <body>
 <div class="gate" id="funlock" hidden>
   <div class="gcard">
-    <h2>Radio time is Fun Choice time</h2>
-    <p>On your Rhythm board, pick <b>Christian Radio</b> for a Fun Choice. You can pick it for two Fun Choices a day. When you check that Fun Choice off, the radio turns off.</p>
+    <h2>Radio goes with a Fun Choice</h2>
+    <p>On your Rhythm board, pick a Fun Choice and tap <b>Add Christian Radio</b>. You can add radio to two Fun Choices a day. When you check that Fun Choice off, the radio turns off.</p>
     <a href="/rhythm/">Go to my Rhythm board</a>
-    <button type="button" id="funAgain">I picked it. Check again</button>
+    <button type="button" id="funAgain">I added it. Check again</button>
   </div>
 </div>
 <div class="gate" id="gate">
@@ -289,7 +289,7 @@ footer{margin-top:28px;color:var(--soft);font-size:13px}
     if(!bekah || who()!==bekah){ setFun(true, false); return; }
     checking=true;
     const key=today(), picked=new Set(), done=new Set();
-    const take=(slots,checks)=>{ Object.entries(slots||{}).forEach(([k,v])=>{ if(v==='radio') picked.add(k); }); Object.entries(checks||{}).forEach(([k,v])=>{ if(v) done.add(k); }); };
+    const take=(slots,checks)=>{ Object.entries(slots||{}).forEach(([k,v])=>{ if(k.startsWith('radio:') && v==='on') picked.add(k.slice(6)); else if(v==='radio') picked.add(k); }); Object.entries(checks||{}).forEach(([k,v])=>{ if(v) done.add(k); }); };
     try{ const loc=JSON.parse(read('rhythm:'+key)||'null'); if(loc) take(loc.slots, loc.checks); }catch(e){}
     try{
       const r=await fetch(DAY+key, {cache:'no-store'});

@@ -393,7 +393,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-11-29r3';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-11-29r4';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1844,7 +1844,7 @@ function ordered(b){
 /* Bekah: Christian Radio is an add-on to a Fun Choice (knit + radio), for up to 2 Fun Choices a day.
    Saved in the day's slots as "radio:<slot>": "on" while it's playing time, "done" once that Fun Choice is checked off. */
 const RKEY = id => 'radio:'+id;
-const noRadioTag = t => !!t && (t.noRadio || /outdoor|outside/i.test(t.name||''));   // playing outside: no radio
+const noRadioTag = t => !!t && (t.noRadio || t.id==='guitar' || /outdoor|outside|play in (her |my )?room|guitar|\btv\b|television/i.test(t.name||''));   // no radio with outside play, Play in Room, guitar or Family TV
 const radioAddOn = i => S.kid==='main' && i && i.slot==='fun';
 const radiosUsed = except => SLOT_IDS.filter(s=>s!==except && (S.data.slots||{})[RKEY(s)]).length;
 function radioHTML(i){

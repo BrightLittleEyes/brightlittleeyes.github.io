@@ -3487,6 +3487,6 @@ render();
 </script>
 
 <script src="../rhythm/report.js"></script>
-<script>setTimeout(()=>{ try{ const rr=JSON.parse(localStorage.getItem('g6-results')||'[]'); rhythmCatchUp('science6', rr.filter(r=>r&&r.dayDone).map(r=>r.at)); }catch(e){} }, 1500);</script>
+<script>setTimeout(()=>{ try{ const rr=JSON.parse(localStorage.getItem('g6-results')||'[]'); rhythmCatchUp('science6', rr.filter(r=>r&&(r.dayDone || (r.dayDone===undefined && (r.kind==='quiz' || (r.kind==='lesson'&&r.finished))))).map(r=>r.at));  /* older saves: a practice quiz or newly finished lesson counts; an old unit test does not */ }catch(e){} }, 1500);</script>
 </body>
 </html>

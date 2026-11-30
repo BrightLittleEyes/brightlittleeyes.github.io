@@ -779,6 +779,7 @@ function render() {
   if (state.onBreak) return renderBreak();
   if (!state.section) return renderHome();
   if (state.section === "parent") return renderParent();
+  if (window.ACTS && ACTS[state.section]) return actRender();
   if (state.section === "trip") return [tripPick, tripGuess, tripUnit, tripBuild][state.step]();
   if (state.section === "rate") return [ratePick, rateGuess, rateUnit, rateCompare][state.step]();
   if (state.section === "pip") return [pipMeet, pipSense, pipFind, pipFix][state.step]();
@@ -6015,6 +6016,480 @@ function arPacks() {
   }
   rS();
 }; }
+
+/* ---------- newer activities (Nov 30), built with the step engine ---------- */
+(() => {
+/* ===================== activity engine =====================
+   Every activity is a short list of steps. Each step is one question: tap a choice, or type a number.
+   The first step is usually a "think first" question, so the steps never replace the thinking.
+   Help Pip is made from the same problems: Pip makes one of the common mistakes listed in "bads". */
+const ACTS = {};
+function act(key, spec) {
+  ACTS[key] = spec;
+  sections[key] = { title: spec.title, sub: spec.sub, steps: ["Pick", ...spec.steps] };
+  HOME_TILES.push([key, spec.title, spec.sym, spec.group]); SELF_KEYS.push(key);
+  RECIPES[key] = spec.recipe;
+  PIP_TOPICS[key] = { label: spec.pipLabel || spec.title, sym: spec.sym, make: () => pipFromAct(key) };
+  if (typeof state.solved[key] !== "number") state.solved[key] = 0;
+}
+const ok = t => [String(t), true];
+const no = (t, why) => [String(t), false, why];
+function opts(...list) { const seen = new Set(); return list.filter(o => o && !seen.has(o[0]) && seen.add(o[0])); }
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+const cm = n => Number(n).toLocaleString("en-US");
+const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + "s")}`;
+const gcdN = (a, b) => b ? gcdN(b, a % b) : Math.abs(a);
+const FRc = (t, b) => `<span class="fr"><span class="t">${t}</span><span class="bar"></span><span class="b">${b}</span></span>`;
+
+/* ---------- pictures ---------- */
+const svgWrap = (w, h, inner, label) => `<div class="pic"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label || "picture"}" style="max-width:${w}px;width:100%">${inner}</svg></div>`;
+const V = {
+  dots(r, c, split = 0) {     // an array: r rows of c dots, with a gap after row "split"
+    const s = 24, gap = 16, w = c * s + 8, h = r * s + (split ? gap : 0) + 8;
+    let g = "";
+    for (let i = 0; i < r; i++) for (let j = 0; j < c; j++)
+      g += `<circle cx="${j * s + s / 2 + 4}" cy="${i * s + s / 2 + 4 + (split && i >= split ? gap : 0)}" r="8" style="fill:${split && i >= split ? "var(--look)" : "var(--accent)"}"/>`;
+    return svgWrap(w, h, g, `${r} rows of ${c}`);
+  },
+  groups(g, n) {              // g circles, n dots in each
+    const per = Math.min(g, 5), R = 34, w = per * 84, rows = Math.ceil(g / per), h = rows * 84;
+    let out = "";
+    for (let k = 0; k < g; k++) {
+      const cx = (k % per) * 84 + 42, cy = Math.floor(k / per) * 84 + 42;
+      out += `<circle cx="${cx}" cy="${cy}" r="${R}" style="fill:var(--accent-wash);stroke:var(--line);stroke-width:2"/>`;
+      const cols = Math.ceil(Math.sqrt(n)), rr = Math.ceil(n / cols), s = 13;
+      for (let i = 0; i < n; i++) out += `<circle cx="${cx + ((i % cols) - (cols - 1) / 2) * s}" cy="${cy + (Math.floor(i / cols) - (rr - 1) / 2) * s}" r="4.5" style="fill:var(--accent)"/>`;
+    }
+    return svgWrap(w, h, out, `${g} groups of ${n}`);
+  },
+  bar(n, d, w = 320, label = true) {      // a fraction bar: d equal parts, n shaded
+    let g = ""; const pw = w / d;
+    for (let i = 0; i < d; i++) g += `<rect x="${4 + i * pw}" y="4" width="${pw}" height="44" style="fill:${i < n ? "var(--accent)" : "var(--card)"};stroke:var(--ink);stroke-width:2"/>`;
+    return svgWrap(w + 8, 52, g, label ? `a bar in ${d} equal parts, ${n} shaded` : "a fraction bar");
+  },
+  line(wholes, d, dotAt, opts = {}) {     // number line from 0 to "wholes", each whole cut in d jumps, dot at dotAt jumps
+    const W = 340, x0 = 20, len = W - 40, n = wholes * d; let g = `<line x1="${x0}" y1="40" x2="${x0 + len}" y2="40" style="stroke:var(--ink);stroke-width:3"/>`;
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + len * i / n, big = i % d === 0;
+      g += `<line x1="${x}" y1="${big ? 28 : 32}" x2="${x}" y2="${big ? 52 : 48}" style="stroke:var(--ink);stroke-width:${big ? 3 : 2}"/>`;
+      if (big) g += `<text x="${x}" y="74" text-anchor="middle" style="fill:var(--ink);font:600 18px system-ui">${i / d}</text>`;
+    }
+    if (dotAt != null) g += `<circle cx="${x0 + len * dotAt / n}" cy="40" r="9" style="fill:var(--look);stroke:var(--ink);stroke-width:2"/>`;
+    return svgWrap(W, 84, g, "a number line");
+  },
+  rline(lo, hi, v, mid = true) {          // rounding line: lo, halfway, hi, and the number
+    const W = 340, x0 = 30, len = 280, X = t => x0 + len * (t - lo) / (hi - lo);
+    let g = `<line x1="${x0}" y1="40" x2="${x0 + len}" y2="40" style="stroke:var(--ink);stroke-width:3"/>`;
+    [lo, hi].forEach(t => g += `<line x1="${X(t)}" y1="26" x2="${X(t)}" y2="54" style="stroke:var(--ink);stroke-width:3"/><text x="${X(t)}" y="76" text-anchor="middle" style="fill:var(--ink);font:600 17px system-ui">${cm(t)}</text>`);
+    if (mid) { const m = (lo + hi) / 2; g += `<line x1="${X(m)}" y1="32" x2="${X(m)}" y2="48" style="stroke:var(--soft);stroke-width:2;stroke-dasharray:3 3"/><text x="${X(m)}" y="76" text-anchor="middle" style="fill:var(--soft);font:500 15px system-ui">${cm(m)}</text>`; }
+    g += `<circle cx="${X(v)}" cy="40" r="8" style="fill:var(--look);stroke:var(--ink);stroke-width:2"/><text x="${X(v)}" y="18" text-anchor="middle" style="fill:var(--ink);font:700 16px system-ui">${cm(v)}</text>`;
+    return svgWrap(W, 84, g, "a number line");
+  },
+  clock(h, m) {
+    let g = `<circle cx="100" cy="100" r="92" style="fill:var(--card);stroke:var(--ink);stroke-width:4"/>`;
+    for (let i = 0; i < 60; i++) { const a = i * Math.PI / 30, big = i % 5 === 0, r1 = big ? 78 : 84;
+      g += `<line x1="${100 + r1 * Math.sin(a)}" y1="${100 - r1 * Math.cos(a)}" x2="${100 + 90 * Math.sin(a)}" y2="${100 - 90 * Math.cos(a)}" style="stroke:var(--ink);stroke-width:${big ? 3 : 1}"/>`; }
+    for (let i = 1; i <= 12; i++) { const a = i * Math.PI / 6; g += `<text x="${100 + 64 * Math.sin(a)}" y="${106 - 64 * Math.cos(a)}" text-anchor="middle" style="fill:var(--ink);font:600 17px system-ui">${i}</text>`; }
+    const ha = ((h % 12) + m / 60) * Math.PI / 6, ma = m * Math.PI / 30;
+    g += `<line x1="100" y1="100" x2="${100 + 44 * Math.sin(ha)}" y2="${100 - 44 * Math.cos(ha)}" style="stroke:var(--ink);stroke-width:8;stroke-linecap:round"/>`;
+    g += `<line x1="100" y1="100" x2="${100 + 76 * Math.sin(ma)}" y2="${100 - 76 * Math.cos(ma)}" style="stroke:var(--accent);stroke-width:5;stroke-linecap:round"/><circle cx="100" cy="100" r="6" style="fill:var(--ink)"/>`;
+    return svgWrap(200, 200, g, "a clock");
+  },
+  grid(c, r) {                // c columns, r rows of squares
+    const s = Math.min(30, Math.floor(300 / Math.max(c, r))); let g = "";
+    for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) g += `<rect x="${4 + j * s}" y="${4 + i * s}" width="${s}" height="${s}" style="fill:var(--accent-wash);stroke:var(--accent);stroke-width:1.5"/>`;
+    return svgWrap(c * s + 8, r * s + 8, g, `${r} rows of ${c} squares`);
+  },
+  rect(w, h, top, side, unit, showAll) {   // a rectangle (not to scale) with side labels
+    const W = 260, H = 150; let g = `<rect x="50" y="30" width="${W - 100}" height="${H - 60}" style="fill:var(--accent-wash);stroke:var(--ink);stroke-width:3"/>`;
+    const t = (x, y, s) => `<text x="${x}" y="${y}" text-anchor="middle" style="fill:var(--ink);font:600 16px system-ui">${s}</text>`;
+    g += t(W / 2, 22, `${top}${unit ? " " + unit : ""}`) + t(W - 22, H / 2 + 5, `${side}`);
+    if (showAll) g += t(W / 2, H - 6, `${top}`) + t(22, H / 2 + 5, `${side}`);
+    return svgWrap(W, H, g, "a rectangle");
+  },
+  ell(A, B) {                 // an L shape made of rectangle A (left, tall) and B (bottom right)
+    const s = Math.min(36, Math.floor(270 / (A.w + B.w)), Math.floor(220 / A.h)), x0 = 30, y0 = 20;
+    const t = (x, y, s2) => `<text x="${x}" y="${y}" text-anchor="middle" style="fill:var(--ink);font:600 15px system-ui">${s2}</text>`;
+    let g = `<rect x="${x0}" y="${y0}" width="${A.w * s}" height="${A.h * s}" style="fill:var(--accent-wash);stroke:var(--ink);stroke-width:2.5"/>`;
+    g += `<rect x="${x0 + A.w * s}" y="${y0 + (A.h - B.h) * s}" width="${B.w * s}" height="${B.h * s}" style="fill:var(--look-wash);stroke:var(--ink);stroke-width:2.5"/>`;
+    g += t(x0 + A.w * s / 2, y0 + A.h * s / 2, "A") + t(x0 + A.w * s + B.w * s / 2, y0 + (A.h - B.h / 2) * s + 5, "B");
+    g += t(x0 + A.w * s / 2, y0 - 5, A.w) + t(x0 - 14, y0 + A.h * s / 2 + 5, A.h);
+    g += t(x0 + A.w * s + B.w * s / 2, y0 + (A.h - B.h) * s - 5, B.w) + t(x0 + (A.w + B.w) * s + 14, y0 + (A.h - B.h / 2) * s + 5, B.h);
+    return svgWrap(x0 + (A.w + B.w) * s + 34, y0 + A.h * s + 12, g, "an L shape split into rectangles A and B");
+  },
+  bars(cats, vals, step, top) {           // a bar graph
+    const W = 340, H = 220, x0 = 44, y0 = 16, ph = 160, pw = W - x0 - 8, Y = v => y0 + ph - ph * v / top; let g = "";
+    for (let v = 0; v <= top; v += step) g += `<line x1="${x0}" y1="${Y(v)}" x2="${x0 + pw}" y2="${Y(v)}" style="stroke:var(--line);stroke-width:1.5"/><text x="${x0 - 6}" y="${Y(v) + 5}" text-anchor="end" style="fill:var(--ink);font:500 13px system-ui">${v}</text>`;
+    const bw = pw / cats.length;
+    cats.forEach((c, i) => { g += `<rect x="${x0 + i * bw + bw * .2}" y="${Y(vals[i])}" width="${bw * .6}" height="${ph * vals[i] / top}" style="fill:var(--accent)"/><text x="${x0 + i * bw + bw / 2}" y="${H - 18}" text-anchor="middle" style="fill:var(--ink);font:600 13px system-ui">${c}</text>`; });
+    g += `<line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y0 + ph}" style="stroke:var(--ink);stroke-width:2"/>`;
+    return svgWrap(W, H, g, "a bar graph");
+  },
+  hund(n, tenthsOnly) {       // a 10 by 10 square with n hundredths shaded
+    let g = ""; const s = 20;
+    for (let i = 0; i < 100; i++) { const col = Math.floor(i / 10), row = i % 10;
+      g += `<rect x="${4 + col * s}" y="${4 + row * s}" width="${s}" height="${s}" style="fill:${i < n ? "var(--accent)" : "var(--card)"};stroke:var(--line);stroke-width:1"/>`; }
+    for (let c = 0; c <= 10; c++) g += `<line x1="${4 + c * s}" y1="4" x2="${4 + c * s}" y2="${4 + 10 * s}" style="stroke:var(--ink);stroke-width:${tenthsOnly || c % 10 === 0 ? 2 : 1}"/>`;
+    g += `<rect x="4" y="4" width="${10 * s}" height="${10 * s}" style="fill:none;stroke:var(--ink);stroke-width:2.5"/>`;
+    return svgWrap(10 * s + 8, 10 * s + 8, g, `${n} out of 100 squares shaded`);
+  },
+  protractor(deg) {           // ray along the bottom right (0 on the inside numbers) and a ray at deg
+    const cx = 170, cy = 170, R = 150; let g = `<path d="M ${cx - R} ${cy} A ${R} ${R} 0 0 1 ${cx + R} ${cy} Z" style="fill:var(--accent-wash);stroke:var(--ink);stroke-width:2"/>`;
+    for (let a = 0; a <= 180; a += 10) { const r = a * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+      g += `<line x1="${cx + (R - 12) * c}" y1="${cy - (R - 12) * s}" x2="${cx + R * c}" y2="${cy - R * s}" style="stroke:var(--ink);stroke-width:2"/>`;
+      g += `<text x="${cx + (R - 26) * c}" y="${cy - (R - 26) * s + 4}" text-anchor="middle" style="fill:var(--accent);font:700 11px system-ui">${a}</text>`;
+      g += `<text x="${cx + (R + 14) * c}" y="${cy - (R + 14) * s + 4}" text-anchor="middle" style="fill:var(--soft);font:500 11px system-ui">${180 - a}</text>`; }
+    for (let a = 5; a < 180; a += 10) { const r = a * Math.PI / 180; g += `<line x1="${cx + (R - 7) * Math.cos(r)}" y1="${cy - (R - 7) * Math.sin(r)}" x2="${cx + R * Math.cos(r)}" y2="${cy - R * Math.sin(r)}" style="stroke:var(--ink);stroke-width:1"/>`; }
+    const r = deg * Math.PI / 180;
+    g += `<line x1="${cx}" y1="${cy}" x2="${cx + (R + 4) * Math.cos(r)}" y2="${cy - (R + 4) * Math.sin(r)}" style="stroke:var(--look);stroke-width:4;stroke-linecap:round"/>`;
+    g += `<line x1="${cx}" y1="${cy}" x2="${cx + R + 4}" y2="${cy}" style="stroke:var(--look);stroke-width:4;stroke-linecap:round"/><circle cx="${cx}" cy="${cy}" r="5" style="fill:var(--ink)"/>`;
+    return svgWrap(340, 180, g, "an angle on a protractor");
+  },
+  angle(parts, labels) {      // a fan of angles from one point: parts = list of degrees, labels = text for each
+    const tot = parts.reduce((a, b) => a + b, 0), W = tot > 90 ? 320 : 200, cx = tot > 90 ? 160 : 30, cy = 170, R = 140; let a0 = 0, g = `<line x1="${cx}" y1="${cy}" x2="${cx + R}" y2="${cy}" style="stroke:var(--ink);stroke-width:3"/>`;
+    parts.forEach((p, i) => { const a1 = a0 + p, r1 = a1 * Math.PI / 180, mid = (a0 + p / 2) * Math.PI / 180;
+      g += `<line x1="${cx}" y1="${cy}" x2="${cx + R * Math.cos(r1)}" y2="${cy - R * Math.sin(r1)}" style="stroke:var(--ink);stroke-width:3"/>`;
+      g += `<path d="M ${cx + 36 * Math.cos(a0 * Math.PI / 180)} ${cy - 36 * Math.sin(a0 * Math.PI / 180)} A 36 36 0 0 0 ${cx + 36 * Math.cos(r1)} ${cy - 36 * Math.sin(r1)}" style="fill:none;stroke:${i ? "var(--look)" : "var(--accent)"};stroke-width:3"/>`;
+      g += `<text x="${cx + 70 * Math.cos(mid)}" y="${cy - 70 * Math.sin(mid) + 5}" text-anchor="middle" style="fill:var(--ink);font:700 15px system-ui">${labels[i]}</text>`;
+      a0 = a1; });
+    return svgWrap(W, 180, g, "angles");
+  }
+};
+
+/* ---------- running an activity ---------- */
+
+function newProb(k, level) { const P = ACTS[k].make(level); P.key = k; P.level = level; return P; }
+function actRender() {
+  const k = state.section, A = ACTS[k];
+  if (state.step === 0 || !state.ap || state.ap.key !== k) { state.step = 0; return actPick(A, k); }
+  actStep(A, state.ap, state.ap.steps[state.step - 1]);
+}
+function actPick(A, k) {
+  const c = el(`<section class="card"><h2>Pick a level</h2><div class="choices">${A.levels.map(([id, nm, ex]) =>
+    `<button class="home-pick" type="button" data-l="${id}"><strong>${nm}</strong><span>${ex}</span></button>`).join("")}</div></section>`);
+  stage.appendChild(c);
+  c.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { state.actLevel[k] = b.dataset.l; state.ap = newProb(k, b.dataset.l); state.step = 1; render(); });
+}
+function actStep(A, P, S) {
+  const last = state.step === P.steps.length;
+  const c = el(`<section class="card">
+    ${P.show}
+    ${S.pic || ""}
+    <h2>${S.q}</h2>
+    ${S.sub ? `<p class="sub" style="margin:0">${S.sub}</p>` : ""}
+    ${S.opts ? `<div class="choices" id="opts"></div>`
+      : `<div class="row" style="align-items:center"><input type="number" id="ans" inputmode="decimal" step="any" aria-label="Your answer">${S.unit ? `<span class="ask">${S.unit}</span>` : ""}<button class="primary" id="chk" type="button">Check</button></div>`}
+    ${S.hint ? `<button class="quiet" id="hintBtn" type="button">Show me a hint</button><div id="hint"></div>` : ""}
+    <div id="fb"></div>
+  </section>`);
+  stage.appendChild(c);
+  const fb = c.querySelector("#fb");
+  if (S.hint) c.querySelector("#hintBtn").onclick = e => { c.querySelector("#hint").innerHTML = `<div class="hint">${S.hint}</div>`; e.target.disabled = true; };
+  const right = () => {
+    fb.innerHTML = `<div class="note ok">${S.ok || "Yes."}</div>`;
+    if (last) return actDone(P, fb);
+    fb.appendChild(nextBtn(() => { state.step++; render(); }));
+  };
+  if (S.opts) {
+    const list = S.keep ? S.opts : shuffle(S.opts);
+    list.forEach(([t, good, why]) => {
+      const b = el(`<button type="button">${t}</button>`);
+      b.onclick = () => {
+        if (good || S.any) {
+          c.querySelectorAll("#opts button").forEach(x => x.disabled = x !== b); b.classList.add("picked");
+          if (S.any && S.anyOk) S.ok = S.anyOk(t);
+          return right();
+        }
+        fb.innerHTML = `<div class="note look">${why || "Let's look at it again."} Pick again whenever you're ready.</div>`;
+      };
+      c.querySelector("#opts").appendChild(b);
+    });
+  } else {
+    const input = c.querySelector("#ans");
+    const check = () => {
+      if (input.value.trim() === "") { fb.innerHTML = `<div class="note look">Type a number first, then press Check.</div>`; return; }
+      const v = Number(input.value);
+      if (Math.abs(v - S.num) < 1e-9) { input.disabled = true; c.querySelector("#chk").disabled = true; return right(); }
+      fb.innerHTML = `<div class="note look">${S.test ? S.test(v) : "Let's look at it again."} Try again whenever you're ready.</div>`;
+    };
+    c.querySelector("#chk").onclick = check;
+    input.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
+    input.focus();
+  }
+}
+function actDone(P, fb) {
+  const k = P.key;
+  fb.insertAdjacentHTML("beforeend", `<div style="margin-top:10px"><span class="label">The answer</span><div class="fx" style="font-size:1.6rem">${P.ansLine || P.ans}</div></div>
+    ${P.check ? `<div class="note ok">${P.check}</div>` : ""}`);
+  const row = el(`<div class="row" style="margin-top:10px"></div>`), again = el(`<button class="primary" type="button">Another one</button>`), other = el(`<button type="button">Change level</button>`);
+  again.onclick = () => { state.solved[k]++; save(); state.ap = newProb(k, P.level); state.step = 1; render(); };
+  other.onclick = () => { state.solved[k]++; save(); state.step = 0; render(); };
+  row.append(again, other); fb.appendChild(row);
+}
+
+/* ---------- Help Pip, made from an activity ---------- */
+function pipFromAct(k) {
+  const A = ACTS[k]; let P;
+  for (let i = 0; i < 30; i++) { P = A.make(pick(A.levels).at(0)); if (P.bads && P.bads.length) break; }
+  const good = P.steps.map((S, i) => ({ label: `Step ${i + 1}: ${A.steps[i]}`, math: S.work }));
+  const steps = good.map(s => ({ ...s }));
+  const bad = P.bads && P.bads.length ? pick(P.bads) : null, right = !bad || Math.random() < .25;
+  if (!right) { steps[bad.at].math = bad.work; Object.entries(bad.then || {}).forEach(([i, m]) => steps[+i].math = m); }
+  const w = right ? -1 : bad.at;
+  return {
+    q: P.q, good, steps, wrong: w,
+    claim: `I think the answer is <b>${right ? P.ans : bad.ans}</b>.`,
+    offRight: `Good eye. ${bad ? bad.test : ""}`,
+    yesWrong: `Let's test it. ${bad ? bad.test : ""}`,
+    yesRight: `You checked it. ${P.check}`,
+    offWrong: `Let's check together. ${P.check}`,
+    stepOk: i => i < w ? `${good[i].label} is right.` : `${good[i].label} used a number from an earlier step.`,
+    fixQ: bad ? (bad.fixQ || `In ${good[bad.at].label} I wrote “${bad.work}”. What should it be?`) : "",
+    fixes: bad ? (bad.fixes || [[good[bad.at].math, true], [bad.work, false, `That's what Pip did. ${bad.why || ""}`]].concat(bad.also ? [bad.also] : [])) : [],
+    fixed: `<b>${P.ans}.</b> ${P.check}`
+  };
+}
+
+/* ===================== Nov 30: unit rates, percents ↔ decimals, stories for equations ===================== */
+const fracS = (n, d) => { const g = gcdN(n, d); return d / g === 1 ? `${n / g}` : `${n / g}/${d / g}`; };
+const dnum6 = x => String(Number(Number(x).toFixed(6)));
+
+/* 1. unit rates in context (like 24 dark to 18 milk) */
+const RATE_CTX = [
+  ["pieces of dark chocolate", "piece of dark chocolate", "pieces of milk chocolate", "piece of milk chocolate", (A, B) => `A candy shop uses <b>${A} pieces of dark chocolate</b> for every <b>${B} pieces of milk chocolate</b>.`],
+  ["cups of flour", "cup of flour", "cups of sugar", "cup of sugar", (A, B) => `A recipe uses <b>${A} cups of flour</b> for every <b>${B} cups of sugar</b>.`],
+  ["red beads", "red bead", "blue beads", "blue bead", (A, B) => `A bracelet pattern uses <b>${A} red beads</b> for every <b>${B} blue beads</b>.`],
+  ["laps", "lap", "minutes", "minute", (A, B) => `A runner jogs <b>${A} laps</b> in <b>${B} minutes</b>.`]];
+act("urate", { title: "Unit Rates", sub: "A unit rate is how many for 1. Divide to find it, then use it.", sym: "per 1", group: "rate",
+  steps: ["Think first", "First unit rate", "Other unit rate", "Use it"],
+  levels: [["easy", "Smaller numbers", "Like 12 to 8"], ["hard", "Bigger numbers", "Like 24 to 18"]],
+  recipe: [["Is there more of the first thing or the second? That tells if the rate is more or less than 1.", "A good guess catches a flipped rate."],
+           ["First ÷ second = how many of the first for 1 of the second. Simplify it.", "A unit rate always goes with 1, not with the whole amount."],
+           ["Second ÷ first = how many of the second for 1 of the first.", "The two unit rates are flips of each other."],
+           ["Multiply the new amount by the unit rate that ends in what you want.", "The rate tells how many for each 1, so multiply by how many there are."]],
+  make(level) {
+    let p, q; do { p = rint(1, 7); q = rint(1, 7); } while (p === q || gcdN(p, q) !== 1 || (p === 1 && q === 1));
+    const k = rint(2, level === "easy" ? 4 : 8), A = p * k, B = q * k, [fp, f1, sp, s1, intro] = pick(RATE_CTX);
+    let m; do { m = rint(2, 9); } while (m === k);
+    const C = p * m, D = q * m, r1 = fracS(A, B), r2 = fracS(B, A), more = A > B;
+    const s = `${intro(A, B)} How many ${sp} go with <b>${C} ${fp}</b>?`;
+    return {
+      show: `<p class="story">${s}</p>`, q: s, ans: `${D} ${sp}`,
+      check: `Unit rates: ${r1} ${fp} for each ${s1}, and ${r2} ${sp} for each ${f1}. So ${C} × ${r2} = ${D} ${sp}.`,
+      steps: [
+        { q: `Will the ${fp} for each 1 ${s1} be more or less than 1?`, opts: opts(ok(more ? `More than 1: there are more ${fp} than ${sp}` : `Less than 1: there are fewer ${fp} than ${sp}`),
+            no(more ? "Less than 1" : "More than 1", `${A} is ${more ? "more" : "less"} than ${B}, so each 1 ${s1} goes with ${more ? "more" : "less"} than 1 ${f1}.`)),
+          ok: `Yes. Keep that in mind.`, work: more ? "more than 1" : "less than 1" },
+        { q: `How many ${fp} for each 1 ${s1}?`, hint: `${A} ÷ ${B} = ${A}/${B}. Then simplify it.`,
+          opts: opts(ok(r1), no(A, `${A} ${fp} go with ${B} ${sp}, not with 1. Divide to find it for 1: ${A} ÷ ${B}.`), no(r2, `That's ${sp} for each ${f1}. We want ${fp} for each ${s1}: ${A} ÷ ${B}.`), A !== B && no(Math.abs(A - B), "Subtracting doesn't make a rate. A rate divides.")),
+          ok: `Yes: ${A} ÷ ${B} = ${r1} ${fp} for each ${s1}.`, work: `${A} ÷ ${B} = ${r1} ${fp} for each ${s1}` },
+        { q: `Now the other way: how many ${sp} for each 1 ${f1}?`, hint: `${B} ÷ ${A} = ${B}/${A}. Then simplify it.`,
+          opts: opts(ok(r2), no(B, `${B} ${sp} go with ${A} ${fp}, not with 1. Divide: ${B} ÷ ${A}.`), no(r1, `That's the first unit rate. This one is ${sp} for each ${f1}: ${B} ÷ ${A}.`)),
+          ok: `Yes: ${r2} ${sp} for each ${f1}.`, work: `${B} ÷ ${A} = ${r2} ${sp} for each ${f1}` },
+        { q: `How many ${sp} go with ${C} ${fp}?`, num: D, unit: sp, hint: `Each ${f1} goes with ${r2} ${sp}. Multiply: ${C} × ${r2}.`,
+          test: v => `Use the rate from step 3: ${r2} ${sp} for each ${f1}. There are ${C} ${fp}, so multiply ${C} × ${r2}.`, ok: `Yes! ${C} × ${r2} = ${D} ${sp}.`, work: `${C} × ${r2} = ${D}` }],
+      bads: [{ at: 1, work: `${A} ${fp} for each ${s1}`, then: { 2: `${B} ${sp} for each ${f1}`, 3: `${C} × ${B} = ${C * B}` }, ans: `${C * B} ${sp}`, why: "A unit rate is for 1, so divide.",
+        fixes: [[`${A} ÷ ${B} = ${r1} ${fp} for each ${s1}`, true], [`${A} ${fp} for each ${s1}`, false, `That's what Pip did. ${A} goes with ${B}, not with 1.`], [`${A} − ${B} = ${Math.abs(A - B)}`, false, "Subtracting doesn't make a rate."]],
+        test: `If ${B} ${sp} went with each ${f1}, then ${A} ${fp} would need ${A * B} ${sp}. The ratio only uses ${B}.` }]
+    };
+  } });
+
+/* 2. percents ↔ decimals */
+act("pctdec", { title: "Percents & Decimals", sub: "Percent means out of 100. Think first, then move the dot 2 places the right way.", sym: "%↔.", group: "num",
+  steps: ["Think first", "Which way?", "Move the dot"],
+  levels: [["pd", "Percent → decimal", "Like 28.5% = 0.285"], ["dp", "Decimal → percent", "Like 0.4 = 40%"]],
+  recipe: [["100% is one whole. Is it more or less than 1 whole?", "That tells you if the answer is less than 1 (or less than 100%)."],
+           ["Percent → decimal: divide by 100. Decimal → percent: multiply by 100.", "Percent means out of 100."],
+           ["Move the dot 2 places. Check it with your think-first.", "The dot moves left to divide, right to multiply."]],
+  make(level) {
+    if (level === "pd") {
+      let p; do { p = rint(1, 160) + (Math.random() < .4 ? .5 : 0); } while (p === 100);
+      const d = p / 100, less = p < 100, D = dnum6(d);
+      return {
+        show: `<div class="fx"><span>${p}%</span><span>=</span><span>?</span></div>`, q: `Write <b>${p}%</b> as a decimal.`, ans: D, ansLine: `${p}% = ${D}`,
+        check: `${p}% is ${p} out of 100: ${p} ÷ 100 = ${D}. It's ${less ? "less" : "more"} than 1, like we thought.`,
+        steps: [
+          { q: `Is ${p}% more or less than 100% (one whole)?`, opts: opts(ok(less ? "Less than 100%, so the decimal is less than 1" : "More than 100%, so the decimal is more than 1"), no(less ? "More than 100%" : "Less than 100%", `100% is one whole. ${p} is ${less ? "less" : "more"} than 100.`)),
+            ok: "Yes. Keep that in mind.", work: less ? "less than 1" : "more than 1" },
+          { q: "Which way do we go?", opts: opts(ok("Divide by 100: move the dot 2 places left"), no("Multiply by 100: move the dot 2 places right", `That makes it bigger, like ${dnum6(p * 100)}. Percent means "out of 100," so divide by 100.`), no("Just take off the % sign", `${p}% is ${p} out of 100, not ${p} wholes.`)),
+            ok: "Yes. Out of 100 means ÷ 100.", work: "÷ 100, dot 2 places left" },
+          { q: `${p}% = ?`, num: d, hint: `${p} → move the dot 2 places left. Add zeros in front if you need them.`,
+            test: v => Math.abs(v - p * 100) < 1e-6 ? `That moved the dot the wrong way. Your think-first said ${less ? "less" : "more"} than 1.` : Math.abs(v - p) < 1e-6 ? "That just took off the % sign. Divide by 100: move the dot 2 places left." : Math.abs(v - p / 1000) < 1e-9 ? "That moved the dot 3 places. Percent is 2 places." : "Move the dot 2 places left.",
+            ok: `Yes! ${p}% = ${D}.`, work: `${p}% = ${D}` }],
+        bads: [{ at: 1, work: "× 100, dot 2 places right", then: { 2: `${p}% = ${dnum6(p * 100)}` }, ans: dnum6(p * 100), why: "Percent means out of 100, so divide.",
+          test: `Check it backward: ${dnum6(p * 100)} as a percent is ${dnum6(p * 10000)}%, not ${p}%.` }]
+      };
+    }
+    let d; do { d = rint(1, 300) / (Math.random() < .5 ? 10 : 100); } while (d === 1 || d === 2 || d === 3);
+    const pc = Number((d * 100).toFixed(6)), less = d < 1;
+    return {
+      show: `<div class="fx"><span>${d}</span><span>=</span><span>?%</span></div>`, q: `Write <b>${d}</b> as a percent.`, ans: `${pc}%`, ansLine: `${d} = ${pc}%`,
+      check: `1 whole is 100%. ${d} × 100 = ${pc}%. It's ${less ? "less" : "more"} than 100%, like we thought.`,
+      steps: [
+        { q: `Is ${d} more or less than 1 whole?`, opts: opts(ok(less ? "Less than 1, so the percent is less than 100%" : "More than 1, so the percent is more than 100%"), no(less ? "More than 1" : "Less than 1", `${d} is ${less ? "less" : "more"} than 1.`)),
+          ok: "Yes. Keep that in mind.", work: less ? "less than 100%" : "more than 100%" },
+        { q: "Which way do we go?", opts: opts(ok("Multiply by 100: move the dot 2 places right"), no("Divide by 100: move the dot 2 places left", `That makes it smaller, like ${dnum6(d / 100)}%. One whole is 100%, so ${d} is ${d} × 100 percent.`), no("Just add a % sign", `${d}% would be less than 1 percent. One whole is 100%.`)),
+          ok: "Yes. One whole is 100%, so × 100.", work: "× 100, dot 2 places right" },
+        { q: `${d} = ?%`, num: pc, unit: "%", hint: `${d} → move the dot 2 places right. Add a zero if you run out of digits.`,
+          test: v => Math.abs(v - d / 100) < 1e-9 ? `That moved the dot the wrong way. Your think-first said ${less ? "less" : "more"} than 100%.` : Math.abs(v - d) < 1e-9 ? "That just added the % sign. Multiply by 100." : Math.abs(v - d * 10) < 1e-9 ? "That moved the dot only 1 place. Move it 2." : "Move the dot 2 places right.",
+          ok: `Yes! ${d} = ${pc}%.`, work: `${d} = ${pc}%` }],
+      bads: [{ at: 1, work: "÷ 100, dot 2 places left", then: { 2: `${d} = ${dnum6(d / 100)}%` }, ans: `${dnum6(d / 100)}%`, why: "One whole is 100%, so multiply.",
+        test: `Check it backward: ${dnum6(d / 100)}% as a decimal is ${dnum6(d / 10000)}, not ${d}.` }]
+    };
+  } });
+
+/* 3. which stories match an equation (like 6x = 54 or x − 8 = 56) */
+const EQ_STORY = {
+  mul: [(a, b) => `A box has <b>${b}</b> pencils. They are lined up in <b>${a}</b> rows, with <i>x</i> pencils in each row.`,
+        (a, b) => `A box has <b>${a}</b> pencils. Each pencil weighs <i>x</i> grams. Together they weigh <b>${b}</b> grams.`,
+        (a, b) => `A ticket costs <b>${a}</b> dollars. The cost for <i>x</i> tickets is <b>${b}</b> dollars.`,
+        (a, b) => `Each bag holds <i>x</i> marbles. <b>${a}</b> bags hold <b>${b}</b> marbles in all.`],
+  add: [(a, b) => `A box had <i>x</i> pencils. Then <b>${a}</b> more pencils were put in. Now the box has <b>${b}</b> pencils.`,
+        (a, b) => `Teresa and her friend have <b>${b}</b> tickets in all. Teresa has <i>x</i> tickets and her friend has <b>${a}</b>.`,
+        (a, b) => `A plant was <i>x</i> cm tall. It grew <b>${a}</b> cm. Now it is <b>${b}</b> cm tall.`],
+  sub: [(a, b) => `A box had <i>x</i> pencils. Then <b>${a}</b> pencils were taken out. Now the box has <b>${b}</b> pencils.`,
+        (a, b) => `Teresa had <i>x</i> dollars. She bought a ticket for <b>${a}</b> dollars. Now she has <b>${b}</b> dollars.`,
+        (a, b) => `Teresa had <i>x</i> tickets. She gave her friend <b>${a}</b> tickets. Now she has <b>${b}</b> tickets.`],
+  div: [(a, b) => `<i>x</i> stickers are shared equally by <b>${a}</b> friends. Each friend gets <b>${b}</b> stickers.`,
+        (a, b) => `A rope <i>x</i> feet long is cut into <b>${a}</b> equal pieces. Each piece is <b>${b}</b> feet long.`]
+};
+const EQ_OF = { mul: (a, b) => `${a}x = ${b}`, add: (a, b) => `x + ${a} = ${b}`, sub: (a, b) => `x − ${a} = ${b}`, div: (a, b) => `x ÷ ${a} = ${b}` };
+const EQ_MEAN = { mul: (a, b) => `${a} times x is ${b} (${a} equal groups of x)`, add: (a, b) => `x and ${a} more make ${b}`, sub: (a, b) => `start with x, take away ${a}, and ${b} are left`, div: (a, b) => `x split into ${a} equal parts gives ${b} in each` };
+const EQ_WHY = { mul: "there are equal groups (the same amount for each one), so it's ×", add: "more are put in or added together, so it's +", sub: "some are taken away, spent, or given away, so it's −", div: "x is split into equal parts, so it's ÷" };
+act("eqstory", { title: "Stories for Equations", sub: "Write each story as an equation. Does it match?", sym: "6x=54", group: "alg",
+  steps: ["Read it", "Story 1", "Story 2", "Story 3", "Story 4"],
+  levels: [["easy", "×, +, and −", "Like 6x = 54"], ["hard", "×, +, −, and ÷", "Like x ÷ 4 = 9"]],
+  recipe: [["Say what the equation means in words.", "Then you know what kind of story to look for."],
+           ["Write the story as an equation. Does it match?", "Equal groups: ×. More put in: +. Taken away: −. Split equally: ÷."],
+           ["Do the same for the next story.", "Each story stands on its own. More than one can match."],
+           ["Write it, then compare.", "The numbers can be the same while the action is different."],
+           ["Last one: write it, then compare.", "Only the stories with the same action match."]],
+  make(level) {
+    const types = level === "easy" ? ["mul", "add", "sub"] : ["mul", "add", "sub", "div"], T = pick(types), a = rint(2, 9);
+    const b = T === "mul" ? a * rint(3, 12) : T === "add" ? a + rint(5, 60) : T === "sub" ? rint(10, 70) : rint(a + 1, 15);
+    const nMatch = rint(1, 2), matches = shuffle(EQ_STORY[T]).slice(0, nMatch).map(f => [T, f]);
+    const others = shuffle(types.filter(t => t !== T).flatMap(t => EQ_STORY[t].map(f => [t, f]))).slice(0, 4 - nMatch);
+    const stories = shuffle([...matches, ...others]).map(([t, f]) => ({ t, text: f(a, b), eq: EQ_OF[t](a, b), yes: t === T }));
+    const TE = EQ_OF[T](a, b), list = stories.map((s, i) => s.yes ? i + 1 : 0).filter(Boolean);
+    const ansT = list.length === 1 ? `Story ${list[0]}` : `Stories ${list.join(" and ")}`;
+    const wrongTypes = types.filter(t => t !== T).slice(0, 2);
+    const badJ = stories.findIndex(s => !s.yes), badList = [...list, badJ + 1].sort((x, y) => x - y);
+    return {
+      show: `<div class="fx"><span>${TE}</span></div><p class="story">Which stories can be shown by this equation?</p>`,
+      q: `Which stories can be shown by ${TE}?<br>${stories.map((s, i) => `${i + 1}. ${s.text}`).join("<br>")}`, ans: ansT,
+      check: stories.map((s, i) => `Story ${i + 1} is ${s.eq}${s.yes ? " ✓" : ""}`).join(". ") + ".",
+      steps: [
+        { q: `What does ${TE} mean?`, opts: opts(ok(EQ_MEAN[T](a, b)), ...wrongTypes.map(t => no(EQ_MEAN[t](a, b), `That would be ${EQ_OF[t](a, b)}. Look at the sign in ${TE}.`))),
+          ok: `Yes: ${EQ_MEAN[T](a, b)}.`, work: `${TE}: ${EQ_MEAN[T](a, b)}` },
+        ...stories.map((s, i) => ({ q: `Story ${i + 1}: does it match ${TE}?`, pic: `<p class="story" style="border-left:4px solid var(--accent);padding-left:10px">${s.text}</p>`, keep: true,
+          opts: [s.yes ? ok("Yes, it matches") : no("Yes, it matches", `Write this story as an equation: ${EQ_WHY[s.t].replace(/^/, "")}. It's ${s.eq}, not ${TE}.`),
+                 s.yes ? no("No, it doesn't match", `Write this story as an equation: ${EQ_WHY[s.t]}. It's ${s.eq}. That matches!`) : ok("No, it doesn't match")],
+          ok: s.yes ? `Yes. In this story ${EQ_WHY[s.t]}: ${s.eq}.` : `Right. In this story ${EQ_WHY[s.t]}: ${s.eq}. Same numbers, different action.`,
+          work: `Story ${i + 1} is ${s.eq}: ${s.yes ? "matches" : "doesn't match"}` }))],
+      bads: badJ >= 0 ? [{ at: badJ + 1, work: `Story ${badJ + 1} is ${TE}: matches`, ans: badList.length === 1 ? `Story ${badList[0]}` : `Stories ${badList.join(" and ")}`,
+        why: `In story ${badJ + 1}, ${EQ_WHY[stories[badJ].t]}.`,
+        fixes: [[`Story ${badJ + 1} is ${stories[badJ].eq}: doesn't match`, true], [`Story ${badJ + 1} is ${TE}: matches`, false, "That's what Pip did. Same numbers, but a different action."]],
+        test: `Read story ${badJ + 1} again: ${EQ_WHY[stories[badJ].t]}. That's ${stories[badJ].eq}, not ${TE}.` }] : []
+    };
+  } });
+
+/* ===================== Nov 30 (2): fractions on a number line from −3 to 3, and mixed × mixed ===================== */
+const mixedS = (n, d) => { const s = n < 0 ? "−" : "", a = Math.abs(n), w = Math.floor(a / d), r = a % d; return w === 0 ? `${s}${fracS(r, d)}` : r === 0 ? `${s}${w}` : `${s}${w} ${fracS(r, d)}`; };
+const fS = (n, d) => `${n < 0 ? "−" : ""}${Math.abs(n)}/${d}`;
+function ratLine(d, pts) {   // −3 to 3, ticks every 1/d, lettered points above the line
+  const W = 360, x0 = 18, len = 324, X = v => x0 + len * (v + 3) / 6;
+  let g = `<line x1="${x0 - 8}" y1="50" x2="${x0 + len + 8}" y2="50" style="stroke:var(--ink);stroke-width:2.5"/>`;
+  for (let i = -3 * d; i <= 3 * d; i++) { const v = i / d, x = X(v), big = i % d === 0;
+    g += `<line x1="${x}" y1="${big ? 40 : 44}" x2="${x}" y2="${big ? 60 : 56}" style="stroke:var(--ink);stroke-width:${big ? 2.5 : 1.5}"/>`;
+    if (big) g += `<text x="${x}" y="80" text-anchor="middle" style="fill:var(--ink);font:600 16px system-ui">${v < 0 ? "−" + (-v) : v}</text>`; }
+  pts.forEach(([v, L]) => { g += `<circle cx="${X(v)}" cy="50" r="7" style="fill:var(--look);stroke:var(--ink);stroke-width:2"/><text x="${X(v)}" y="28" text-anchor="middle" style="fill:var(--ink);font:700 16px system-ui">${L}</text>`; });
+  return `<div class="pic"><svg viewBox="0 0 ${W} 90" role="img" aria-label="a number line from −3 to 3" style="max-width:${W}px;width:100%">${g}</svg></div>`;
+}
+act("ratline", { title: "Fractions on a Number Line", sub: "Which side of 0? How many wholes? Then find the spot.", sym: "−¾ 9⁄4", group: "num",
+  steps: ["Which side?", "How many wholes?", "Find the spot"],
+  levels: [["easy", "Halves and fourths", "Like 9/4 or −3/4"], ["hard", "Thirds too", "Like −7/3"]],
+  recipe: [["Positive is right of 0. Negative is left of 0.", "The sign tells the side before you count anything."],
+           ["Top ÷ bottom: how many wholes, and how much is left over.", "9/4 is 2 wholes (8/4) and 1/4 more. A fraction can be bigger than 1."],
+           ["Count the wholes from 0, then the small jumps.", "Each small jump is one piece of a whole."]],
+  make(level) {
+    const d = level === "easy" ? pick([2, 4, 4]) : pick([2, 3, 4]); let n;
+    do { n = rint(-3 * d + 1, 3 * d - 1); } while (n === 0 || n % d === 0 || (Math.abs(n) < d && Math.random() < .5));
+    const v = n / d, neg = n < 0, a = Math.abs(n), W = Math.floor(a / d), r = a % d, F = fS(n, d), M = mixedS(n, d);
+    const part = (neg ? -1 : 1) * r / d;
+    const cands = [[v, true, ""], [-v, false, `That's ${neg ? "right" : "left"} of 0. ${F} is ${neg ? "negative, so it's left" : "positive, so it's right"} of 0.`]];
+    if (W > 0) cands.push([part, false, `That's only the ${fracS(r, d)} left over. ${F} also has ${W} ${W === 1 ? "whole" : "wholes"}.`]);
+    const off = v + (neg ? -1 : 1) * (Math.abs(v) + 1 <= 3 ? 1 : -1); if (Math.abs(off) < 3) cands.push([off, false, `Count again: ${F} is ${M}. That point is one whole off.`]);
+    if (cands.length < 4) { const o2 = v + (neg ? 1 : -1) / d; if (o2 !== 0 && !cands.some(c => c[0] === o2)) cands.push([o2, false, `Close! Count the small jumps again. Each one is 1/${d}.`]); }
+    const L = ["A", "B", "C", "D"], placed = shuffle(cands).map((c, i) => [...c, L[i]]), right = placed.find(c => c[1])[3];
+    const pic = ratLine(d, placed.map(c => [c[0], c[3]]));
+    const between = neg ? `between −${W + 1} and ${W ? "−" + W : 0}` : `between ${W} and ${W + 1}`;
+    return {
+      show: `<p class="story">Where is <b>${F}</b> on the number line?</p>`, q: `Where is <b>${F}</b> on a number line from −3 to 3?`, ans: W ? `${F} = ${M}, ${between}` : `${F}, ${between}`,
+      check: `${F} is ${neg ? "left" : "right"} of 0. ${a}/${d} is ${W} ${W === 1 ? "whole" : "wholes"} and ${fracS(r, d)} more, so it's ${between}.`,
+      steps: [
+        { q: `Which side of 0 is ${F}?`, keep: true, opts: [neg ? no("Right of 0", `${F} has a minus sign, so it's negative. Negatives are left of 0.`) : ok("Right of 0: it's positive"), neg ? ok("Left of 0: it's negative") : no("Left of 0", `${F} has no minus sign, so it's positive. Positives are right of 0.`)],
+          ok: `Yes. ${F} is ${neg ? "left" : "right"} of 0.`, work: neg ? "left of 0" : "right of 0" },
+        { q: `${a}/${d}: how many wholes, and how much more?`, hint: `${d}/${d} is 1 whole. How many groups of ${d} fit in ${a}? What's left?`,
+          opts: opts(ok(`${W} ${W === 1 ? "whole" : "wholes"} and ${fracS(r, d)} more`), W > 0 && no(`0 wholes and ${fracS(r, d)} more`, `${a}/${d} is more than ${d}/${d}, which is 1 whole. A fraction can be bigger than 1.`),
+            no(`${W + 1} ${W + 1 === 1 ? "whole" : "wholes"} and ${fracS(r, d)} more`, `${W + 1} ${W + 1 === 1 ? "whole" : "wholes"} would be ${(W + 1) * d}/${d}. That's more than ${a}/${d}.`), W === 0 && no(`1 whole and ${fracS(r, d)} more`, `1 whole is ${d}/${d}. ${a}/${d} is less than that.`)),
+          ok: `Yes. ${F} = ${M}, so it's ${between}.`, work: `${a}/${d} = ${W} and ${fracS(r, d)}: ${between}` },
+        { q: `Which point is ${F}?`, pic, keep: true, opts: placed.map(([pv, good, why, Lt]) => good ? ok(`Point ${Lt}`) : no(`Point ${Lt}`, why)),
+          ok: `Yes! Point ${right} is ${F}.`, work: `point ${right}` }],
+      bads: W > 0 ? [{ at: 1, work: `${F} is a fraction, so it's between 0 and ${neg ? "−1" : "1"}`, then: { 2: `point ${placed.find(c => c[0] === part)[3]}` }, ans: `${fS(neg ? -r : r, d)}, between 0 and ${neg ? "−1" : "1"}`,
+        why: "A fraction can be bigger than 1.", fixes: [[`${a}/${d} = ${W} and ${fracS(r, d)}: ${between}`, true], [`It's a fraction, so it's between 0 and ${neg ? "−1" : "1"}`, false, `That's what Pip did. ${a}/${d} is more than ${d}/${d}, which is 1 whole.`]],
+        test: `${d}/${d} is 1 whole, and ${a}/${d} is more than that. So ${F} can't be between 0 and ${neg ? "−1" : "1"}.` }]
+        : [{ at: 0, work: neg ? "right of 0" : "left of 0", then: { 2: `point ${placed.find(c => c[0] === -v)[3]}` }, ans: `${fS(-n, d)}`, why: "The sign tells the side.",
+          test: `${F} ${neg ? "has a minus sign, so it's left of 0" : "is positive, so it's right of 0"}. Pip put it on the wrong side.` }]
+    };
+  } });
+
+act("mixmix", { title: "Mixed × Mixed", sub: "Estimate, change both to improper fractions, multiply, simplify, then change back.", sym: "4⅜×2⅐", group: "frac",
+  steps: ["Estimate", "Change to improper", "Multiply", "Simplify", "Mixed number"],
+  levels: [["easy", "Smaller numbers", "Like 1 1/2 × 2 2/3"], ["hard", "Bigger numbers", "Like 4 3/8 × 2 1/7"]],
+  recipe: [["Round each mixed number to a whole number and multiply.", "The estimate catches big mistakes at the end."],
+           ["Wholes × bottom + top, over the same bottom. Do both.", "You can't multiply the wholes and the pieces separately."],
+           ["Multiply straight across: tops × tops, bottoms × bottoms.", "That's how fractions multiply."],
+           ["Divide the top and bottom by the same number.", "Simplest form means nothing else divides both."],
+           ["Top ÷ bottom: the wholes, and the remainder over the bottom.", "Then check it against your estimate."]],
+  make(level) {
+    let w1, n1, d1, w2, n2, d2, I1, I2, P, D, g;
+    for (;;) {
+      d1 = rint(2, level === "easy" ? 4 : 9); n1 = rint(1, d1 - 1); w1 = rint(1, level === "easy" ? 3 : 5);
+      d2 = rint(2, level === "easy" ? 4 : 9); n2 = rint(1, d2 - 1); w2 = rint(1, level === "easy" ? 3 : 4);
+      if (gcdN(n1, d1) !== 1 || gcdN(n2, d2) !== 1) continue;
+      I1 = w1 * d1 + n1; I2 = w2 * d2 + n2; P = I1 * I2; D = d1 * d2; g = gcdN(P, D);
+      if (g > 1 && (P / g) % (D / g) !== 0 && D / g > 1) break;
+    }
+    const Sn = P / g, Sd = D / g, W = Math.floor(Sn / Sd), R = Sn % Sd, ans = `${W} ${fracS(R, Sd)}`;
+    const A = `${w1} ${n1}/${d1}`, B = `${w2} ${n2}/${d2}`, r1 = Math.round(w1 + n1 / d1), r2 = Math.round(w2 + n2 / d2), E = r1 * r2;
+    const badW = w1 * w2, badF = fracS(n1 * n2, d1 * d2), badAns = `${badW} ${badF}`;
+    return {
+      show: `<div class="fx"><span>${w1}${FRc(n1, d1)}</span><span>×</span><span>${w2}${FRc(n2, d2)}</span></div>`, q: `Multiply: <b>${A} × ${B}</b>. Write it as a mixed number in simplest form.`,
+      ans, ansLine: `${A} × ${B} = ${ans}`,
+      check: `${I1}/${d1} × ${I2}/${d2} = ${P}/${D} = ${Sn}/${Sd} = ${ans}. Your estimate was about ${E}.`,
+      steps: [
+        { q: "Round each to the nearest whole number. About how much?", opts: opts(ok(`About ${E}`), no(`About ${r1 + r2}`, "That's adding. We're multiplying."), no(`About ${E * 10}`, `${A} is about ${r1} and ${B} is about ${r2}. ${r1} × ${r2} = ${E}.`), E > 2 && no(`About ${Math.max(1, Math.floor(E / 2))}`, `${A} is about ${r1} and ${B} is about ${r2}. Multiply those.`)),
+          ok: `Yes: about ${r1} × ${r2} = ${E}.`, work: `about ${r1} × ${r2} = ${E}` },
+        { q: "Change both to improper fractions.", hint: `${w1} × ${d1} + ${n1} = ${I1}`,
+          opts: opts(ok(`${I1}/${d1} × ${I2}/${d2}`), no(`${w1 * n1}/${d1} × ${w2 * n2}/${d2}`, `Wholes × bottom, then add the top: ${w1} × ${d1} + ${n1} = ${I1}.`), no(`${w1 + n1}/${d1} × ${w2 + n2}/${d2}`, `Each whole is ${d1}/${d1}, not 1/${d1}. So ${w1} wholes is ${w1 * d1}/${d1}, plus ${n1} more: ${I1}/${d1}.`),
+            no(`Multiply the wholes and the fractions separately`, "You can't split it that way. Each whole gets multiplied by the whole other number. Change both to improper fractions first.")),
+          ok: `Yes. ${A} = ${I1}/${d1} and ${B} = ${I2}/${d2}.`, work: `${I1}/${d1} × ${I2}/${d2}` },
+        { q: `Multiply the tops: ${I1} × ${I2} = ?`, num: P, hint: `Break it apart if it helps: ${I1} × ${I2} = ${I1} × ${Math.floor(I2 / 10) * 10} + ${I1} × ${I2 % 10}.`, test: v => `Let's work out ${I1} × ${I2} again.`,
+          ok: `Yes. The bottoms: ${d1} × ${d2} = ${D}. So it's ${P}/${D}.`, work: `${I1} × ${I2} = ${P}, ${d1} × ${d2} = ${D}: ${P}/${D}` },
+        { q: `Simplify ${P}/${D}.`, hint: `What number divides both ${P} and ${D}? Try ${g}.`,
+          opts: opts(ok(`${Sn}/${Sd}`), no(`${P}/${D}`, `Both ${P} and ${D} can be divided by ${g}.`), no(`${Sn}/${D}`, "Divide the top AND the bottom by the same number.")),
+          ok: `Yes: ÷ ${g} gives ${Sn}/${Sd}.`, work: `${P}/${D} ÷ ${g} = ${Sn}/${Sd}` },
+        { q: `${Sn}/${Sd}: how many wholes? (${Sn} ÷ ${Sd})`, num: W, test: v => `${Sd} × ${v} = ${Sd * v}. ${Sd * v > Sn ? `That's more than ${Sn}.` : `There's still enough left for another whole.`}`,
+          ok: `Yes. ${Sd} × ${W} = ${Sd * W}, and ${R} left over: ${ans}. Your estimate was about ${E}.`, work: `${Sn} ÷ ${Sd} = ${W} R${R}: ${ans}` }],
+      bads: badAns !== ans ? [{ at: 1, work: `${w1} × ${w2} = ${badW} and ${n1}/${d1} × ${n2}/${d2} = ${n1 * n2}/${d1 * d2}`, then: { 2: "(skipped)", 3: `${badF}`, 4: badAns }, ans: badAns, why: "Change to improper fractions first.",
+        fixes: [[`${I1}/${d1} × ${I2}/${d2}`, true], ["Multiply the wholes and the fractions separately", false, "That's what Pip did. It leaves out the wholes times the pieces."], [`${w1 + n1}/${d1} × ${w2 + n2}/${d2}`, false, `Each whole is ${d1}/${d1}. Wholes × bottom + top.`]],
+        test: `The estimate is about ${E}. ${badAns} is too small, because multiplying the parts separately leaves out ${w1} × ${n2}/${d2} and ${n1}/${d1} × ${w2}.` }] : []
+    };
+  } });
+
+state.actLevel = state.actLevel || {};
+window.ACTS = ACTS; window.actRender = actRender;
+})();
 
 render();
 </script>

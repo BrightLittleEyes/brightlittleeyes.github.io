@@ -252,6 +252,15 @@ body.theme-build .block.weekend h2{font-family:"Silkscreen",monospace}
 .block.weekend h2{font-family:"Bricolage Grotesque",sans-serif;font-size:28px;margin:10px 0 6px;color:var(--navy)}
 body.theme-dance .block.weekend h2{font-family:"Fredoka",sans-serif}
 .block.weekend p{margin:0;color:var(--muted);font-size:18px}
+.recipebox{background:#FFFDF8;border-radius:18px;width:min(640px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.recipebody{overflow:auto;padding:22px 24px 8px;-webkit-overflow-scrolling:touch;font-size:18px;line-height:1.5;color:#2B2622}
+.recipebody h2{font-family:"Bricolage Grotesque",sans-serif;font-size:28px;margin:0 0 4px;color:#8A4B12}
+.recipebody .makes{margin:0 0 14px;color:#7A6A58;font-size:16px}
+.recipebody h3{font-size:19px;margin:16px 0 6px;color:#8A4B12;text-transform:uppercase;letter-spacing:.04em}
+.recipebody ul,.recipebody ol{margin:0;padding-left:26px}
+.recipebody li{margin:5px 0}
+.recipebody .tip{margin:14px 0 4px;padding:10px 12px;border-radius:10px;background:#FFF1DA;border-left:4px solid #E0A44C;font-size:16px}
+#recipeClose{margin:10px 16px 16px;min-height:52px;border:0;border-radius:12px;background:#8A4B12;color:#fff;font-weight:700;font-size:18px;cursor:pointer}
 .vidbox{background:#000;border-radius:16px;padding:10px;width:min(900px,100%);display:flex;flex-direction:column;gap:10px}
 .vidframe{position:relative;width:100%;padding-top:56.25%}
 .vidframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px}
@@ -379,6 +388,9 @@ button.applink{border:0;cursor:pointer;font:inherit;font-weight:700}
 <div class="alarm" id="vidModal" hidden role="dialog" aria-modal="true" aria-label="Video">
   <div class="vidbox"><div class="vidframe" id="vidFrame"></div><button type="button" id="vidClose">Close video</button></div>
 </div>
+<div class="alarm" id="recipeModal" hidden role="dialog" aria-modal="true" aria-labelledby="recipeTitle">
+  <div class="recipebox"><div class="recipebody" id="recipeBody"></div><button type="button" id="recipeClose">Close recipe</button></div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <!-- Same Firebase database as the Survivor league; this page keeps its own separate area (rhythm_days, rhythm_config). -->
@@ -395,7 +407,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-11-30a';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-11-30r';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1107,6 +1119,8 @@ function normalize(d){
       if(!craft.links.some(l=>l.video==='KOuCM6QPRlM')) craft.links.splice(at>=0?at:craft.links.length, 0, {name:'▶ Bracelet: candy stripe, easy (4 strings)', video:'KOuCM6QPRlM'}); }
     ruth.craftV=4;
   }
+  Object.values(c.kids||{}).forEach(k=>{ if(k && k.tags && !(k.recipeV>=1)){   // every child's Bake Together gets the sugar cookie recipe
+    (k.tags.mom||[]).forEach(t=>{ if((t.id==='mm_bake' || /^bake together$/i.test(t.name||'')) && !t.recipe) t.recipe='sugar_cookies'; }); k.recipeV=1; } });
   if(!(c.carpoolBrkV>=1)){             // no Carpool on break days, on any board
     [c, ...Object.values(c.kids||{})].forEach(k=>{ if(!k) return; [...(k.blocks||[]),...(k.satBlocks||[]),...(k.sunBlocks||[])].forEach(b=>(b.items||[]).forEach(i=>{
       if(/^carpool/i.test(i.id||'') || /^carpool$/i.test((i.t||'').trim())) i.offOnBreak = true; })); });
@@ -1554,6 +1568,10 @@ function normalizeMain(d){
       c.tags.fun.push({id:'radio', name:'Christian Music', sub:'Just listen quietly. Headphones in the school room.', gate:true, noRadio:true, links:[{name:'Open Christian Music', url:'/radio/'}]});
     c.v = 58;
   }
+  if(c.v < 59){                       // Bake Together: the sugar cookie recipe, right on the board
+    (c.tags.mom||[]).forEach(t=>{ if((t.id==='mm_bake' || /^bake together$/i.test(t.name||'')) && !t.recipe) t.recipe='sugar_cookies'; });
+    c.v = 59;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
@@ -1898,6 +1916,39 @@ function videoMenu(vids){
     names.map(g=>`<optgroup label="${esc(g)}">${groups[g].sort((a,b)=>a.o-b.o).map(x=>`<option value="${esc(x.v)}">${esc(x.label)}</option>`).join('')}</optgroup>`).join('')
   }</select></div>`;
 }
+/* Recipes shown right on the board (no links out). A Mom & Me or Fun Choice tag can have recipe:'<key>'. */
+const RECIPES = {
+  sugar_cookies: {title:'Sugar Cookies', makes:'Makes about 2 dozen cut-out cookies',
+    ingredients:['1 cup (2 sticks) butter, softened','1 cup sugar','1 egg','1 teaspoon vanilla','3 cups flour','1 teaspoon baking powder','½ teaspoon salt'],
+    frosting:['2 cups powdered sugar','2 to 3 tablespoons milk','½ teaspoon vanilla','Food coloring and sprinkles (if you like)'],
+    steps:['Wash your hands and put on an apron.',
+      'In a big bowl, beat the butter and sugar together until light and fluffy, about 2 minutes.',
+      'Add the egg and vanilla. Mix well.',
+      'In another bowl, stir together the flour, baking powder and salt.',
+      'Add the flour mix to the butter mix a little at a time, stirring until a soft dough forms.',
+      'Split the dough in half, flatten each half into a disk, wrap it and chill it in the fridge for 1 hour.',
+      'Mom turns the oven on to 350°F. Line baking sheets with parchment paper.',
+      'Sprinkle a little flour on the counter. Roll the dough about ¼ inch thick.',
+      'Cut out shapes with cookie cutters and set them on the baking sheets, 1 inch apart.',
+      'Mom puts them in the oven. Bake 8 to 10 minutes, until the edges just start to turn golden.',
+      'Let them cool on the pan 5 minutes, then move them to a rack to cool all the way.',
+      'Frosting: stir the powdered sugar, milk and vanilla until smooth. Add a drop of color if you like.',
+      'Frost the cooled cookies and add sprinkles. Enjoy, and share some!'],
+    tip:'Only Mom uses the oven and takes hot pans out. Always use oven mitts.'}
+};
+function recipeBtn(key){ const r=RECIPES[key]; return r ? `<div class="taglinks"><button type="button" class="applink" data-recipe="${esc(key)}">📖 ${esc(r.title)} Recipe</button></div>` : ''; }
+function openRecipe(key){
+  const r=RECIPES[key]; if(!r) return;
+  $('#recipeBody').innerHTML = `<h2 id="recipeTitle">${esc(r.title)}</h2><p class="makes">${esc(r.makes||'')}</p>
+    <h3>Ingredients</h3><ul>${r.ingredients.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    ${r.frosting?`<h3>Frosting</h3><ul>${r.frosting.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    <h3>Directions</h3><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+    ${r.tip?`<p class="tip">${esc(r.tip)}</p>`:''}`;
+  $('#recipeModal').hidden=false; $('#recipeBody').scrollTop=0; setTimeout(()=>$('#recipeClose').focus(),0);
+}
+function closeRecipe(){ $('#recipeModal').hidden=true; }
+document.getElementById('recipeClose').addEventListener('click', closeRecipe);
+document.getElementById('recipeModal').addEventListener('click', e=>{ if(e.target.id==='recipeModal') closeRecipe(); });
 function rowHTML(i, ord){
   const D=S.data, on=isOn(i);
   let extra='';
@@ -1909,6 +1960,7 @@ function rowHTML(i, ord){
     }</button></div>`;
     if(tag && tag.snack) extra += snackBoxes(i.id);
     if(tag && tag.note) extra += noteHTML(tag.note);
+    if(tag && tag.recipe) extra += recipeBtn(tag.recipe);
     if(tag && tag.timer) extra += timerBox(i.id);
     if(tag && radioAddOn(i) && !noRadioTag(tag)) extra += radioHTML(i);
     if(tag && Array.isArray(tag.links) && tag.links.length && !tag.gate){
@@ -2102,6 +2154,7 @@ $('#app').addEventListener('click', async e=>{
     save(); render(); return; }
   if(t.dataset.remind){ clockTimer(+t.dataset.remind*60000); return; }
   if(t.dataset.video){ openVideo(t.dataset.video, t.dataset.vtitle); return; }
+  if(t.dataset.recipe){ openRecipe(t.dataset.recipe); return; }
   if(t.dataset.ord){ const b=BLOCKS.find(x=>x.id===t.dataset.ob); if(!b) return;
     const ids=ordered(b).map(i=>i.id), n=ids.indexOf(t.dataset.oid), m=n+(t.dataset.ord==='up'?-1:1);
     if(n<0 || m<0 || m>=ids.length) return;

@@ -394,7 +394,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-11-29m1';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-11-30a';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -885,11 +885,21 @@ const appDone = i => !!(i && i.app && APPS[i.app] && (S.apps||{})[i.app]);
 const isOn = i => !!S.data.checks[i.id] || appDone(i);
 const appTime = i => { const t=new Date((S.apps||{})[i.app]); return isNaN(t) ? 'earlier' : t.toLocaleTimeString(undefined,{hour:'numeric', minute:'2-digit'}); };
 /* Mom can take back a box an app checked off (for example, one sent by mistake) */
+/* Apps' "finished" notes: kept in the day's checks as "app_<app>" (a separate "apps" field made the day's record too big
+   once a third child was added, so the database turned them away). Older days may still have the "apps" field. */
+function appsFrom(doc){
+  const o={...((doc&&doc.apps)||{})};
+  Object.entries((doc&&doc.checks)||{}).forEach(([k,v])=>{ if(k.startsWith('app_') && v) o[k.slice(4)]=v; });
+  return o;
+}
 function unApp(app){
-  const key=S.date; S.apps={...(S.apps||{})}; delete S.apps[app]; cacheLocal('apps:'+key, S.apps);
+  const key=S.date, legacy=!!(S.appsLegacy||{})[app]; S.apps={...(S.apps||{})}; delete S.apps[app]; cacheLocal('apps:'+key, S.apps);
+  if(S.data.checks['app_'+app]) delete S.data.checks['app_'+app];
   if(S.data.checks[ALL_ITEMS.find(i=>i.app===app).id]){ const id=ALL_ITEMS.find(i=>i.app===app).id; delete S.data.checks[id]; (S.ck=S.ck||{})[id]=1; save(); }
   render();
-  if(S.db) S.db.doc(COL+'/'+key).set({apps:{[app]:firebase.firestore.FieldValue.delete()}}, {mergeFields:['apps.'+app]})
+  const DEL=firebase.firestore.FieldValue.delete(), doc={checks:{['app_'+app]:DEL}}, fields=['checks.app_'+app];
+  if(legacy){ doc.apps={[app]:DEL}; fields.push('apps.'+app); }
+  if(S.db) S.db.doc(COL+'/'+key).set(doc, {mergeFields:fields})
     .then(()=>setStatus('ok','Saved')).catch(err=>{ console.error(err); setStatus('warn','Not saved online'); });
 }
 /* "None today": a Fun Choice she chooses to skip. It counts as done. */
@@ -1721,7 +1731,7 @@ function refreshDay(){
   S.db.doc(COL+'/'+key).get({source:'server'}).then(snap=>{
     if(key!==S.date || kid!==S.kid || Object.keys(S.ck||{}).length) return;
     const v = snap.exists ? pickDay(snap.data()) : null;
-    const apps = (snap.exists && snap.data().apps) || {};
+    const apps = snap.exists ? appsFrom(snap.data()) : {}; S.appsLegacy = (snap.exists && snap.data().apps) || {};
     const changed = JSON.stringify(v ? Object.assign(blank(), v) : null) !== JSON.stringify(v ? S.data : null) || JSON.stringify(apps)!==JSON.stringify(S.apps||{});
     if(v) S.data=Object.assign(blank(), v);
     S.apps=apps; cacheLocal(lkey(key),S.data); cacheLocal('apps:'+key, S.apps);
@@ -1745,7 +1755,7 @@ function watchDay(){
     if(snap.metadata.hasPendingWrites) return;
     const v = snap.exists ? pickDay(snap.data()) : null;
     if(v){ S.data=Object.assign(blank(), v); cacheLocal(lkey(key),S.data); }
-    S.apps = (snap.exists && snap.data().apps) || {}; cacheLocal('apps:'+key, S.apps);
+    S.apps = snap.exists ? appsFrom(snap.data()) : {}; S.appsLegacy = (snap.exists && snap.data().apps) || {}; cacheLocal('apps:'+key, S.apps);
     setStatus('ok','Synced');
     render();
     if(S.ready && !S.ready.day){ S.ready.day=true; tryMust(); }

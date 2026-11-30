@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rhythm">
@@ -303,6 +303,7 @@ button.applink{border:0;cursor:pointer;font:inherit;font-weight:700}
   addEventListener('compositionend',function(e){ if(isField(e.target)) clean(e.target); },true);
 })();
 </script>
+<style id="noZoom">/* no double-tap zoom on the iPad */ html, body { touch-action: manipulation; }</style>
 </head>
 <body>
 

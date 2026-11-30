@@ -276,7 +276,15 @@ footer { color: var(--soft); font-size: .85rem; text-align: center; }
 .mtcard button{border:0;border-radius:16px;background:var(--accent);color:var(--accent-ink);font:700 22px var(--font-body);min-height:60px;width:100%;cursor:pointer}
 .pipbat .pf svg{width:26px;height:26px;display:block}.pipbat .pf{display:inline-flex;align-items:center}.woke .big.pf svg{width:84px;height:84px;display:block;margin:0 auto}
 .pipmiss{text-align:center;font-weight:600;font-size:.92rem;color:var(--soft);margin-top:4px}
+/* Tapping on the number line (or anywhere) never highlights text. Answer boxes and the parent's backup codes still work normally. */
+body, #stage, svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 </style>
+<script>/* The keyboard opens only when she taps an answer box herself.
+   The app never moves the cursor into a box on its own (on an iPad that pops the keyboard up). */
+(() => { const f = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (o) { if (this.matches && this.matches("#stage input, #stage textarea")) return; return f.call(this, o); }; })();
+</script>
 <script>/* No emoji in text boxes */
 (function(){
   var RE=/[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Emoji_Modifier}\p{Regional_Indicator}‍️⃣\u{E0020}-\u{E007F}]/gu;

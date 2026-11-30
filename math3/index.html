@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Math 3">
@@ -277,7 +277,15 @@ footer { color: var(--soft); font-size: .85rem; text-align: center; }
 .pipbat .pf svg{width:26px;height:26px;display:block}.pipbat .pf{display:inline-flex;align-items:center}.woke .big.pf svg{width:84px;height:84px;display:block;margin:0 auto}
 .pipmiss{text-align:center;font-weight:600;font-size:.92rem;color:var(--soft);margin-top:4px}
 .pic{display:flex;justify-content:center;margin:2px 0}.pic svg{height:auto}.pic .rt td,.pic .rt th{padding:8px 14px}
+/* Tapping on the number line (or anywhere) never highlights text. Answer boxes and the parent's backup codes still work normally. */
+body, #stage, svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 </style>
+<script>/* The keyboard opens only when she taps an answer box herself.
+   The app never moves the cursor into a box on its own (on an iPad that pops the keyboard up). */
+(() => { const f = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (o) { if (this.matches && this.matches("#stage input, #stage textarea")) return; return f.call(this, o); }; })();
+</script>
 <script>/* No emoji in text boxes */
 (function(){
   var RE=/[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Emoji_Modifier}\p{Regional_Indicator}‍️⃣\u{E0020}-\u{E007F}]/gu;
@@ -317,6 +325,7 @@ footer { color: var(--soft); font-size: .85rem; text-align: center; }
 })();
 </script>
 <script src="../voice.js" data-only="joelle"></script>
+<style id="noZoom">/* no double-tap zoom on the iPad */ html, body { touch-action: manipulation; }</style>
 </head>
 <body>
 

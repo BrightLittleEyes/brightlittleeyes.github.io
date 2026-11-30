@@ -105,7 +105,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#000000">
 <title>Bright Little Eyes Reading</title>
 <style>
@@ -175,6 +175,7 @@
   button[aria-label^="Settings. Grown-ups"] > div > * { opacity: 0 !important; }
 </style>
 <script>/* the intro can be skipped by a finger tap only, not by looking or a Mill Mouse click */ window.__bleTouchAt=0; addEventListener('pointerdown',function(e){ if(e.pointerType==='touch'||e.pointerType==='pen') window.__bleTouchAt=Date.now(); },true);</script>
+<style id="noZoom">/* no double-tap zoom on the iPad */ html, body { touch-action: manipulation; }</style>
 </head>
 <body>
 <div id="root"></div>

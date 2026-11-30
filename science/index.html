@@ -384,6 +384,7 @@ table.grouped .gcount{font-size:13px;color:var(--muted,#5b6770);font-weight:500;
 .cbox.two{border-left-color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.edp{animation:none!important;opacity:1!important}.bigstars span.on,.shake,.tcard.bad{animation:none!important}.fig *{animation:none!important;opacity:1!important}}
 .daydone{margin:12px auto 0;max-width:520px;background:#E6F5EC;color:#14532D;border-radius:14px;padding:12px 16px;font-size:18px}
+.reviewnote{margin:0 auto 12px;max-width:560px;background:#EEF4FF;color:#1E3A8A;border-radius:14px;padding:12px 16px;font-size:17px;text-align:left}
 </style>
 
 <style>body{margin:0}</style>
@@ -2851,10 +2852,16 @@ function runFlash(vocab, onDone){
 
 /* ---------- quizzes & tests (retake rules) ---------- */
 function tagQs(list){ return list.map(([q,u]) => Object.assign(prepQ(q), {u})); }
-function startQuiz(unitId, kind, lesson){
+function startQuiz(unitId, kind, lesson, fresh){
   if (needStudent()) return;
   const saved = inprog[student];
   if (saved){ view = Object.assign({page:"quiz", resumed:true}, saved); render(); window.scrollTo({top:0}); return; }  /* no abandoning: finish what you started */
+  if (!fresh){  /* already taken? show the last try to review first */
+    const reviewable = kind==="quiz" || kind==="test" || kind==="final" || (kind==="lesson" && P().done[unitId+"-"+lesson]);
+    const prev = reviewable ? rs(student, unitId, kind).filter(r => kind!=="lesson" || r.lesson===lesson) : [];
+    const last = prev[prev.length-1];
+    if (last && last.items){ go({page:"done", r:last, newBadges:[], missed:null, reviewing:true, tries:prev.length}); return; }
+  }
   if (kind==="final"){ const lock = finalLock(unitId); if (lock) return go({page:"locked", unit:unitId, why:lock}); }
   else if (!unitOpen(student, unitById(unitId))) return go({page:"locked", unit:unitId, why:unitLockWhy(student, unitById(unitId))});
   if ((kind==="quiz" || kind==="test") && workLockGo(unitId, kind)) return;
@@ -3207,7 +3214,9 @@ function renderQuiz(){
     </div>
   </div>`;
   app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { v.picks[v.i] = +b.dataset.c; v.resumed = false; saveQuiz(); renderQuiz(); });
-  $("#quit").onclick = () => { saveQuiz(); go({page:"paused"}); };
+  $("#quit").onclick = () => {
+    if (!v.picks.some(p => p!=null)){ delete inprog[student]; saveAll(); return go(isFinal(v.unit) ? {page:"home"} : {page:"unit", unit:v.unit, lesson: v.kind==="lesson" ? v.lesson : 0}); }  /* nothing answered yet: no try is saved */
+    saveQuiz(); go({page:"paused"}); };
   const ch=$("#check"); if(ch) ch.onclick = () => {
     v.checked = true;
     if (v.picks[v.i]===Q.answer){ v.streak=(v.streak||0)+1; v.bestStreak=Math.max(v.bestStreak||0,v.streak); sfx.right(); } else { v.streak=0; sfx.wrong(); }
@@ -3233,12 +3242,13 @@ function renderDone(){
   app.innerHTML = `
   <div class="quiz" style="--c:var(${colorOf(r.unit)})">
     <div class="result">
+      ${view.reviewing ? `<div class="reviewnote">👀 <b>Reviewing your last try</b> from ${esc(fmtDate(r.at))}${view.tries>1?` (try ${view.tries})`:""}. Look over your answers below. Nothing changes unless you tap <b>Take it again</b>.</div>` : ""}
       <span class="eyebrow">${kindLabel(r.kind)} · ${esc(titleOf(r.unit))}</span>
       <div class="bigstars">${[0,1,2].map(i=>`<span class="${i<r.stars?"on":""}" style="animation-delay:${i*.25}s">★</span>`).join("")}</div>
       <div class="big">${r.pct}%</div>
       <div class="sub">${isGame ? `${r.total} matches · ${r.mistakes} mistake${r.mistakes===1?"":"s"} · ${r.secs}s` : r.kind==="climb" ? (r.top ? `Flag planted! ${r.mistakes} mistake${r.mistakes===1?"":"s"}` : `Reached step ${r.score} of 10`) : `${r.score} of ${r.total} correct · grade ${grade(r.pct)}`}</div>
       <div class="msg">${msg}</div>
-      ${r.dayDone ? `<div class="daydone">✅ <b>Science is done for today!</b>${(()=>{ const u = unitById(r.unit);
+      ${r.dayDone && !view.reviewing ? `<div class="daydone">✅ <b>Science is done for today!</b>${(()=>{ const u = unitById(r.unit);
         if (r.kind==="quiz") return ` The Unit ${u.n} test opens tomorrow.`;
         if (r.kind==="lesson") return r.lesson < u.lessons.length-1 ? ` Lesson ${u.n}.${r.lesson+2} opens tomorrow.` : ` Tomorrow: vocab match, Fact Climb, and the practice quiz.`;
         return ""; })()}</div>` : ""}
@@ -3258,9 +3268,10 @@ function renderDone(){
     <p class="note">Saved on this device.</p>
   </div>`;
   $("#back").onclick = () => go(isFinal(r.unit) ? {page:"home"} : {page:"unit", unit:r.unit, lesson: r.kind==="lesson" ? r.lesson : 0});
-  $("#again").onclick = () => isGame ? startGame(r.unit) : r.kind==="climb" ? startClimb(r.unit) : startQuiz(r.unit, r.kind, r.lesson);
+  $("#again").onclick = () => isGame ? startGame(r.unit) : r.kind==="climb" ? startClimb(r.unit) : startQuiz(r.unit, r.kind, r.lesson, true);
   const gf = $("#gofix"); if (gf) gf.onclick = () => startFix(r.unit);
-  if (r.kind==="test" || r.kind==="final" || (r.kind==="lesson" && r.score>=LQ_PASS)) $("#again").hidden = true;
+  if (view.reviewing) $("#again").textContent = (r.kind==="test" || r.kind==="final") ? "Take the test again" : "Take it again";
+  else if (r.kind==="test" || r.kind==="final" || (r.kind==="lesson" && r.score>=LQ_PASS)) $("#again").hidden = true;
   if (r.kind==="lesson" && r.score<LQ_PASS){ $("#again").textContent = "Reread the lesson"; $("#again").onclick = () => { LST()[r.unit+"-"+r.lesson] = 1; saveAll(); go({page:"unit", unit:r.unit, lesson:r.lesson}); }; }
   $("#gonext").onclick = () => { const n = nextStep(); if (n) n.go(); else go({page:"home"}); };
 }

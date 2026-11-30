@@ -6487,6 +6487,48 @@ act("mixmix", { title: "Mixed × Mixed", sub: "Estimate, change both to improper
     };
   } });
 
+/* ===================== Nov 30 (3): mixed number ÷ whole number (like 6 6/7 ÷ 4) ===================== */
+act("mixdiv", { title: "Mixed ÷ Whole", sub: "Estimate, change to an improper fraction, flip the whole number, multiply, simplify.", sym: "6⁶⁄₇÷4", group: "frac",
+  steps: ["Estimate", "Change to improper", "Keep, change, flip", "Multiply & simplify", "Mixed number"],
+  levels: [["easy", "Smaller numbers", "Like 3 1/2 ÷ 2"], ["hard", "Bigger numbers", "Like 6 6/7 ÷ 4"]],
+  recipe: [["Dividing by a whole number makes it smaller. About how much?", "The estimate catches answers that are too big."],
+           ["Wholes × bottom + top, over the same bottom.", "You can't divide a mixed number until it's one fraction."],
+           ["Keep the fraction, change ÷ to ×, flip the whole number: 4 becomes 1/4.", "Dividing by 4 is the same as taking 1/4 of it."],
+           ["Multiply straight across, then simplify.", "Divide the top and bottom by the same number."],
+           ["Top ÷ bottom: the wholes, and the remainder over the bottom.", "Then compare it with your estimate."]],
+  make(level) {
+    let w, n, d, k, I, Sn, Sd;
+    for (;;) {
+      d = rint(2, level === "easy" ? 4 : 9); n = rint(1, d - 1); k = rint(2, level === "easy" ? 4 : 9); w = rint(k, level === "easy" ? 6 : 9);
+      if (gcdN(n, d) !== 1 || d * k > 40) continue;
+      I = w * d + n; const g = gcdN(I, d * k); Sn = I / g; Sd = d * k / g;
+      if (Sd > 1 && Sn > Sd) break;
+    }
+    const D = d * k, g = gcdN(I, D), A = `${w} ${n}/${d}`, W = Math.floor(Sn / Sd), R = Sn % Sd, ans = `${W} ${fracS(R, Sd)}`;
+    const v = (w + n / d) / k, E = Math.max(1, Math.round(v)), times = I * k, badMix = mixedS(times, d);
+    return {
+      show: `<div class="fx"><span>${w}${FRc(n, d)}</span><span>÷</span><span>${k}</span></div>`, q: `Divide: <b>${A} ÷ ${k}</b>. Write it as a mixed number in simplest form.`,
+      ans, ansLine: `${A} ÷ ${k} = ${ans}`,
+      check: `${I}/${d} × 1/${k} = ${I}/${D}${g > 1 ? ` = ${Sn}/${Sd}` : ""} = ${ans}. Your estimate was about ${E}.`,
+      steps: [
+        { q: `${A} ÷ ${k}: about how much?`, opts: opts(ok(`About ${E}: ${A} split into ${k} parts`), no(`About ${Math.round((w + n / d) * k)}`, `That's multiplying. Dividing by ${k} makes it smaller than ${A}.`), no(`About ${w + 3}`, `Dividing by ${k} makes it smaller than ${A}, not bigger.`)),
+          ok: `Yes. About ${w} ÷ ${k}, so about ${E}.`, work: `about ${E}` },
+        { q: `Change ${A} to an improper fraction.`, hint: `${w} × ${d} + ${n} = ${I}`,
+          opts: opts(ok(`${I}/${d}`), no(`${w * n}/${d}`, `Wholes × bottom, then add the top: ${w} × ${d} + ${n} = ${I}.`), no(`${w + n}/${d}`, `Each whole is ${d}/${d}. So ${w} wholes is ${w * d}/${d}, plus ${n}: ${I}/${d}.`)),
+          ok: `Yes. ${A} = ${I}/${d}.`, work: `${A} = ${I}/${d}` },
+        { q: `What does ÷ ${k} turn into?`,
+          opts: opts(ok(`${I}/${d} × 1/${k}`), no(`${I}/${d} × ${k}`, `That makes it ${k} times bigger. ÷ ${k} means flip ${k} (which is ${k}/1) into 1/${k}.`), no(`${d}/${I} × ${k}`, `Keep the first fraction. Only the number you divide by gets flipped.`)),
+          ok: `Yes. Keep ${I}/${d}, change ÷ to ×, flip ${k} into 1/${k}.`, work: `${I}/${d} × 1/${k}` },
+        { q: `${I}/${d} × 1/${k} = ? (in simplest form)`, hint: `Tops: ${I} × 1 = ${I}. Bottoms: ${d} × ${k} = ${D}. ${g > 1 ? `Then divide both by ${g}.` : ""}`,
+          opts: opts(ok(`${Sn}/${Sd}`), g > 1 && no(`${I}/${D}`, `Right numbers, but not simplest form yet. Both can be divided by ${g}.`), no(`${times}/${d}`, `That multiplied by ${k}. We're multiplying by 1/${k}.`), no(`${I}/${k}`, `The bottoms multiply too: ${d} × ${k} = ${D}.`)),
+          ok: `Yes: ${I}/${D}${g > 1 ? ` = ${Sn}/${Sd}` : ""}.`, work: `${I}/${D}${g > 1 ? ` = ${Sn}/${Sd}` : ""}` },
+        { q: `${Sn}/${Sd}: how many wholes? (${Sn} ÷ ${Sd})`, num: W, test: v => `${Sd} × ${v} = ${Sd * v}. ${Sd * v > Sn ? `That's more than ${Sn}.` : "There's still enough left for another whole."}`,
+          ok: `Yes. ${W} ${W === 1 ? "whole" : "wholes"} and ${R} left over: ${ans}. Your estimate was about ${E}.`, work: `${Sn} ÷ ${Sd} = ${W} R${R}: ${ans}` }],
+      bads: [{ at: 2, work: `${I}/${d} × ${k}`, then: { 3: `${times}/${d}`, 4: badMix }, ans: badMix, why: `÷ ${k} flips into × 1/${k}.`,
+        test: `Dividing ${A} by ${k} should make it smaller than ${A}. ${badMix} is bigger!` }]
+    };
+  } });
+
 state.actLevel = state.actLevel || {};
 window.ACTS = ACTS; window.actRender = actRender;
 })();

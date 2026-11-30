@@ -2920,8 +2920,10 @@ function renderPaused(){
   app.innerHTML = `<div class="quiz" style="--c:var(${colorOf(s.unit)})"><div class="lockbox"><span class="eyebrow">Saved</span>
     <h1>Finish your ${kindLabel(s.kind).toLowerCase()} first</h1>
     <p><b>${esc(kindLabel(s.kind))}: ${esc(titleOf(s.unit))}</b>. You've answered ${done} of ${s.qs.length}. Your answers are saved. You need to finish it before you can do lessons, games, review, or anything else.</p>
-    <div class="qfoot" style="justify-content:center"><button class="btn" id="resume">Keep going →</button></div></div></div>`;
-  $("#resume").onclick = () => startQuiz(s.unit, s.kind);
+    <div class="qfoot" style="justify-content:center"><button class="btn" id="resume">Keep going →</button></div>
+    <p style="text-align:center;margin:14px 0 0"><button class="btn small ghost" id="pcancel" type="button">👪 Parent: cancel this quiz</button></p></div></div>`;
+  $("#resume").onclick = () => startQuiz(s.unit, s.kind, s.lesson, true);
+  $("#pcancel").onclick = () => go({page:"parent", tab:"scores", who:student});
 }
 
 /* ---------- locked test page ---------- */

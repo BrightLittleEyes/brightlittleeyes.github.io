@@ -3397,6 +3397,9 @@ function renderParent(){
     body = `<div class="chips" style="margin-bottom:14px">${roster.map(n=>`<button class="chip" data-who="${esc(n)}" aria-pressed="${n===who}">${esc(n)}</button>`).join("")}</div>
     ${who ? `<p class="note" style="margin-top:0">${esc(who)}: <span class="st">★</span> ${starTotal(who)} stars · ${(n=>n+(n===1?" lesson":" lessons"))(Object.keys((prog[who]||{}).done||{}).length)} finished${inprog[who]?` · has an unfinished ${kindLabel(inprog[who].kind).toLowerCase()}`:""}</p>` : ""}
     ${who ? parentUnitTable(who) : ""}
+    ${who && inprog[who] ? (q=>`<div class="card" style="margin:0 0 16px;padding:12px 14px;border:2px solid #E0A44C"><b>Unfinished ${esc(kindLabel(q.kind).toLowerCase())}: ${esc(titleOf(q.unit))}</b>
+      <p class="note" style="margin:4px 0 8px">${esc(who)} answered ${(q.picks||[]).filter(x=>x!=null).length} of ${(q.qs||[]).length} questions. While it's saved, she can't do anything else in Science. Cancel it to let her out. No score is saved for it.</p>
+      <div class="ctrl"><button class="btn small" id="qcancel" type="button">Cancel this ${esc(kindLabel(q.kind).toLowerCase())}</button></div><p class="note" id="qcancel-msg"></p></div>`)(inprog[who]) : ""}
     ${who ? `<div class="card" style="margin:0 0 16px;padding:12px 14px"><b>Start a unit over</b>
       <p class="note" style="margin:4px 0 8px">Erases ${esc(who)}'s lessons, quizzes, games, tests, fix-ups, and review questions for one unit, as if she never started it. Other units are not touched.</p>
       <div class="ctrl"><select id="ureset-u">${UNITS.map(u=>`<option value="${u.id}">Unit ${u.n}: ${esc(u.name)}</option>`).join("")}</select>
@@ -3460,6 +3463,11 @@ function renderParent(){
       $("#resetmsg").textContent = `${n}'s progress was reset.`; b.textContent = `Reset ${n}`; b.dataset.armed = "";
     });
   }
+  const qc = $("#qcancel");
+  if (qc) qc.onclick = () => {
+    if (qc.dataset.armed!=="1"){ qc.dataset.armed = "1"; qc.textContent = "Yes, cancel it"; $("#qcancel-msg").textContent = "Tap again to cancel. Her answers on this try will be thrown away."; return; }
+    delete inprog[who]; saveAll(); render();
+  };
   const ug = $("#ureset-go");
   if (ug){
     $("#ureset-u").onchange = () => { ug.dataset.armed = ""; ug.textContent = "Start this unit over"; $("#ureset-msg").textContent = ""; };

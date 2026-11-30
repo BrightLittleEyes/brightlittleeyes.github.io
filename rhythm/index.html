@@ -407,7 +407,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-11-30r';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-11-30s';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1927,18 +1927,22 @@ const RECIPES = {
       'In another bowl, stir together the flour, baking powder and salt.',
       'Add the flour mix to the butter mix a little at a time, stirring until a soft dough forms.',
       'Split the dough in half, flatten each half into a disk, wrap it and chill it in the fridge for 1 hour.',
-      'Mom turns the oven on to 350°F. Line baking sheets with parchment paper.',
+      {mom:'Mom turns the oven on to 350°F. Line baking sheets with parchment paper.', self:'Turn the oven on to 350°F. Line baking sheets with parchment paper.'},
       'Sprinkle a little flour on the counter. Roll the dough about ¼ inch thick.',
       'Cut out shapes with cookie cutters and set them on the baking sheets, 1 inch apart.',
-      'Mom puts them in the oven. Bake 8 to 10 minutes, until the edges just start to turn golden.',
+      {mom:'Mom puts them in the oven. Bake 8 to 10 minutes, until the edges just start to turn golden.', self:'Put them in the oven. Bake 8 to 10 minutes, until the edges just start to turn golden. Use oven mitts to take the hot pans out.'},
       'Let them cool on the pan 5 minutes, then move them to a rack to cool all the way.',
       'Frosting: stir the powdered sugar, milk and vanilla until smooth. Add a drop of color if you like.',
       'Frost the cooled cookies and add sprinkles. Enjoy, and share some!'],
-    tip:'Only Mom uses the oven and takes hot pans out. Always use oven mitts.'}
+    tip:{mom:'Only Mom uses the oven and takes hot pans out. Always use oven mitts.', self:'Always use oven mitts for hot pans, and turn the oven off when you are done.'}}
 };
 function recipeBtn(key){ const r=RECIPES[key]; return r ? `<div class="taglinks"><button type="button" class="applink" data-recipe="${esc(key)}">📖 ${esc(r.title)} Recipe</button></div>` : ''; }
+/* Bekah does the oven steps herself; for the younger ones, Mom does them */
+const ovenSelf = () => S.kid==='main';
+const forKid = x => (x && typeof x==='object') ? (ovenSelf() ? x.self : x.mom) : x;
 function openRecipe(key){
-  const r=RECIPES[key]; if(!r) return;
+  const r0=RECIPES[key]; if(!r0) return;
+  const r={...r0, steps:r0.steps.map(forKid), tip:forKid(r0.tip)};
   $('#recipeBody').innerHTML = `<h2 id="recipeTitle">${esc(r.title)}</h2><p class="makes">${esc(r.makes||'')}</p>
     <h3>Ingredients</h3><ul>${r.ingredients.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
     ${r.frosting?`<h3>Frosting</h3><ul>${r.frosting.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}

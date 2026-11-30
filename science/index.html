@@ -383,6 +383,7 @@ table.grouped .gcount{font-size:13px;color:var(--muted,#5b6770);font-weight:500;
 .cbox{background:var(--soft);border-left:4px solid var(--c);border-radius:6px;padding:10px 14px;margin:12px 0;max-width:66ch;font-size:16px}
 .cbox.two{border-left-color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.edp{animation:none!important;opacity:1!important}.bigstars span.on,.shake,.tcard.bad{animation:none!important}.fig *{animation:none!important;opacity:1!important}}
+.daydone{margin:12px auto 0;max-width:520px;background:#E6F5EC;color:#14532D;border-radius:14px;padding:12px 16px;font-size:18px}
 </style>
 
 <style>body{margin:0}</style>
@@ -2625,6 +2626,32 @@ function stepsDone(stu, u){ const un = unitById(u); return lessonsDone(stu,un)==
 function passed(stu, u){ return stepsDone(stu,u) && (best(stu,u,"test")||0)>=80 && fixLeft(stu,u)===0; }
 function mastered(stu, u){ return passed(stu,u) && reviewLeft(stu,u)===0; }
 function dueList(){ const t = today(); return Object.entries(RV()).filter(([k,it]) => it.due <= t).sort((a,b)=>a[1].due.localeCompare(b[1].due)).map(([k])=>k); }
+/* ---------- the work day: 3 lessons -> vocab match -> Fact Climb -> practice quiz. The unit test opens the next day. ---------- */
+function firstQuizDay(stu, u){ const a = rs(stu,u,"quiz"); return a.length ? a.map(r=>dayOf(r.at)).sort()[0] : null; }
+/* Day 1-3: one lesson a day. Day 4: vocab match -> Fact Climb -> practice quiz. Day 5: unit test. Then fix-up, review, and the makeup test. */
+const doneDay = (uid, i) => { const v = P().done[uid+"-"+i]; return typeof v==="number" ? dayOf(v) : null; };
+function lessonLock(uid, i){
+  if (!student || i===0) return null;
+  const u = unitById(uid); if (!u || P().done[uid+"-"+i] || rs(student,uid,"test").length) return null;
+  if (!P().done[uid+"-"+(i-1)]) return "prevlesson";
+  const d = doneDay(uid, i-1); return d && d >= today() ? "lessontomorrow" : null;
+}
+function workLock(uid, kind){
+  if (!student) return null;
+  const u = unitById(uid); if (!u || rs(student,uid,"test").length) return null;
+  const n = u.lessons.length, lessonsLeft = lessonsDone(student,u) < n;
+  const last = doneDay(uid, n-1), gamesDay = !lessonsLeft && last && last >= today() ? "gamestomorrow" : null;
+  if (lessonsLeft) return "lessons";
+  if (gamesDay) return gamesDay;
+  if (kind==="game") return null;
+  if (!rs(student,uid,"game").length) return "needgame";
+  if (kind==="climb") return null;
+  if (!climbOK(student,uid)) return "needclimb";
+  if (kind==="quiz") return null;
+  const q = firstQuizDay(student,uid);
+  return !q ? "needquiz" : q >= today() ? "worktomorrow" : null;
+}
+function workLockGo(uid, kind){ const lock = workLock(uid, kind); if (lock){ go({page:"locked", unit:uid, why:lock, kind}); return true; } return false; }
 function testLock(u){ if (fixLeft(student,u)) return "fix"; const lt = lastTestDay(student,u); return lt === today() ? "tomorrow" : null; }
 /* ---------- sets and finals: master every unit in a set, then pass its final (80%+) to open the next set ---------- */
 const finalOf = u => u.set===2 ? "final2" : "final";
@@ -2659,8 +2686,9 @@ function unitLeft(stu, u){
   if (st==="mastered") return "Done";
   if (st==="none") return "–";
   const ld = u.lessons.length - lessonsDone(stu,u); if (ld) left.push(`${ld} lesson${ld>1?"s":""}`);
-  [["game","vocab game"],["quiz","practice quiz"]].forEach(([k,n]) => { if (!rs(stu,u.id,k).length) left.push(n); });
+  if (!rs(stu,u.id,"game").length) left.push("vocab game");
   if (!climbOK(stu,u.id)) left.push("Fact Climb");
+  if (!rs(stu,u.id,"quiz").length) left.push("practice quiz");
   if (fl) left.push(`fix-up (${fl})`);
   if ((b||0) < 80) left.push(b==null ? "unit test" : `pass the test (best ${b}%)`);
   if (st==="passed") return `Review ${rl} question${rl>1?"s":""}`;
@@ -2689,9 +2717,9 @@ function unitPath(u){
   const d = P().done, tests = rs(student,u.id,"test");
   const items = u.lessons.map((l,i)=>({label:`Lesson ${u.n}.${i+1}: ${l.t}`, done:!!d[u.id+"-"+i], go:()=>go({page:"unit",unit:u.id,lesson:i})}));
   items.push({label:"Vocab match game", done: rs(student,u.id,"game").length>0, go:()=>startGame(u.id)});
-  items.push({label:"Practice quiz", done: rs(student,u.id,"quiz").length>0, go:()=>startQuiz(u.id,"quiz")});
   items.push({label:"Fact Climb game", done: climbOK(student,u.id), go:()=>startClimb(u.id)});
-  items.push({label:"Unit test", done: tests.length>0, go:()=>startQuiz(u.id,"test")});
+  items.push({label:"Practice quiz", done: rs(student,u.id,"quiz").length>0, sub:"Day 4: after vocab match and Fact Climb. The test opens the next day.", go:()=>startQuiz(u.id,"quiz")});
+  items.push({label:"Unit test", done: tests.length>0, sub: workLock(u.id,"test")==="worktomorrow" ? `Opens ${niceDay(addDays(1))}` : "", go:()=>startQuiz(u.id,"test")});
   items.push({label:"Fix up missed test questions", done: tests.length>0 && fixLeft(student,u.id)===0, go:()=>startFix(u.id)});
   items.push({label:"Score 80%+ on the unit test", done: (best(student,u.id,"test")||0)>=80, sub:"A retake opens the next day", go:()=>startQuiz(u.id,"test")});
   items.push({label:"Clear this unit's review questions (for ★ Mastered)", done: tests.length>0 && reviewLeft(student,u.id)===0, sub: reviewLeft(student,u.id) ? `${reviewLeft(student,u.id)} left` : "", go:()=>startReview()});
@@ -2706,19 +2734,26 @@ function nextStep(){
   const due = dueList().length;
   if (due) return {eye:"Daily review", title:`Review ${Math.min(due,10)} question${due>1?"s":""} you missed before`, sub:"Getting it right on 3 different days moves it into long-term memory.", go:()=>startReview()};
   const lastU = P().last ? UNITS.findIndex(x=>x.id===P().last.unit) : 0, order = UNITS.slice(Math.max(0,lastU)).concat(UNITS.slice(0,Math.max(0,lastU))).filter(u => unitOpen(student,u));
-  let waiting = null;
+  let waiting = null, waitTomorrow = null;
   for (const u of order){
     if (mastered(student,u.id)) continue;
     for (const s of unitPath(u)){
       if (s.done) continue;
-      if ((s.label.startsWith("Score 80%") || s.label==="Unit test") && testLock(u.id)==="tomorrow"){ waiting = waiting || u; break; }
+      if ((s.label.startsWith("Score 80%") || s.label==="Unit test") && (testLock(u.id)==="tomorrow" || workLock(u.id,"test")==="worktomorrow")){ waiting = waiting || u; break; }
+      { const m = s.label.match(/^Lesson \d+\.(\d+)/), li = m ? +m[1]-1 : -1;
+        const tm = li>=0 ? (lessonLock(u.id,li)==="lessontomorrow" ? `Lesson ${u.n}.${li+1} opens tomorrow` : null)
+                 : (s.label==="Vocab match game" && workLock(u.id,"game")==="gamestomorrow") ? "The games and practice quiz open tomorrow" : null;
+        if (tm){ waitTomorrow = waitTomorrow || {u, title:tm}; break; } }
       if (s.label.startsWith("Clear this unit")) break;
       const isLesson = s.label.startsWith("Lesson");
       const st = isLesson ? (LST()[s.label.match(/\d+\.(\d+)/) ? u.id+"-"+(+s.label.match(/\d+\.(\d+)/)[1]-1) : ""]||0) : 0;
       return {eye: waiting ? `Unit ${waiting.n} test unlocks tomorrow, so next:` : `Unit ${u.n}: ${u.name}`, title:s.label, sub: isLesson ? `Step ${st+1} of 6: ${STEPS[st]}` : (s.sub||""), go:s.go};
     }
   }
-  if (waiting) return {eye:"Come back tomorrow", title:`The Unit ${waiting.n} test opens again tomorrow`, sub:"Study the questions you missed today.", go:()=>go({page:"unit", unit:waiting.id, lesson:0})};
+  if (waitTomorrow) return {eye:"✅ Science is done for today", title:waitTomorrow.title, sub:"Great work! Come back tomorrow for the next part.", go:()=>go({page:"home"})};
+  if (waiting) return workLock(waiting.id,"test")==="worktomorrow"
+    ? {eye:"✅ Science is done for today", title:`The Unit ${waiting.n} test opens tomorrow`, sub:"You finished the lessons, games, and practice quiz. Great work!", go:()=>go({page:"unit", unit:waiting.id, lesson:0})}
+    : {eye:"Come back tomorrow", title:`The Unit ${waiting.n} test opens again tomorrow`, sub:"Study the questions you missed today.", go:()=>go({page:"unit", unit:waiting.id, lesson:0})};
   for (const f of ["final","final2"]){
     if (finalPassed(student,f)) continue;
     const lk = finalLock(f);
@@ -2742,6 +2777,7 @@ function nextStepCard(){
 /* ---------- lessons: the same 6 steps every time ---------- */
 function renderUnit(){
   if (student && !unitOpen(student, unitById(view.unit))) { view = {page:"locked", unit:view.unit, why:unitLockWhy(student, unitById(view.unit))}; return renderLocked(); }
+  { const ll = lessonLock(view.unit, view.lesson); if (ll){ view = {page:"locked", unit:view.unit, why:ll, lesson:view.lesson}; return renderLocked(); } }
   const u = unitById(view.unit), L = u.lessons[view.lesson], key = u.id+"-"+view.lesson, F = FIG[key], W = WATCH[key];
   if (student){ P().last = {unit:u.id, lesson:view.lesson}; saveAll(); }
   const step = student ? Math.min(5, LST()[key]||0) : (view.step||0);
@@ -2821,6 +2857,7 @@ function startQuiz(unitId, kind, lesson){
   if (saved){ view = Object.assign({page:"quiz", resumed:true}, saved); render(); window.scrollTo({top:0}); return; }  /* no abandoning: finish what you started */
   if (kind==="final"){ const lock = finalLock(unitId); if (lock) return go({page:"locked", unit:unitId, why:lock}); }
   else if (!unitOpen(student, unitById(unitId))) return go({page:"locked", unit:unitId, why:unitLockWhy(student, unitById(unitId))});
+  if ((kind==="quiz" || kind==="test") && workLockGo(unitId, kind)) return;
   if (kind==="test"){ const lock = testLock(unitId); if (lock) return go({page:"locked", unit:unitId, why:lock}); }
   let list;
   if (kind==="final") list = shuffle(UNITS.filter(u => unitId==="final2" ? u.set===2 : u.set!==2).flatMap(u => shuffle(u.quiz.concat(u.test)).slice(0, unitId==="final2" ? 2 : 4).map(q=>[q,u.id])));
@@ -2840,7 +2877,10 @@ function finishQuiz(){
     items: v.qs.map((Q,i)=>({q:Q.q, choices:Q.choices, answer:Q.answer, picked:v.picks[i]??null, why:Q.why, u:Q.u||unitOfText(Q.q)})) };
   if (v.kind==="lesson"){ r.lesson = v.lesson;
     const key = v.unit+"-"+v.lesson;
-    if (score >= LQ_PASS && !P().done[key]){ P().done[key] = Date.now(); r.finished = true; try{ window.rhythmReport && rhythmReport('science6'); }catch(e){} } }
+    if (score >= LQ_PASS && !P().done[key]){ P().done[key] = Date.now(); r.finished = true; r.dayDone = true; try{ window.rhythmReport && rhythmReport('science6'); }catch(e){} } }
+  /* the day's science is done when the work day ends (first practice quiz for the unit) or a unit test / final is finished */
+  if ((v.kind==="quiz" && !rs(student,v.unit,"quiz").length) || v.kind==="test" || v.kind==="final"){
+    r.dayDone = true; try{ window.rhythmReport && rhythmReport('science6'); }catch(e){} }
   const missed = r.items.filter(it => it.picked!==it.answer && it.u);
   missed.forEach(it => { RV()[qKey(it.u,it.q)] = {u:it.u, q:it.q, due:addDays(1), streak:0}; });
   if (v.kind==="test"){ if (missed.length) FX()[v.unit] = missed.map(it=>qKey(it.u,it.q)); else delete FX()[v.unit]; }
@@ -2895,6 +2935,23 @@ function renderLocked(){
       <div class="qfoot" style="justify-content:center"><button class="btn" id="home">See my next step →</button></div></div></div>`;
     $("#home").onclick = () => go({page:"home"}); return;
   }
+  if (["lessons","needgame","needclimb","needquiz","worktomorrow","gamestomorrow","lessontomorrow","prevlesson"].includes(why)){
+    const u = unitById(view.unit), left = u.lessons.length - lessonsDone(student,u), li = view.lesson;
+    const what = {game:"The vocab match game", climb:"Fact Climb", quiz:"The practice quiz", test:"The unit test"}[view.kind] || "This step";
+    const m = {
+      lessontomorrow: [`Lesson ${u.n}.${li+1} opens tomorrow`, `You finished Lesson ${u.n}.${li} today. One lesson a day! Come back on <b>${niceDay(addDays(1))}</b> for Lesson ${u.n}.${li+1}: ${esc((u.lessons[li]||{}).t||"")}.`, "See my next step →", () => go({page:"home"})],
+      prevlesson: [`Do Lesson ${u.n}.${li} first`, `Lessons go in order, one a day.`, `Go to Lesson ${u.n}.${li} →`, () => go({page:"unit", unit:u.id, lesson:li-1})],
+      gamestomorrow: [`The games open tomorrow`, `You finished the last lesson today. Great work! On <b>${niceDay(addDays(1))}</b> you'll play vocab match and Fact Climb, then take the practice quiz.`, "See my next step →", () => go({page:"home"})],
+      lessons: [`${what} opens after the lessons`, `Finish all ${u.lessons.length} lessons in Unit ${u.n} first. You have <b>${left}</b> left.`, "Go to the next lesson →", () => go({page:"unit", unit:u.id, lesson: u.lessons.findIndex((_,i)=>!P().done[u.id+"-"+i])})],
+      needgame: [`First, play the vocab match game`, `Today's order is: vocab match → Fact Climb → practice quiz.`, "Play vocab match →", () => startGame(u.id)],
+      needclimb: [`Next comes Fact Climb`, `Today's order is: vocab match → Fact Climb → practice quiz.`, "Play Fact Climb →", () => startClimb(u.id)],
+      needquiz: [`First, take the practice quiz`, `The practice quiz finishes the work day. The unit test opens the day after.`, "Take the practice quiz →", () => startQuiz(u.id,"quiz")],
+      worktomorrow: [`The unit test opens tomorrow`, `You finished the games and practice quiz today. Great work! Sleep helps your brain store what you learned. Come back on <b>${niceDay(addDays(1))}</b> for the Unit ${u.n} test.`, "See my next step →", () => go({page:"home"})]
+    }[why];
+    app.innerHTML = `<div class="quiz" style="--c:var(${u.color})"><div class="lockbox"><span class="eyebrow">🔒 Unit ${u.n}</span><h1>${m[0]}</h1><p>${m[1]}</p>
+      <div class="qfoot" style="justify-content:center"><button class="btn" id="lockgo">${m[2]}</button></div></div></div>`;
+    $("#lockgo").onclick = m[3]; return;
+  }
   const u = unitById(view.unit);
   app.innerHTML = `<div class="quiz" style="--c:var(${u.color})"><div class="lockbox">
     <span class="eyebrow">Unit ${u.n} test</span>
@@ -2916,8 +2973,9 @@ function renderFix(){
   const v = view, u = unitById(v.unit);
   if (!v.queue.length){
     delete FX()[v.unit]; saveAll();
+    try{ window.rhythmReport && rhythmReport('science6'); }catch(e){}   /* a finished fix-up counts as science for the day */
     app.innerHTML = `<div class="quiz" style="--c:var(${u.color})"><div class="lockbox"><span class="eyebrow">Fix-up done</span><h1>All ${v.total} fixed!</h1>
-      <p>These questions are in your review box, so you'll see them again over the next week. The Unit ${u.n} test opens again ${lastTestDay(student,u.id)===today()?`on <b>${niceDay(addDays(1))}</b>`:"now"}.</p>
+      <p>✅ <b>Science is done for today!</b> These questions are in your review box, so you'll see them again over the next week. The Unit ${u.n} test opens again ${lastTestDay(student,u.id)===today()?`on <b>${niceDay(addDays(1))}</b>`:"now"}.</p>
       <div class="qfoot" style="justify-content:center"><button class="btn" id="home">See my next step →</button></div></div></div>`;
     $("#home").onclick = () => go({page:"home"}); sfx.star(); return;
   }
@@ -2994,6 +3052,7 @@ function renderReview(){
 const CLIMB_N = 12, CLIMB_TOP = 10;
 function startClimb(unitId){
   if (needStudent()) return;
+  if (workLockGo(unitId,"climb")) return;
   const u = unitById(unitId);
   const qs = shuffle(u.quiz.concat(u.test)).slice(0, CLIMB_N).map(raw => {
     const isTrue = Math.random() < 0.5, wrong = raw[1].map((_,i)=>i).filter(i=>i!==raw[2]);
@@ -3095,7 +3154,7 @@ function renderHome(){
     <span class="eyebrow">Sixth grade · ${UNITS.length} units · ${UNITS.reduce((a,u)=>a+u.lessons.length,0)} lessons</span>
     <h1>${student ? `Hi ${esc(student)}! You have ${st} of ${STAR_MAX} stars.` : "Pick a unit to study."}</h1>
     ${student ? `<div class="starbar" aria-hidden="true"><i style="width:${pct(st,STAR_MAX)}%"></i></div>` : ""}
-    <p>Every lesson has the same 6 steps: Words to Know, Read, See It, Watch, Remember, Try It. Every unit has the same path: 3 lessons, vocab game, practice quiz, Fact Climb game, test, and fix-up. Do all of that with 80%+ on the test and the unit is ✓ Passed. Clear its review questions and it's ★ Mastered. Master every unit in a set to open its final exam. Score 80%+ on Final Exam 1 to open Set 2. Units open one at a time: pass a unit to open the next one.</p>
+    <p>Every lesson has the same 6 steps: Words to Know, Read, See It, Watch, Remember, Try It. Every unit takes 5 days. Days 1–3: one lesson a day. Day 4: vocab game, Fact Climb game, then the practice quiz. Day 5: the unit test. Then fix-up and review, and a makeup test the next day if needed. Do all of that with 80%+ on the test and the unit is ✓ Passed. Clear its review questions and it's ★ Mastered. Master every unit in a set to open its final exam. Score 80%+ on Final Exam 1 to open Set 2. Units open one at a time: pass a unit to open the next one.</p>
   </section>
   ${student ? nextStepCard() : `<button class="cont" id="addfirst"><span class="eyebrow">First</span><b>Add your name to start earning stars</b><span class="arrow">→</span></button>`}
   <div class="section-h"><h2>Set 1: Units 1–5</h2></div>
@@ -3179,6 +3238,10 @@ function renderDone(){
       <div class="big">${r.pct}%</div>
       <div class="sub">${isGame ? `${r.total} matches · ${r.mistakes} mistake${r.mistakes===1?"":"s"} · ${r.secs}s` : r.kind==="climb" ? (r.top ? `Flag planted! ${r.mistakes} mistake${r.mistakes===1?"":"s"}` : `Reached step ${r.score} of 10`) : `${r.score} of ${r.total} correct · grade ${grade(r.pct)}`}</div>
       <div class="msg">${msg}</div>
+      ${r.dayDone ? `<div class="daydone">✅ <b>Science is done for today!</b>${(()=>{ const u = unitById(r.unit);
+        if (r.kind==="quiz") return ` The Unit ${u.n} test opens tomorrow.`;
+        if (r.kind==="lesson") return r.lesson < u.lessons.length-1 ? ` Lesson ${u.n}.${r.lesson+2} opens tomorrow.` : ` Tomorrow: vocab match, Fact Climb, and the practice quiz.`;
+        return ""; })()}</div>` : ""}
       ${newBadges && newBadges.length ? `<div class="newbadge">New badge${newBadges.length>1?"s":""}: ${newBadges.map(b=>`<b>${esc(b.name)}</b>`).join(", ")}</div>` : ""}
     </div>
     ${view.missed!=null ? afterResultHTML(r, view.missed) : ""}
@@ -3205,6 +3268,7 @@ function renderDone(){
 /* ---------- vocab match game ---------- */
 function startGame(unitId){
   if (needStudent()) return;
+  if (workLockGo(unitId,"game")) return;
   const u = unitById(unitId), pairs = shuffle(u.lessons.flatMap(l => l.vocab)).slice(0,6);
   go({page:"game", unit:unitId, pairs, left:shuffle(pairs.map((p,i)=>i)), right:shuffle(pairs.map((p,i)=>i)), sel:null, matched:[], mistakes:0, t0:Date.now(), flash:null});
 }
@@ -3423,6 +3487,6 @@ render();
 </script>
 
 <script src="../rhythm/report.js"></script>
-<script>setTimeout(()=>{ try{ const p=JSON.parse(localStorage.getItem('g6-prog')||'{}'); rhythmCatchUp('science6', Object.values(p).flatMap(s=>Object.values((s&&s.done)||{})).filter(v=>typeof v==='number')); }catch(e){} }, 1500);</script>
+<script>setTimeout(()=>{ try{ const rr=JSON.parse(localStorage.getItem('g6-results')||'[]'); rhythmCatchUp('science6', rr.filter(r=>r&&r.dayDone).map(r=>r.at)); }catch(e){} }, 1500);</script>
 </body>
 </html>

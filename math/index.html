@@ -779,6 +779,7 @@ function render() {
   if (state.onBreak) return renderBreak();
   if (!state.section) return renderHome();
   if (state.section === "parent") return renderParent();
+  if (window.CONCEPTS && CONCEPTS[state.section] && state.step === 1) { const P = CONCEPTS[state.section].prob(); if (P && !P._concept) return conceptCard(CONCEPTS[state.section], P); }
   if (window.ACTS && ACTS[state.section]) return actRender();
   if (state.section === "trip") return [tripPick, tripGuess, tripUnit, tripBuild][state.step]();
   if (state.section === "rate") return [ratePick, rateGuess, rateUnit, rateCompare][state.step]();
@@ -2627,6 +2628,14 @@ function pipSense() {
   const toFind = () => { const fb = c.querySelector("#fb"); fb.appendChild(nextBtn(() => { state.step = 2; render(); }, "Find Pip's mistake")); };
   c.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
     const fb = c.querySelector("#fb"), saysOk = b.dataset.a === "yes", right = (pp.wrong < 0) === saysOk;
+    /* she disagrees with the answer key: Pip doesn't argue. The test decides, and then she decides again. */
+    if (!right && !c.dataset.tested) {
+      c.dataset.tested = "1";
+      fb.innerHTML = `${pipSay("Don't trust me, and don't trust a guess. Let's test it!")}
+        <div class="note look">${(pp.wrong < 0 ? pp.offWrong : pp.yesWrong).replace(/^Let's (check|test)[^:.]*[:.]\s*/i, "")}</div>
+        <p class="ask" style="margin:6px 0 0"><b>Look at the test. Now you decide: was my answer right?</b></p>`;
+      return;
+    }
     c.querySelectorAll("[data-a]").forEach(x => x.disabled = true);
     c.querySelector(`[data-a="${pp.wrong < 0 ? "yes" : "off"}"]`).classList.add("picked");
     if (right) {
@@ -6274,7 +6283,7 @@ act("urate", { title: "Unit Rates", sub: "A unit rate is how many for 1. Divide 
     const C = p * m, D = q * m, r1 = fracS(A, B), r2 = fracS(B, A), more = A > B;
     const s = `${intro(A, B)} How many ${sp} go with <b>${C} ${fp}</b>?`;
     return {
-      show: `<p class="story">${s}</p>`, q: s, ans: `${D} ${sp}`,
+      nums: { A, B, p, q, k, fp, f1, sp, s1 }, show: `<p class="story">${s}</p>`, q: s, ans: `${D} ${sp}`,
       check: `Unit rates: ${r1} ${fp} for each ${s1}, and ${r2} ${sp} for each ${f1}. So ${C} × ${r2} = ${D} ${sp}.`,
       steps: [
         { q: `Will the ${fp} for each 1 ${s1} be more or less than 1?`, opts: opts(ok(more ? `More than 1: there are more ${fp} than ${sp}` : `Less than 1: there are fewer ${fp} than ${sp}`),
@@ -6306,7 +6315,7 @@ act("pctdec", { title: "Percents & Decimals", sub: "Percent means out of 100. Th
       let p; do { p = rint(1, 160) + (Math.random() < .4 ? .5 : 0); } while (p === 100);
       const d = p / 100, less = p < 100, D = dnum6(d);
       return {
-        show: `<div class="fx"><span>${p}%</span><span>=</span><span>?</span></div>`, q: `Write <b>${p}%</b> as a decimal.`, ans: D, ansLine: `${p}% = ${D}`,
+        nums: { pd: true, p, d }, show: `<div class="fx"><span>${p}%</span><span>=</span><span>?</span></div>`, q: `Write <b>${p}%</b> as a decimal.`, ans: D, ansLine: `${p}% = ${D}`,
         check: `${p}% is ${p} out of 100: ${p} ÷ 100 = ${D}. It's ${less ? "less" : "more"} than 1, like we thought.`,
         steps: [
           { q: `Is ${p}% more or less than 100% (one whole)?`, opts: opts(ok(less ? "Less than 100%, so the decimal is less than 1" : "More than 100%, so the decimal is more than 1"), no(less ? "More than 100%" : "Less than 100%", `100% is one whole. ${p} is ${less ? "less" : "more"} than 100.`)),
@@ -6323,7 +6332,7 @@ act("pctdec", { title: "Percents & Decimals", sub: "Percent means out of 100. Th
     let d; do { d = rint(1, 300) / (Math.random() < .5 ? 10 : 100); } while (d === 1 || d === 2 || d === 3);
     const pc = Number((d * 100).toFixed(6)), less = d < 1;
     return {
-      show: `<div class="fx"><span>${d}</span><span>=</span><span>?%</span></div>`, q: `Write <b>${d}</b> as a percent.`, ans: `${pc}%`, ansLine: `${d} = ${pc}%`,
+      nums: { pd: false, d, pc }, show: `<div class="fx"><span>${d}</span><span>=</span><span>?%</span></div>`, q: `Write <b>${d}</b> as a percent.`, ans: `${pc}%`, ansLine: `${d} = ${pc}%`,
       check: `1 whole is 100%. ${d} × 100 = ${pc}%. It's ${less ? "less" : "more"} than 100%, like we thought.`,
       steps: [
         { q: `Is ${d} more or less than 1 whole?`, opts: opts(ok(less ? "Less than 1, so the percent is less than 100%" : "More than 1, so the percent is more than 100%"), no(less ? "More than 1" : "Less than 1", `${d} is ${less ? "less" : "more"} than 1.`)),
@@ -6464,7 +6473,7 @@ act("mixmix", { title: "Mixed × Mixed", sub: "Estimate, change both to improper
     const A = `${w1} ${n1}/${d1}`, B = `${w2} ${n2}/${d2}`, r1 = Math.round(w1 + n1 / d1), r2 = Math.round(w2 + n2 / d2), E = r1 * r2;
     const badW = w1 * w2, badF = fracS(n1 * n2, d1 * d2), badAns = `${badW} ${badF}`;
     return {
-      show: `<div class="fx"><span>${w1}${FRc(n1, d1)}</span><span>×</span><span>${w2}${FRc(n2, d2)}</span></div>`, q: `Multiply: <b>${A} × ${B}</b>. Write it as a mixed number in simplest form.`,
+      nums: { w1, n1, d1, w2, n2, d2, I1, I2, ans, badAns }, show: `<div class="fx"><span>${w1}${FRc(n1, d1)}</span><span>×</span><span>${w2}${FRc(n2, d2)}</span></div>`, q: `Multiply: <b>${A} × ${B}</b>. Write it as a mixed number in simplest form.`,
       ans, ansLine: `${A} × ${B} = ${ans}`,
       check: `${I1}/${d1} × ${I2}/${d2} = ${P}/${D} = ${Sn}/${Sd} = ${ans}. Your estimate was about ${E}.`,
       steps: [
@@ -6507,7 +6516,7 @@ act("mixdiv", { title: "Mixed ÷ Whole", sub: "Estimate, change to an improper f
     const D = d * k, g = gcdN(I, D), A = `${w} ${n}/${d}`, W = Math.floor(Sn / Sd), R = Sn % Sd, ans = `${W} ${fracS(R, Sd)}`;
     const v = (w + n / d) / k, E = Math.max(1, Math.round(v)), times = I * k, badMix = mixedS(times, d);
     return {
-      show: `<div class="fx"><span>${w}${FRc(n, d)}</span><span>÷</span><span>${k}</span></div>`, q: `Divide: <b>${A} ÷ ${k}</b>. Write it as a mixed number in simplest form.`,
+      nums: { w, n, d, k }, show: `<div class="fx"><span>${w}${FRc(n, d)}</span><span>÷</span><span>${k}</span></div>`, q: `Divide: <b>${A} ÷ ${k}</b>. Write it as a mixed number in simplest form.`,
       ans, ansLine: `${A} ÷ ${k} = ${ans}`,
       check: `${I}/${d} × 1/${k} = ${I}/${D}${g > 1 ? ` = ${Sn}/${Sd}` : ""} = ${ans}. Your estimate was about ${E}.`,
       steps: [
@@ -6543,7 +6552,7 @@ act("eqdec", { title: "Equations with Decimals", sub: "Undo the ×, estimate, di
       const a = rint(2, 9); let v; do { v = rint(11, 99) / 10; } while (Number.isInteger(v));
       const b = Number((a * v).toFixed(4)), f = Math.floor(v), V = dnum6(v), B = dnum6(b);
       return {
-        show: `<div class="fx"><span>${a}${L}</span><span>=</span><span>${B}</span></div>`, q: `Solve for ${L}: <b>${a}${L} = ${B}</b>`, ans: `${L} = ${V}`,
+        nums: { a, b, v, L, easy: true }, show: `<div class="fx"><span>${a}${L}</span><span>=</span><span>${B}</span></div>`, q: `Solve for ${L}: <b>${a}${L} = ${B}</b>`, ans: `${L} = ${V}`,
         check: `${B} ÷ ${a} = ${V}. Check: ${a} × ${V} = ${B}.`,
         steps: [
           { q: `${a}${L} means ${a} × ${L}. How do we get ${L} alone?`, opts: opts(ok(`Divide both sides by ${a}`), no(`Subtract ${a} from both sides`, `${a}${L} means ${a} times ${L}. Undo × with ÷.`), no(`Multiply both sides by ${a}`, `That would make it ${a * a}${L}. Undo × with ÷.`)),
@@ -6562,7 +6571,7 @@ act("eqdec", { title: "Equations with Decimals", sub: "Undo the ×, estimate, di
     }
     const a = rint(2, 9) / 10, v = rint(2, 12), b = Number((a * v).toFixed(4)), A = dnum6(a), B = dnum6(b), bad = dnum6(b * a);
     return {
-      show: `<div class="fx"><span>${A}${L}</span><span>=</span><span>${B}</span></div>`, q: `Solve for ${L}: <b>${A}${L} = ${B}</b>`, ans: `${L} = ${v}`,
+      nums: { a, b, v, L, easy: false }, show: `<div class="fx"><span>${A}${L}</span><span>=</span><span>${B}</span></div>`, q: `Solve for ${L}: <b>${A}${L} = ${B}</b>`, ans: `${L} = ${v}`,
       check: `${B} ÷ ${A} = ${v}. Check: ${A} × ${v} = ${B}.`,
       steps: [
         { q: `${A}${L} means ${A} × ${L}. How do we get ${L} alone?`, opts: opts(ok(`Divide both sides by ${A}`), no(`Subtract ${A} from both sides`, `${A}${L} means ${A} times ${L}. Undo × with ÷.`), no(`Multiply both sides by ${A}`, "Undo × with ÷.")),
@@ -6577,12 +6586,424 @@ act("eqdec", { title: "Equations with Decimals", sub: "Undo the ×, estimate, di
     };
   } });
 
+/* ---------- Phase 1: Does It Make Sense? Two answers from any topic. Pick the one that makes sense, then how you know. ---------- */
+act("sense", { title: "Does It Make Sense?", sub: "Don't work it all out. Estimate or test it to find the answer that makes sense.", sym: "✓?", group: "alg",
+  steps: ["Which makes sense?", "How do you know?"],
+  levels: [["mix", "Mixed topics", "Problems from everything you've learned"]],
+  recipe: [["Don't solve the whole thing. Estimate, or put each answer back in and test it.", "A quick test tells which answer can't be right."],
+           ["Pick the reason that actually tests the answer.", "A feeling isn't proof. A test is."]],
+  make() {
+    const keys = Object.keys(PIP_TOPICS).filter(k => !["pip", "sense", "mean"].includes(k));
+    for (let i = 0; i < 300; i++) {
+      const k = pick(keys); let pp; try { pp = PIP_TOPICS[k].make(); } catch (e) { continue; }
+      if (!pp || pp.wrong < 0) continue;
+      const right = pipRightAns(pp), wrong = plain((String(pp.claim).match(/<b>(.*?)<\/b>/) || [])[1] || "").replace(/\.$/, "");
+      const why = plain(pp.offRight || "").replace(/^Good eye\.\s*/, "");
+      if (!right || !wrong || right === wrong || right.length > 40 || wrong.length > 40 || !why || why.length > 240) continue;
+      const qText = String(pp.q).replace(/<\/?b>/g, "");
+      return {
+        show: `<p class="story">${qText}</p>`, q: qText, ans: right,
+        check: why,
+        steps: [
+          { q: "Which answer makes sense? Estimate or test it. Don't work it all out.", opts: opts(ok(right), no(wrong, `Test “${wrong}”: does it fit?`)), ok: `Yes, ${right}.`, work: right },
+          { q: `How do you know “${wrong}” can't be right?`,
+            opts: opts(ok(why), no("It just looks wrong to me", "A feeling isn't a test. Which choice actually tests the answer?"), no(`${right} has nicer numbers`, "Nice numbers don't prove anything. Find the choice that tests it.")),
+            ok: "Yes. That test proves it.", work: why }],
+        bads: []
+      };
+    }
+  } });
+delete PIP_TOPICS.sense;
+
 state.actLevel = state.actLevel || {};
 window.ACTS = ACTS; window.actRender = actRender;
 })();
 
 /* ---------- Steps card wording, rewritten in plain words for Bekah (Nov 30) ---------- */
 Object.assign(RECIPES, {"trip": [["Guess first: a longer trip takes more hours. A shorter trip takes fewer.", "Your guess helps you see if your answer makes sense."], ["Find how far you go in 1 hour: miles ÷ hours. (Like 120 miles in 2 hours → 60 miles each hour.)", "Once you know 1 hour, you can build any trip."], ["Add 1-hour chunks until you reach the new miles. Count the chunks.", "Each chunk is 1 hour, so the number of chunks is the hours."]], "ops": [["Do one step at a time, in this order: ( ) first, then small raised numbers (like 3²), then × and ÷, then + and −. Go left to right.", "Everyone follows the same order, so everyone gets the same answer."], ["When only one number is left, that's the answer.", "There's nothing left to work out."]], "rate": [["Guess who is fastest. Any guess is OK.", "Then you get to see if you were right."], ["Find each person's amount for just 1. (Like 12 minutes for 3 cards → 12 ÷ 3 = 4 minutes for 1 card.)", "Now you can compare everyone fairly."], ["Compare the amounts for 1. Fewest minutes for 1, or the most done in 1 hour, is fastest.", "Less time for each one, or more done each hour, means faster."]], "pip": [["Read Pip's answer. Does it make sense? Test it or check it with a guess.", "A quick check catches answers that are way off."], ["Look at Pip's steps one at a time. Tap the first one that's wrong.", "Once one step is wrong, the steps after it are wrong too."], ["Pick the right way to do that step.", "Fixing the first mistake fixes the answer."]], "lcm": [["Make a guess. Any guess is OK.", "Then you can check it."], ["Count by each number. Stop at the first number that's in both counts. (Like 4: 4, 8, 12… and 6: 6, 12 → 12.)", "That's where the two counts first meet."], ["That number is the answer.", "It's the smallest number both counts land on."]], "eq": [["Look at what's happening to x (like + 5 or × 3). Do the opposite to both sides (− 5 or ÷ 3).", "The opposite undoes it. Doing it to both sides keeps them equal."], ["Work out the number side. That's what x equals.", "Now x is all by itself."], ["Put a dot on your answer. Positive numbers go right of 0. Negative numbers go left of 0.", "The number line shows where your answer is."], ["Put your answer back in for x. Do both sides match?", "If they match, your answer is right."]], "tbl": [["Find the price for 1: total cost ÷ how many. (Like $12 for 4 → $3 each.)", "Once you know the price for 1, you can find any amount."], ["To find a cost: how many × price for 1. To find how many: cost ÷ price for 1.", "Every column uses the same price for 1."], ["Check: every column should give the same price for 1.", "That's how you know the table is right."]], "dec": [["Round each number to a whole number and multiply. (Like 2.9 × 4.1 → about 3 × 4 = 12.)", "This tells you about how big the answer is."], ["Ignore the dots for now. Multiply like whole numbers.", "The digits come out the same with or without the dots."], ["Count the digits after the dots in both numbers. Your answer gets that many digits after its dot. (Like 0.3 × 0.2 → 2 digits → 0.06.)", "Counting decimal places puts the dot in the right spot."], ["Compare with your estimate. Is it close?", "If it's far off, the dot is probably in the wrong place."]], "frac": [["Guess: will the answer be more or less than 1?", "Taking part of a part makes it smaller."], ["Multiply the tops. Multiply the bottoms. (Like 2/3 × 1/4 → 2/12.)", "That's how fractions multiply."], ["Find a number that divides the top and bottom evenly. Divide both. Keep going until you can't. (2/12 → 1/6.)", "Dividing both by the same number keeps it the same amount."], ["Check it with your guess.", "It should match your more-or-less guess."]], "est": [["Look at the digit just to the right of the place you're rounding to. 0–4: keep it. 5–9: go up one. (Like 47 → 50.)", "You're finding the closest friendly number."], ["Add or subtract the rounded numbers.", "Friendly numbers are quick to work with."], ["Compare with the exact answer. It should be close, not the same.", "An estimate is a close guess."]], "mix": [["Mixed → improper: wholes × bottom number. Improper → mixed: top ÷ bottom number finds the wholes. (Like 2 1/3: 2 × 3 = 6.)", "Every whole has 'bottom number' pieces in it."], ["Mixed → improper: add the top number and keep the bottom (6 + 1 = 7, so 7/3). Improper → mixed: the leftover is the new top.", "Pieces that don't make a whole stay as a fraction."], ["Change it back the other way to check.", "Both ways should be the same amount."]], "fdp": [["Fraction → decimal: top ÷ bottom. (Like 3/4 → 3 ÷ 4 = 0.75.)", "The fraction bar means divide."], ["Percent → decimal: move the dot 2 places left. (Like 45% → 0.45.)", "Percent means 'out of 100,' so divide by 100."], ["Put each decimal on the number line.", "Now they're all the same kind of number."], ["The one farthest right is the biggest.", "Numbers get bigger as you go right."]], "area": [["Find the length and the width.", "They're the two sides of the rectangle."], ["Fill it with rows of squares.", "Area counts the squares inside."], ["Area = length × width.", "Rows × squares in each row counts every square."], ["Packs needed = area ÷ how much 1 pack covers.", "You split the whole area into pack-sized pieces."]], "mean": [["Tap each number in the story and say what it stands for.", "Every number in a story means something."], ["Match each step of the math to what it means in the story.", "The math tells the story with numbers."]], "fdiv": [["Guess: will the answer be bigger or smaller than the first number? ÷ a whole number → smaller. ÷ a fraction less than 1 → bigger.", "Sharing makes pieces smaller. Small pieces fit lots of times."], ["Keep, change, flip: keep the first number, change ÷ to ×, flip the second number upside down. (÷ 2/3 → × 3/2.)", "Dividing by a number is the same as multiplying by its flip."], ["Multiply the tops. Multiply the bottoms.", "Now it's a multiplying problem."], ["Divide the top and bottom by the same number until you can't.", "That makes it simplest form."], ["Check with your guess.", "Bigger or smaller should match."]], "d2f": [["Count the digits after the dot: 1 digit = tenths, 2 = hundredths, 3 = thousandths.", "That tells you the bottom number."], ["Top = the digits after the dot. Bottom = 10, 100, or 1000. (0.35 → 35/100.)", "0.35 is read '35 hundredths.'"], ["Divide the top and bottom by the same number until you can't. (35/100 → 7/20.)", "That makes it simplest form."], ["Check: top ÷ bottom should give the decimal back.", "It should come back to the same decimal."]], "fof": [["Guess: is the fraction more than half? (5/6 is more than half.)", "Then you know about how big the answer is."], ["Split the whole amount into equal groups: whole ÷ bottom number. (5/6 of 30 → 30 ÷ 6 = 5.)", "The bottom number says how many equal groups."], ["Take that many groups: 1 group × top number. (5 × 5 = 25.)", "The top number says how many groups you take."], ["The answer is a number of things, not a fraction.", "You're counting real things, like cookies."]], "mixw": [["Estimate: whole part × number, then the next whole number × number. The answer is between them. (2 1/3 × 5: between 2 × 5 = 10 and 3 × 5 = 15.)", "2 1/3 is between 2 and 3."], ["Multiply the whole part by the number. (2 × 5 = 10.)", "Do the wholes first."], ["Multiply the fraction by the number: top × number, keep the bottom. (1/3 × 5 = 5/3 = 1 2/3.)", "The fraction part gets multiplied too."], ["Add the two answers. (10 + 1 2/3 = 11 2/3.)", "Wholes part + fraction part = the whole answer."], ["Check: is it between your two estimate numbers?", "If not, a part got skipped."]], "cv": [["Read question (a). 'On average' → use the mean. 'Variability' or 'spread' → use the range.", "The mean is the typical value. The range is how spread out."], ["Look only at that number for each team. Pick the biggest or smallest, whichever it asks.", "The other number answers a different question."], ["Read question (b) the same way: mean or range?", "Each question uses its own number."], ["Look only at that number for each team. Pick the biggest or smallest.", "Don't mix up the mean and the range."], ["Read both answers again.", "Mean and range tell different things about the same group."]], "prop": [["Set it up so both fractions match: the same kind of thing on top on both sides, the same kind on the bottom. (miles/hours = miles/hours)", "Matching tops and bottoms keeps them the same kind of rate."], ["Find what the known number was multiplied or divided by. (3 hours → 6 hours is × 2.)", "That's how much things changed."], ["Do the same thing to the other number. That's your answer.", "Both numbers change the same way."], ["Check: multiply across both ways. Both answers should match.", "Equal fractions always cross-multiply to the same number."]], "ddiv": [["Guess the size: is the first number smaller than the second? Then the answer is less than 1.", "Division asks how many times the second number fits into the first."], ["Ignore the dots. Add zeros if you need to. Divide like whole numbers. (0.915 ÷ 7.5 → 9150 ÷ 75 = 122.)", "The digits of the answer are the same without the dots."], ["Use your size guess to place the dot. (Less than 1 → 0.122.)", "Your guess tells how big the answer is."], ["Check: your answer × the second number should equal the first number.", "Multiplying undoes dividing."]], "dist": [["Find the number that's the same in both points. (Like (3, 2) and (3, −5): both start with 3.)", "Same first number: straight up and down. Same second number: straight across."], ["Guess: will the distance be more or less than the bigger number?", "Crossing 0 makes the distance longer."], ["Look at the two numbers that are different. Same side of 0, or different sides?", "That tells you whether to add or subtract."], ["Different sides of 0: add them (ignore the minus sign). Same side: subtract the smaller from the bigger. (2 and −5 → 2 + 5 = 7.)", "Crossing 0, you walk to 0 and then keep going."], ["Count the steps on the number line to check.", "Distance is how many steps apart."]], "urate": [["Is there more of the first thing or the second? More of the first → the first rate is more than 1.", "Your guess catches a backward answer."], ["A unit rate is how many for just 1. First amount ÷ second amount, then simplify. (12 red to 8 blue → 12 ÷ 8 = 3/2 red for each blue.)", "The rate has to be for 1, not for the whole group."], ["Now the other way: second amount ÷ first amount. (8 ÷ 12 = 2/3 blue for each red.)", "This one is the first rate flipped."], ["New amount × the rate that ends in what you want. (30 red × 2/3 = 20 blue.)", "The rate is for each 1, so multiply by how many you have."]], "pctdec": [["100% means one whole. Is your number more or less than 1 whole?", "That tells you if the answer is less than 1 (or less than 100%)."], ["Percent → decimal: ÷ 100. Decimal → percent: × 100.", "Percent means 'out of 100.'"], ["Move the dot 2 places: left to divide, right to multiply. (45% → 0.45. 0.3 → 30%.) Check it with your guess.", "Each place you move makes it 10 times bigger or smaller."]], "eqstory": [["Say the equation in words. (5x = 20 means 5 groups of x make 20.)", "Then you know what kind of story to look for."], ["Write the story as an equation. Equal groups → ×. More added → +. Taken away → −. Shared equally → ÷.", "The action in the story decides the sign."], ["Do the same with this story.", "More than one story can match."], ["Watch out: the same numbers can still be a different action.", "The action has to match, not just the numbers."], ["Last story: write it, then compare.", "A match has the same numbers and the same action."]], "ratline": [["Minus sign → left of 0. No minus sign → right of 0.", "The sign tells you the side."], ["Top ÷ bottom: how many wholes, and what's left over. (9/4 → 2 wholes and 1/4.)", "A fraction can be bigger than 1."], ["Count the wholes from 0, then the small jumps.", "Each small jump is one piece."]], "mixmix": [["Round each mixed number to the closest whole number and multiply. (2 3/4 × 1 1/5 → about 3 × 1 = 3.)", "This tells you about how big the answer is."], ["Change both to improper fractions: wholes × bottom + top, over the bottom. (2 3/4 → 2 × 4 + 3 = 11 → 11/4.)", "You can't multiply the wholes and fractions separately."], ["Multiply the tops. Multiply the bottoms.", "That's how fractions multiply."], ["Divide the top and bottom by the same number until you can't.", "That makes it simplest form."], ["Top ÷ bottom = the wholes. The leftover goes on top. Compare with your estimate.", "That changes it back to a mixed number."]], "mixdiv": [["Dividing makes it smaller. About how much? (6 1/2 ÷ 3 → about 2.)", "Your guess catches an answer that's too big."], ["Change the mixed number to an improper fraction: wholes × bottom + top. (6 1/2 → 13/2.)", "It needs to be one fraction first."], ["Keep the fraction, change ÷ to ×, flip the whole number. (÷ 3 → × 1/3.)", "Dividing by 3 is the same as taking 1/3 of it."], ["Multiply the tops and the bottoms, then simplify.", "Then it's in simplest form."], ["Top ÷ bottom = the wholes. The leftover goes on top.", "That changes it back to a mixed number."]], "eqdec": [["The number next to the letter means times (8v means 8 × v). Divide both sides by that number.", "Dividing undoes times."], ["Guess which two whole numbers the answer is between. (12.8 ÷ 8: 8 × 1 = 8 and 8 × 2 = 16, so between 1 and 2.)", "Then you know a decimal part is coming."], ["Divide all the way. If something is left over, put a dot and keep dividing.", "Stopping at the whole number leaves part of the answer out."], ["Check: the number × your answer should equal the other side.", "If it matches, you're right."]]});
+
+/* ---------- Phase 1: on her FIRST miss in a step, no explanation yet. She checks her own work first.
+   (A second miss in the same step shows the full explanation.) ---------- */
+{ const seen = new Set();
+  new MutationObserver(muts => {
+    if (!curProb || !state.section || state.section === "pip" || Date.now() - lastPress > 1500) return;
+    const notes = muts.flatMap(m => [...m.addedNodes]).filter(n => n.nodeType === 1).flatMap(n => n.matches(".note.look") ? [n] : [...n.querySelectorAll(".note.look")]);
+    const n = notes.find(x => !x.dataset.checked && !/Type a number first|Tap the line|Pick one first|choose one first/i.test(x.textContent));
+    if (!n) return;
+    const key = curProb.t0 + "|" + state.section + "|" + state.step;
+    if (seen.has(key)) return;
+    seen.add(key); n.dataset.checked = "1";
+    n.innerHTML = `<b>Not yet.</b> Before you try again, check it yourself: Does it fit your estimate or your think-first answer? Can you test it backward? Then try again when you're ready.`;
+  }).observe(stage, { childList: true, subtree: true });
+}
+
+/* ===================== Phase 2: "Picture it first" cards =====================
+   Before the steps of a topic, she works out what the problem MEANS from a picture or story.
+   CONCEPTS[section] = { prob: () => the current problem, make: problem => {show, pic, qs:[{q, pic?, opts:[[text, right, why]], ok}]}, done: problem => {...} } */
+window.CONCEPTS = {};
+const cShuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+const cGcd = (a, b) => b ? cGcd(b, a % b) : Math.abs(a);
+const cFrac = (n, d) => { const g = cGcd(n, d); return d / g === 1 ? `${n / g}` : `${n / g}/${d / g}`; };
+const cMixed = (n, d) => { const g = cGcd(n, d); n /= g; d /= g; const w = Math.floor(n / d), r = n % d; return w === 0 ? `${r}/${d}` : r === 0 ? `${w}` : `${w} ${r}/${d}`; };
+/* rows of bars: each bar is a list of cell colors ("a", "b", "light", or "" for empty); slices = thin lines inside each cell */
+function cBars(rows, slices = 1) {
+  const W = 330, cellsMax = Math.max(...rows.map(r => r.length)), cw = W / cellsMax, h = 34, gap = 10;
+  const col = { a: "var(--accent)", b: "var(--look)", light: "var(--accent-wash)", "": "var(--card)" };
+  let g = "";
+  rows.forEach((r, ri) => r.forEach((c, i) => {
+    const x = 4 + i * cw, y = 4 + ri * (h + gap);
+    g += `<rect x="${x}" y="${y}" width="${cw}" height="${h}" style="fill:${col[c]};stroke:var(--ink);stroke-width:1.5"/>`;
+    if (slices > 1 && c) for (let s = 1; s < slices; s++) g += `<line x1="${x + cw * s / slices}" y1="${y + 3}" x2="${x + cw * s / slices}" y2="${y + h - 3}" style="stroke:var(--ink);stroke-width:1;stroke-dasharray:3 2"/>`;
+  }));
+  const H = rows.length * (h + gap) + 4;
+  return `<div class="pic"><svg viewBox="0 0 ${W + 8} ${H}" role="img" aria-label="fraction bars" style="max-width:${W + 8}px;width:100%">${g}</svg></div>`;
+}
+function conceptCard(C, P) {
+  const spec = P._cspec || (P._cspec = C.make(P));
+  const i = P._ci || 0, Q = spec.qs[i], last = i + 1 >= spec.qs.length;
+  const c = el(`<section class="card">
+    <span class="label">Picture it first · ${i + 1} of ${spec.qs.length}</span>
+    ${spec.show}
+    ${Q.pic !== undefined ? Q.pic : (spec.pic || "")}
+    <h2>${Q.q}</h2>
+    <div class="choices" id="opts"></div>
+    <div id="fb"></div>
+  </section>`);
+  stage.appendChild(c);
+  const seenT = new Set(), list = Q.opts.filter(Boolean).filter(o => !seenT.has(o[0]) && seenT.add(o[0]));   // the right answer is listed first, so repeats are dropped
+  cShuffle(list).forEach(([t, good, why]) => {
+    const b = el(`<button type="button">${t}</button>`);
+    b.onclick = () => {
+      const fb = c.querySelector("#fb");
+      if (!good) { fb.innerHTML = `<div class="note look">${why} Pick again whenever you're ready.</div>`; return; }
+      c.querySelectorAll("#opts button").forEach(x => x.disabled = x !== b); b.classList.add("picked");
+      fb.innerHTML = `<div class="note ok">${Q.ok}</div>`;
+      fb.appendChild(nextBtn(() => {
+        if (!last) P._ci = i + 1; else { P._concept = true; if (C.done) C.done(P); }
+        render();
+      }, last ? "Now do the steps" : "Next"));
+    };
+    c.querySelector("#opts").appendChild(b);
+  });
+  setTimeout(() => { const r = stage.querySelector(".recipe"); if (r) r.remove(); }, 0);   // the Steps card waits until the steps
+}
+
+/* ---------- Fraction Divide ---------- */
+CONCEPTS.fdiv = {
+  prob: () => state.fv,
+  done: f => { const val = f.n / f.dn, start = f.kind !== "wf" ? f.a / f.b : f.w; f.est = val > start ? "bigger" : "smaller"; state.step = 2; },
+  make(f) {
+    const show = `<div class="fx">${fdProb(f)}</div>`;
+    if (f.kind === "wf") {            // whole ÷ fraction: how many a/b pieces fit into w?
+      const { w, a, b } = f, cells = w * b, ans = cMixed(cells, a), A = `${a}/${b}`;
+      const color = k => Math.floor(k / a) % 2 ? "b" : "a";
+      const rows = Array.from({ length: w }, (_, r) => Array.from({ length: b }, (_, i) => color(r * b + i)));
+      const pic = cells <= 60 ? cBars(rows) : "";
+      return { show, pic, qs: [
+        { q: `What does ${w} ÷ ${A} ask?`, pic: "",
+          opts: [[`How many ${A} pieces fit into ${w}?`, true], [`What is ${A} of ${w}?`, false, `That's ${A} × ${w}. ÷ asks how many fit.`], [`${w} shared by ${a} people`, false, `We aren't sharing by people here. ÷ ${A} asks how many ${A}-size pieces fit.`]],
+          ok: `Yes. Picture ${w} ${w === 1 ? "bar" : "bars"}, each cut into ${b} pieces. How many groups of ${a} ${a === 1 ? "piece" : "pieces"} (${A}) fit?` },
+        { q: `Each bar has ${b} pieces. The colors show groups of ${a} ${a === 1 ? "piece" : "pieces"}, which is ${A}. How many groups of ${A} fit?`,
+          opts: [[ans, true], [`${cells}`, false, `That counts every small piece (1/${b}). Each group of ${A} has ${a} pieces.`], [cFrac(w * a, b), false, `That's ${w} × ${A}, a smaller amount. Count the colored groups.`], a > 1 && [`${Math.floor(cells / a)}`, false, `Look at the end: is there a part of a group left over?`]],
+          ok: `Yes! ${w} ÷ ${A} = ${ans}. Here's the trick behind "flip": ${w} × ${b} counts the 1/${b} pieces (${cells}), and ÷ ${a} groups them. That's ${w} × ${b}/${a}.` }] };
+    }
+    if (f.kind === "fw") {            // fraction ÷ whole: share a/b among w
+      const { a, b, w } = f, A = `${a}/${b}`, ans = cFrac(a, b * w);
+      const pic = cBars([Array.from({ length: b }, (_, i) => i < a ? "a" : "")], w);
+      return { show, pic, qs: [
+        { q: `What does ${A} ÷ ${w} ask?`, pic: "",
+          opts: [[`Share ${A} into ${w} equal parts. How big is each part?`, true], [`How many ${w}s fit into ${A}?`, false, `${w} is bigger than ${A}, so it can't fit even once. Here we share ${A} among ${w}.`], [`${w} groups of ${A}`, false, `That's ${w} × ${A}, which makes more. ÷ ${w} makes it smaller.`]],
+          ok: `Yes. Picture ${A} of a pizza, shared by ${w} people.` },
+        { q: `The shaded part is ${A}. Each shaded piece is cut into ${w} thin slices. Each slice is what part of the WHOLE bar?`,
+          opts: [[`1/${b * w}`, true], [`1/${b}`, false, `That's a whole piece before it was cut. Count the slices across the whole bar: ${b} pieces × ${w} slices.`], [`1/${b + w}`, false, `Count the slices across the whole bar: ${b} pieces, ${w} slices each.`]],
+          ok: `Yes. ${b} pieces × ${w} slices = ${b * w} slices in the whole bar.` },
+        { q: `Each person gets 1 slice from each shaded piece. How much does each person get?`,
+          opts: [[ans, true], [cFrac(a * w, b), false, `That's ${w} times MORE. Sharing makes each part smaller.`], [A, false, `That's all of it. Each person only gets 1 of the ${w} shares.`]],
+          ok: `Yes! ${A} ÷ ${w} = ${ans}. That's the same as ${A} × 1/${w}: taking 1/${w} of it. That's why ${w} flips to 1/${w}.` }] };
+    }
+    /* fraction ÷ fraction: how many c/d pieces fit into a/b? Use same-size pieces. */
+    const { a, b, c, d } = f, A = `${a}/${b}`, C = `${c}/${d}`, L = b * d / cGcd(b, d), An = a * L / b, Cn = c * L / d, ans = cMixed(An, Cn);
+    if (L > 24) {                     // pieces would be too small to picture: reason about size instead
+      const big = a * d > c * b, ansT = cMixed(a * d, b * c);
+      return { show, pic: "", qs: [
+        { q: `What does ${A} ÷ ${C} ask?`,
+          opts: [[`How many ${C} pieces fit into ${A}?`, true], [`What is ${C} of ${A}?`, false, `That's ${C} × ${A}. ÷ asks how many fit.`], [`${A} shared by ${c} people`, false, `÷ ${C} asks how many ${C}-size pieces fit, not people.`]],
+          ok: "Yes. First think about which piece is bigger." },
+        { q: `Which is bigger: ${A} or ${C}?`, hint: "",
+          opts: [[big ? A : C, true], [big ? C : A, false, `Compare them: ${A} is about ${(a / b).toFixed(2)} and ${C} is about ${(c / d).toFixed(2)}.`]],
+          ok: big ? `Yes. ${A} is bigger, so a ${C} piece fits into it.` : `Yes. ${C} is bigger, so a whole ${C} piece can't fit into ${A}.` },
+        { q: `So how many ${C} pieces fit into ${A}: more than 1, or less than 1?`,
+          opts: [[big ? "More than 1" : "Less than 1: not even one whole piece fits", true], [big ? "Less than 1" : "More than 1", false, big ? `${A} is bigger than ${C}, so at least one fits.` : `${C} is bigger than ${A}, so not even one whole piece fits.`]],
+          ok: `Yes! The answer is ${big ? "more" : "less"} than 1. Keep, change, flip (${A} × ${d}/${c}) finds the exact number.` }] };
+    }
+    const wholes = Math.ceil(a / b), color = k => k >= An ? "" : Math.floor(k / Cn) % 2 ? "b" : "a";
+    const rows = Array.from({ length: wholes }, (_, r) => Array.from({ length: L }, (_, i) => color(r * L + i)));
+    const pic = wholes * L <= 64 ? cBars(rows) : "";
+    return { show, pic, qs: [
+      { q: `What does ${A} ÷ ${C} ask?`, pic: "",
+        opts: [[`How many ${C} pieces fit into ${A}?`, true], [`What is ${C} of ${A}?`, false, `That's ${C} × ${A}. ÷ asks how many fit.`], [`${A} shared by ${c} people`, false, `÷ ${C} asks how many ${C}-size pieces fit, not people.`]],
+        ok: `Yes. To count pieces, both need the same size pieces.` },
+      b !== d && { q: `Write both with the same size pieces (${L}ths).`, pic: "",
+        opts: [[`${A} = ${An}/${L} and ${C} = ${Cn}/${L}`, true], [`${A} = ${a}/${L} and ${C} = ${c}/${L}`, false, `When the bottom changes, the top changes the same way: ${b} × ${L / b} = ${L}, so ${a} × ${L / b} = ${An}.`], [`${A} = ${a + L - b}/${L} and ${C} = ${c + L - d}/${L}`, false, "Adding changes the size. Multiply the top and bottom by the same number."]],
+        ok: `Yes. Now it's ${An} pieces, and each group is ${Cn} ${Cn === 1 ? "piece" : "pieces"}.` },
+      { q: `${An} pieces, in groups of ${Cn}. ${pic ? "The colors show the groups. " : ""}How many groups fit?`,
+        opts: [[ans, true], [`${An}`, false, `That counts every small piece. Each group has ${Cn}.`], [cFrac(a * c, b * d), false, `That's ${A} × ${C}. Count the groups of ${Cn}.`], Cn > 1 && Math.floor(An / Cn) !== An / Cn && [`${Math.floor(An / Cn)}`, false, "Look at the end: is part of a group left over?"]],
+        ok: `Yes! ${A} ÷ ${C} = ${ans}. Keep, change, flip (${A} × ${d}/${c}) is a shortcut for this same counting.` }].filter(Boolean) };
+  }
+};
+
+/* ---------- Phase 2: picture-it-first cards for the other hard topics ---------- */
+const cAp = key => () => (state.ap && state.ap.key === key ? state.ap : null);
+const cDn = x => String(Number(Number(x).toFixed(6)));
+function cGrid(n) {   // 10 × 10 grid, n squares shaded (n can end in .5)
+  const s = 18; let g = "";
+  for (let i = 0; i < 100; i++) { const col = Math.floor(i / 10), row = i % 10, x = 4 + col * s, y = 4 + row * s;
+    const full = i < Math.floor(n), half = i === Math.floor(n) && n % 1;
+    g += `<rect x="${x}" y="${y}" width="${s}" height="${s}" style="fill:${full ? "var(--accent)" : "var(--card)"};stroke:var(--line);stroke-width:1"/>`;
+    if (half) g += `<rect x="${x}" y="${y}" width="${s}" height="${s / 2}" style="fill:var(--accent)"/>`; }
+  g += `<rect x="4" y="4" width="${10 * s}" height="${10 * s}" style="fill:none;stroke:var(--ink);stroke-width:2.5"/>`;
+  return `<div class="pic"><svg viewBox="0 0 ${10 * s + 8} ${10 * s + 8}" role="img" aria-label="${n} out of 100 squares shaded" style="max-width:${10 * s + 8}px;width:100%">${g}</svg></div>`;
+}
+const cSteps = n => P => { state.step = n; };
+
+/* Mixed ÷ Whole: share pizzas */
+CONCEPTS.mixdiv = { prob: cAp("mixdiv"), done: cSteps(2), make(P) {
+  const { w, n, d, k } = P.nums, A = `${w} ${n}/${d}`, each = Math.floor(w / k), left = w % k, X = left * d + n, share = cFrac(X, d * k);
+  const total = cMixed((w * d + n), d * k);
+  return { show: P.show, qs: [
+    { q: `${A} ÷ ${k}: what does it mean?`, opts: [[`${A} pizzas shared equally by ${k} people`, true], [`${k} groups of ${A} pizzas`, false, `That's ${k} × ${A}. ÷ ${k} shares it into ${k} parts.`], [`${A} pizzas and ${k} more`, false, "That's adding. ÷ means sharing equally."]],
+      ok: `Yes. ${k} people share ${A} pizzas.` },
+    { q: `Share the whole pizzas first. ${w} pizzas, ${k} people: how many whole pizzas each, and how many are left?`,
+      opts: [[`${each} each, ${left} whole ${left === 1 ? "pizza" : "pizzas"} left`, true], [`${each + 1} each, 0 left`, false, `${k} × ${each + 1} = ${k * (each + 1)}. There are only ${w} whole pizzas.`], [`${w} each`, false, `There are ${w} pizzas for ${k} people, not ${w} each.`]],
+      ok: `Yes. Each person gets ${each} whole ${each === 1 ? "pizza" : "pizzas"}. Still to share: ${left} ${left === 1 ? "pizza" : "pizzas"} and ${n}/${d}.` },
+    { q: `Cut the leftovers into ${d}ths: ${left} × ${d} + ${n} = ${X} pieces of 1/${d}. Shared by ${k}, how much more does each person get?`,
+      opts: [[share, true], [`${X}/${d}`, false, `That's all the leftover pieces. They get shared by ${k} people.`], [cFrac(X, d + k), false, `Each 1/${d} piece is split ${k} ways, so the bottom is ${d} × ${k}.`]],
+      ok: `Yes! Each person gets ${each} + ${share} = ${total}. Keep, change, flip gives the same answer.` }] };
+} };
+
+/* Mixed × Mixed: groups, and why multiplying the parts separately is too small */
+CONCEPTS.mixmix = { prob: cAp("mixmix"), done: cSteps(2), make(P) {
+  const { w1, n1, d1, w2, n2, d2, I1, ans, badAns } = P.nums, A = `${w1} ${n1}/${d1}`, B = `${w2} ${n2}/${d2}`, groups = cMixed(w2 * I1, d1);
+  return { show: P.show, qs: [
+    { q: `${A} × ${B} means ${B} groups of ${A}. What are ${w2} whole groups of ${A}?`, hint: "",
+      opts: [[groups, true], [`${w1 * w2} ${cFrac(n1, d1)}`, false, `Each group has ${n1}/${d1} too, so ${w2} groups have ${w2} × ${n1}/${d1}.`], [`${w1 * w2}`, false, `That's only the wholes. The ${n1}/${d1} in each group counts too.`]],
+      ok: `Yes. ${w2} groups of ${A} is ${groups}.` },
+    { q: `There's ${n2}/${d2} of a group more. So the answer is a little more than ${groups}. Which answer fits?`,
+      opts: [[ans, true], badAns !== ans && [badAns, false, `${badAns} is less than ${groups}. That's what you get by multiplying the wholes and the fractions separately. It leaves pieces out.`], [groups, false, `That forgets the extra ${n2}/${d2} of a group.`]],
+      ok: `Yes! ${ans}. Multiplying the parts separately leaves pieces out, so it comes out too small. Changing to improper fractions keeps every piece.` }] };
+} };
+
+/* Decimal Divide: how many fit, from a money picture */
+CONCEPTS.ddiv = { prob: () => state.dd, done: dd => { dd.est = ddRange(dd.q); state.step = 2; }, make(dd) {
+  const r = ddRange(dd.q), smaller = dd.dividend < dd.dv;
+  return { show: ddProb(dd), qs: [
+    { q: `What does ${dd.ds} ÷ ${dd.dvs} ask?`, opts: [[`How many ${dd.dvs}s fit into ${dd.ds}?`, true], [`How many ${dd.ds}s fit into ${dd.dvs}?`, false, `Order matters. The first number is the one being split up: ${dd.ds}.`], [`What is ${dd.ds} × ${dd.dvs}?`, false, "That's ×. ÷ asks how many fit."]],
+      ok: `Yes. Picture $${dd.ds}, cut into groups of $${dd.dvs}.` },
+    { q: `$${dd.ds} in groups of $${dd.dvs}. ${smaller ? `Is $${dd.ds} even enough for one group?` : `10 groups would be $${cDn(dd.dv * 10)}.`} How many groups?`,
+      opts: [["Less than 1", r === "less than 1", `$${dd.ds} is more than $${dd.dvs}, so at least one group fits.`], ["Between 1 and 10", r === "between 1 and 10", smaller ? `$${dd.ds} is less than $${dd.dvs}, so not even one whole group fits.` : `10 groups would be $${cDn(dd.dv * 10)}. Compare that with $${dd.ds}.`], ["More than 10", r === "more than 10", smaller ? `$${dd.ds} is less than $${dd.dvs}, so not even one whole group fits.` : `10 groups would be $${cDn(dd.dv * 10)}, which is more than $${dd.ds}.`]],
+      ok: `Yes: ${r}. That tells where the dot goes later.` }] };
+} };
+
+/* Equations with decimals: bags on a scale */
+CONCEPTS.eqdec = { prob: cAp("eqdec"), done: cSteps(3), make(P) {
+  const { a, b, v, L, easy } = P.nums, A = cDn(a), B = cDn(b), f = Math.floor(v);
+  if (easy) return { show: P.show, qs: [
+    { q: `${A}${L} = ${B}. What does it mean?`, opts: [[`${A} equal bags weigh ${B} pounds in all. Each bag is ${L} pounds.`, true], [`A ${A}-pound bag and a ${L}-pound bag weigh ${B} pounds`, false, `That would be ${A} + ${L}. ${A}${L} means ${A} × ${L}.`], [`${L} bags weigh ${A} pounds`, false, `The total is ${B}. ${A} is how many bags.`]],
+      ok: `Yes. One bag = ${B} ÷ ${A}.` },
+    { q: `${A} bags of ${f} ${f === 1 ? "pound" : "pounds"} would be ${a * f} pounds. ${A} bags of ${f + 1} pounds would be ${a * (f + 1)}. So one bag weighs…`,
+      opts: [[`Between ${f} and ${f + 1} pounds`, true], [`Exactly ${f} ${f === 1 ? "pound" : "pounds"}`, false, `${A} × ${f} = ${a * f}, not ${B}. There's ${cDn(b - a * f)} pounds left to share.`], [`More than ${f + 1} pounds`, false, `${A} bags of ${f + 1} pounds would already be ${a * (f + 1)}, more than ${B}.`]],
+      ok: `Yes. So the answer has a decimal part. Now divide all the way.` }] };
+  return { show: P.show, qs: [
+    { q: `${A}${L} = ${B}. What does it mean?`, opts: [[`Each bag weighs ${A} pounds. ${L} bags weigh ${B} pounds in all.`, true], [`${A} + ${L} = ${B}`, false, `${A}${L} means ${A} × ${L}, not plus.`], [`${L} weighs ${A} pounds`, false, `The total is ${B}. ${L} is how many bags.`]],
+      ok: `Yes. How many ${A}-pound bags make ${B} pounds?` },
+    { q: `Each bag is less than 1 pound. Will it take more or fewer than ${B} bags to make ${B} pounds?`,
+      opts: [[`More than ${B} bags`, true], [`Fewer than ${B} bags`, false, `If each bag were 1 pound, it would take ${B} bags. Each bag is lighter, so it takes more.`]],
+      ok: `Yes. Dividing by a number less than 1 gives a bigger answer.` }] };
+} };
+
+/* Unit rates: equal boxes */
+CONCEPTS.urate = { prob: cAp("urate"), done: cSteps(4), make(P) {
+  const { A, B, p, q, k, fp, f1, sp, s1 } = P.nums, r1 = cFrac(A, B), r2 = cFrac(B, A);
+  return { show: P.show, qs: [
+    { q: `Split both into ${k} equal boxes. What goes in each box?`,
+      opts: [[`${p} ${fp} and ${q} ${sp}`, true], [`${q} ${fp} and ${p} ${sp}`, false, `${A} ${fp} ÷ ${k} = ${p}, and ${B} ${sp} ÷ ${k} = ${q}.`], [`${A} ${fp} and ${B} ${sp}`, false, `That's everything, not one box. Split each into ${k}: ${A} ÷ ${k} and ${B} ÷ ${k}.`]],
+      ok: `Yes. Every box is the same: ${p} ${fp} with ${q} ${sp}.` },
+    { q: `In one box, ${p} ${fp} go with ${q} ${sp}. How many ${fp} for just 1 ${s1}?`,
+      opts: [[r1, true], [`${p}`, false, `${p} go with ${q} ${sp}, not with 1. Split ${p} into ${q} parts: ${p} ÷ ${q}.`], [r2, false, `That's ${sp} for each ${f1}. This asks ${fp} for each ${s1}.`]],
+      ok: `Yes: ${r1} ${fp} for each ${s1}.` },
+    { q: `And how many ${sp} for just 1 ${f1}?`,
+      opts: [[r2, true], [`${q}`, false, `${q} go with ${p} ${fp}, not with 1. ${q} ÷ ${p}.`], [r1, false, "That's the first one. Flip it around."]],
+      ok: `Yes: ${r2} ${sp} for each ${f1}. Those are the two unit rates. Now use one.` }] };
+} };
+
+/* Percents and decimals: 100 squares */
+CONCEPTS.pctdec = { prob: cAp("pctdec"), done: cSteps(3), make(P) {
+  const N = P.nums;
+  if (N.pd) {
+    const { p, d } = N, D = cDn(d), pic = p <= 100 ? cGrid(p) : "";
+    return { show: P.show, pic, qs: [
+      { q: `What does ${p}% mean?`, pic: "", opts: [[`${p} out of 100`, true], [`${p} out of 1`, false, `That would be ${p} whole things.`], [`${p} out of 10`, false, "Percent always means out of 100."]], ok: "Yes. Per-cent means out of 100." },
+      { q: p <= 100 ? `The whole square is 1. ${p} of the 100 little squares are shaded. How much of the whole is that?` : `${p}% is ${p} out of 100. That's more than 100 out of 100. How much is it as a decimal?`,
+        opts: [[D, true], [cDn(p / 10), false, `That's ${p} out of 10. Percent is out of 100.`], [cDn(p * 10), false, "That moved the dot the wrong way. Out of 100 makes it smaller, not bigger."]],
+        ok: `Yes: ${p}% = ${D}. Out of 100 means ÷ 100.` }] };
+  }
+  const { d, pc } = N, pic = d <= 1 ? cGrid(Math.round(d * 100 * 2) / 2) : "";
+  return { show: P.show, pic, qs: [
+    { q: `What does ${d} mean, compared with 1 whole?`, pic: "", opts: [[d < 1 ? `Less than 1 whole` : `More than 1 whole`, true], [d < 1 ? "More than 1 whole" : "Less than 1 whole", false, `1 whole is 1.0. Is ${d} more or less than that?`]], ok: "Yes. And 1 whole is 100%." },
+    { q: d <= 1 ? `The whole square is 1 (that's 100%). ${d} of it is shaded. How many of the 100 little squares is that?` : `1 whole is 100%. ${d} wholes is how many percent?`,
+      opts: [[`${pc}%`, true], [`${cDn(d / 100)}%`, false, d < 1 ? "That's less than 1 little square. Count the shaded squares." : "That's tiny. More than 1 whole is more than 100%."], [`${cDn(d * 10)}%`, false, "Count by 100 for every whole: out of 100, not 10."]],
+      ok: `Yes: ${d} = ${pc}%. A whole is 100%, so × 100.` }] };
+} };
+
+/* ---------- Phase 2, part 3: picture-it-first cards for more topics (these keep their own first step after the card) ---------- */
+function cArea(cols, rows, a, c) {   // a rectangle: cols × rows boxes; first a columns shaded one way, first c rows the other; overlap is darkest
+  const W = 240, H = 160, cw = W / cols, rh = H / rows; let g = "";
+  for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
+    const inA = i < a, inC = r < c, fill = inA && inC ? "var(--accent)" : inA ? "var(--accent-wash)" : inC ? "var(--look-wash)" : "var(--card)";
+    g += `<rect x="${4 + i * cw}" y="${4 + r * rh}" width="${cw}" height="${rh}" style="fill:${fill};stroke:var(--ink);stroke-width:1.2"/>`;
+  }
+  return `<div class="pic"><svg viewBox="0 0 ${W + 8} ${H + 8}" role="img" aria-label="area model" style="max-width:${W + 8}px;width:100%">${g}</svg></div>`;
+}
+const cStay = () => {};   // after the card, the activity's own first step comes next
+
+/* Decimal Times: groups, and which answer makes sense */
+CONCEPTS.dec = { prob: () => state.dc, done: cStay, make(dc) {
+  const a = Number(dc.a), b = Number(dc.b), v = Number((a * b).toFixed(4)), big = a > 1;
+  const show = `<p class="story">${dc.text}</p><div class="fx"><span>${dc.a}</span><span>×</span><span>${dc.b}</span></div>`;
+  return { show, qs: [
+    { q: `${dc.a} × ${dc.b} means…`, opts: [[`${dc.a} groups of ${dc.b}`, true], [`${dc.a} + ${dc.b}`, false, "That's adding. × means groups."], [`${dc.b} split into ${dc.a} parts`, false, "That's ÷. × means groups."]],
+      ok: `Yes. ${dc.a} groups of ${dc.b}.` },
+    { q: `Will ${dc.a} groups of ${dc.b} be more or less than ${dc.b}?`, opts: [[big ? `More: ${dc.a} is more than 1 group` : `Less: ${dc.a} is less than 1 group`, true], [big ? "Less" : "More", false, big ? `${dc.a} is more than 1, so it's more than one whole group of ${dc.b}.` : `${dc.a} is less than 1, so it's only part of one group.`]],
+      ok: `Yes. Keep that in mind for the dot.` },
+    { q: "So which answer makes sense?", opts: [[cDn(v), true], [cDn(v * 10), false, `That's way ${big ? "more than a little more" : "more"} than ${dc.b}. Check your more-or-less answer.`], [cDn(v / 10), false, big ? `That's less than ${dc.b}. Your answer said more.` : `Too small. ${dc.a} groups is close to ${Math.round(a * 10) / 10} of a group.`]],
+      ok: `Yes: ${cDn(v)}. Counting decimal places gives the same dot, and now you know why it makes sense.` }] };
+} };
+
+/* Fraction Times: part of a part, in an area picture */
+CONCEPTS.frac = { prob: () => state.fr, done: cStay, make(f) {
+  const { a, b, c, d } = f, A = `${a}/${b}`, C = `${c}/${d}`;
+  const show = `<div class="fx"><span>${f.pow ? `(${A})²` : `${A} × ${C}`}</span></div>`, pic = b * d <= 64 && a <= b && c <= d ? cArea(b, d, a, c) : "";
+  if (a > b || c > d) { const P = a > b ? A : C, Q = a > b ? C : A, big = a > b && c > d;
+    return { show, pic: "", qs: [
+    { q: `${P} is more than 1 whole. Is ${A} × ${C} more or less than ${Q}?`, opts: [[big ? `More than ${Q}` : `More than ${Q}`, true], [`Less than ${Q}`, false, `Taking more than 1 whole of something makes it bigger.`], [`The same as ${Q}`, false, `Only × 1 keeps it the same. ${P} is more than 1.`]],
+      ok: `Yes. More than 1 group of ${Q} is bigger than ${Q}. Keep that in mind.` },
+    { q: `So ${A} × ${C} = ?`, opts: [[`${a * c}/${b * d}`, true], [`${a * c}/${b + d}`, false, `Bottoms × bottoms: ${b} × ${d} = ${b * d}.`], [`${a + c}/${b * d}`, false, `Tops × tops: ${a} × ${c} = ${a * c}.`]],
+      ok: `Yes! Tops × tops, bottoms × bottoms. Check: ${a * c}/${b * d} is more than ${Q}. Simplify it at the end.` }] }; }
+  return { show, pic, qs: [
+    { q: `${f.pow ? `(${A})² = ${A} × ${A}. ` : ""}${A} × ${C} means…`, pic: "", opts: [[`${A} of ${C}: part of a part`, true], [`${A} + ${C}`, false, "That's adding. × of fractions means part of a part."], [`How many ${C} fit into ${A}`, false, "That's ÷. × means taking part of it."]],
+      ok: `Yes. Picture a rectangle. Shade ${A} one way and ${C} the other way.` },
+    { q: pic ? `The rectangle has ${b} × ${d} = ${b * d} small boxes. How many boxes are dark (shaded both ways)?` : `Picture ${b} columns and ${d} rows: ${b * d} boxes. ${a} columns and ${c} rows are shaded. How many boxes are shaded both ways?`,
+      opts: [[`${a * c}`, true], [`${a + c}`, false, `Count the dark boxes: ${a} columns × ${c} rows.`], [`${b * d}`, false, "That's all the boxes. Count only the dark ones."]],
+      ok: `Yes: ${a} × ${c} = ${a * c} dark boxes out of ${b} × ${d} = ${b * d}.` },
+    { q: `So ${A} × ${C} = ?`, opts: [[`${a * c}/${b * d}`, true], [`${a * c}/${b + d}`, false, `The whole rectangle has ${b} × ${d} = ${b * d} boxes.`], [`${a + c}/${b * d}`, false, `The dark part is ${a} × ${c} = ${a * c} boxes.`]],
+      ok: `Yes! Tops × tops counts the dark boxes. Bottoms × bottoms counts all the boxes. Simplify it at the end.` }] };
+} };
+
+/* Fraction of a Number: equal groups in a bar */
+CONCEPTS.fof = { prob: () => state.fo, done: cStay, make(f) {
+  const { a, b, N, u, ans } = f, A = `${a}/${b}`, pic = b <= 12 ? cBars([Array.from({ length: b }, (_, i) => i < a ? "a" : "")]) : "";
+  return { show: fofText(f), pic, qs: [
+    { q: `${A} of ${N} means…`, pic: "", opts: [[`Split ${N} into ${b} equal groups, and take ${a} of them`, true], [`${N} ÷ ${A}`, false, `"Of" means ×, taking part of ${N}.`], [`${N} + ${A}`, false, `"Of" means taking part of ${N}.`]],
+      ok: `Yes. Picture ${N} split into ${b} equal groups.` },
+    { q: `The bar is ${N}, split into ${b} equal groups. How much is in each group?`, opts: [[`${u}`, true], [`${N * b}`, false, `Splitting makes smaller groups: ${N} ÷ ${b}.`], [`${N - b}`, false, `Split into equal groups: ${N} ÷ ${b}.`]],
+      ok: `Yes: ${N} ÷ ${b} = ${u} in each group.` },
+    { q: `${a} groups are shaded. How much is that?`, opts: [[`${ans}`, true], [`${u}`, false, `That's just 1 group. ${a} groups are shaded.`], [`${N - ans}`, false, "That's the groups that are NOT shaded."]],
+      ok: `Yes! ${A} of ${N} = ${ans}.` }] };
+} };
+
+/* Mixed × Whole: groups of the wholes and groups of the pieces */
+CONCEPTS.mixw = { prob: () => state.mw, done: cStay, make(m) {
+  const { W, n, d, w, p, A, r } = m, X = `${W} ${n}/${d}`, ans = r ? `${A} ${cFrac(r, d)}` : `${A}`;
+  return { show: mwProb(m), qs: [
+    { q: `${X} × ${w} means…`, opts: [[`${w} groups of ${X}`, true], [`${X} + ${w}`, false, "That's adding. × means groups."], [`${w} groups of ${W}`, false, `Each group is all of ${X}, the ${n}/${d} too.`]],
+      ok: `Yes. ${w} groups of ${X}.` },
+    { q: `First the wholes: ${w} groups of ${W} = ?`, opts: [[`${W * w}`, true], [`${W + w}`, false, `${w} groups of ${W} is ${W} × ${w}.`], [`${W}`, false, `That's only 1 group. There are ${w}.`]],
+      ok: `Yes: ${W * w}.` },
+    { q: `Now the pieces: ${w} groups of ${n}/${d} = ${p}/${d}. How much is that?`, opts: [[cMixed(p, d), true], [`${p}`, false, `${p} pieces of size 1/${d}, not ${p} wholes.`], [`${n}/${d}`, false, `That's only 1 group of the pieces.`]],
+      ok: `Yes. So ${X} × ${w} = ${W * w} + ${cMixed(p, d)} = ${ans}. Every part gets multiplied, the fraction too.` }] };
+} };
+
+/* Mixed Numbers: wholes are made of pieces */
+CONCEPTS.mix = { prob: () => state.mx, done: cStay, make(m) {
+  const { w, n, d, N } = m, rows = [...Array.from({ length: w }, () => Array(d).fill("a")), Array.from({ length: d }, (_, i) => i < n ? "b" : "")];
+  const pic = (w + 1) * d <= 60 ? cBars(rows) : "";
+  if (m.mode === "toMix") return { show: `<div class="fx"><span>${N}/${d}</span><span>=</span><span>?</span></div>`, pic, qs: [
+    { q: `${N}/${d} means ${N} pieces, each 1/${d}. How many pieces make 1 whole?`, pic: "", opts: [[`${d}`, true], [`${N}`, false, `That's all the pieces. The bottom number says how many make 1 whole.`], [`1`, false, `Each piece is 1/${d}, so it takes ${d} of them.`]],
+      ok: `Yes. ${d} pieces fill 1 whole bar.` },
+    { q: `Fill bars with ${d} pieces each. ${N} pieces fill how many whole bars, and how many pieces are left?`, opts: [[`${w} whole ${w === 1 ? "bar" : "bars"} and ${n} left`, true], [`${w + 1} whole bars and 0 left`, false, `${w + 1} bars would need ${(w + 1) * d} pieces. There are only ${N}.`], [`${n} whole bars and ${w} left`, false, `${N} ÷ ${d}: the wholes are ${w}, and ${n} pieces are left.`]],
+      ok: `Yes! ${N}/${d} = ${w} ${n}/${d}.` }] };
+  return { show: `<div class="fx"><span>${w} ${n}/${d}</span><span>=</span><span>?</span></div>`, pic, qs: [
+    { q: `Each bar is 1 whole, cut into ${d} pieces. How many pieces are in ${w} whole ${w === 1 ? "bar" : "bars"}?`, opts: [[`${w * d}`, true], [`${w + d}`, false, `${w} bars with ${d} pieces each: ${w} × ${d}.`], [`${w}`, false, `That's the bars. Count the pieces: ${d} in each.`]],
+      ok: `Yes: ${w} × ${d} = ${w * d} pieces.` },
+    { q: `Plus the ${n} pieces in the last bar. How many pieces in all?`, opts: [[`${N}`, true], [`${w * d}`, false, `Don't forget the ${n} extra pieces.`], [`${w + n}`, false, `Count all the pieces: ${w * d} in the whole bars, plus ${n}.`]],
+      ok: `Yes! ${w} ${n}/${d} = ${N}/${d}. Going back: ${N} ÷ ${d} = ${w} wholes, with ${n} left over.` }] };
+} };
+
+/* Decimal to Fraction: say it out loud */
+CONCEPTS.d2f = { prob: () => state.dfr, done: cStay, make(df) {
+  const { t, D, places, s } = df, nm = ["", "tenths", "hundredths", "thousandths"][places], pic = places === 2 ? cGrid(t) : places === 1 ? cGrid(t * 10) : "";
+  return { show: `<div class="fx"><span>${s}</span></div>`, pic, qs: [
+    { q: `How do you say ${s} in words?`, pic: "", opts: [[`${t} ${nm}`, true], places > 1 && [`${t} ${["", "tenths", "tenths", "hundredths"][places]}`, false, `Count the digits after the dot: ${places}. That's ${nm}.`], [`${s.replace("0.", "").split("").join(" and ")}`, false, `Read all the digits after the dot as one number: ${t} ${nm}.`]],
+      ok: `Yes: ${t} ${nm}.` },
+    { q: `${t} ${nm} as a fraction is…`, opts: [[`${t}/${D}`, true], [`${t}/10`, places !== 1 ? false : true, `"${nm}" means the bottom is ${D}.`], [`${D}/${t}`, false, "The top is how many. The bottom is the size of the pieces."]],
+      ok: `Yes: ${t}/${D}. Saying it out loud tells you the fraction. Simplify it at the end.` }] };
+} };
+
+/* Solve & Plot: what's happening to x, and is x bigger or smaller? */
+CONCEPTS.eq = { prob: () => state.e, done: cStay, make(e) {
+  const { v, op, a, c } = e, s = e.s, A = typeof a === "number" ? cDn(a) : a, Cc = cDn(c);
+  const lhs = op === "×" ? `${A}${v}` : `${v} ${op} ${A}`, eqT = e.varLeft ? `${lhs} = ${Cc}` : `${Cc} = ${lhs}`;
+  const words = { "+": `some number plus ${A} makes ${Cc}`, "−": `some number minus ${A} leaves ${Cc}`, "×": `${A} times some number makes ${Cc}`, "÷": `some number split by ${A} makes ${Cc}` }[op];
+  const bigger = s > c, an = Number(a), fx = { "+": c + an, "−": c - an, "×": c * an, "÷": c / an }[op];
+  return { show: `<div class="fx"><span>${eqT}</span></div>`, qs: [
+    { q: `${eqT}: what does it say?`, opts: [[words[0].toUpperCase() + words.slice(1), true], ...Object.entries({ "+": `some number plus ${A} makes ${Cc}`, "−": `some number minus ${A} leaves ${Cc}`, "×": `${A} times some number makes ${Cc}` }).filter(([o]) => o !== op).slice(0, 2).map(([o, t]) => [t[0].toUpperCase() + t.slice(1), false, `Look at the sign: it's ${op}, not ${o}.`])],
+      ok: `Yes. ${v} is the mystery number.` },
+    { q: `So will ${v} be bigger or smaller than ${Cc}?`, opts: [[bigger ? `Bigger than ${Cc}` : `Smaller than ${Cc}`, true], [bigger ? `Smaller than ${Cc}` : `Bigger than ${Cc}`, false,
+        `Try it: if ${v} were ${Cc}, then ${op === "×" ? `${A} × ${Cc}` : `${Cc} ${op} ${A}`} = ${cDn(fx)}. That's ${fx > c ? "more" : "less"} than ${Cc}, so ${v} has to be ${bigger ? "bigger" : "smaller"}.`]],
+      ok: `Yes. Keep that in mind. Your answer should be ${bigger ? "bigger" : "smaller"} than ${Cc}.` }] };
+} };
+
+
+/* ---------- Picture it first, part 4: LCM, proportions, distance ---------- */
+/* LCM: two counting lists side by side */
+const cList = (n, upto, L) => Array.from({ length: Math.floor(upto / n) }, (_, i) => (i + 1) * n).map(v => `<span style="display:inline-block;min-width:2.4em;padding:4px 2px;margin:2px;border:1.5px solid var(--line, #cfd8d4);border-radius:8px;text-align:center${v === L ? ";background:var(--accent);color:#fff;font-weight:700" : ""}">${v}</span>`).join("");
+CONCEPTS.lcm = { prob: () => state.lc, done: cStay, make(lc) {
+  const { a, b, L } = lc, big = Math.max(a, b), small = Math.min(a, b), upto = L + 2 * big;
+  const facs = Array.from({ length: a }, (_, i) => i + 1).filter(i => a % i === 0).join(", ");
+  const lists = (mark) => `<div style="font-size:1rem;line-height:1.3"><p style="margin:6px 0 2px"><b>Count by ${a}:</b></p>${cList(a, upto, mark)}<p style="margin:10px 0 2px"><b>Count by ${b}:</b></p>${cList(b, upto, mark)}</div>`;
+  return { show: lcmLine(lc), pic: "", qs: [
+    { q: `Counting by ${a} looks like…`, opts: [[`${a}, ${2 * a}, ${3 * a}, ${4 * a}…`, true], [`${a}, ${a + 1}, ${a + 2}, ${a + 3}…`, false, `That's counting by 1. Counting by ${a} jumps ${a} each time.`], a > 3 ? [`${facs}`, false, `Those are the numbers that fit into ${a} (factors). Counting by ${a} goes up: ${a}, ${2 * a}, ${3 * a}…`] : null],
+      ok: `Yes. Those are the multiples of ${a}: where you land counting by ${a}.` },
+    { q: `Look at both lists. What is the first number in BOTH lists?`, pic: lists(0), opts: [[`${L}`, true], [`${a * b}`, false, `${a} × ${b} is in both lists, but look for one that comes sooner.`], [`${big}`, false, `${big} isn't in the count by ${small} list. Look for one in both.`], [`${a + b}`, false, `Adding doesn't land on both lists. Look for one in both.`]],
+      ok: `Yes! ${L} is the first number both counts land on.` }] };
+} };
+
+/* Proportions: a ratio table; whatever happens to one number happens to the other */
+CONCEPTS.prop = { prob: () => state.pr, done: cStay, make(p) {
+  const s = p.st, kU = p.unkBot ? s.top : s.bot, uU = p.unkBot ? s.bot : s.top;
+  const gK = p.unkBot ? p.G[0] : p.G[1], gU = p.unkBot ? p.G[1] : p.G[0], op = p.down ? "÷" : "×", opp = p.down ? "×" : "÷";
+  const cell = v => `<td style="border:1.5px solid var(--ink);padding:8px 14px;text-align:center;font-weight:700">${v}</td>`;
+  const table = (x) => `<table style="border-collapse:collapse;margin:8px auto;font-size:1.15rem"><tr><td style="padding:8px;font-weight:600">${s.top}</td>${cell(p.G[0])}${cell(p.unkBot ? p.N[0] : x)}</tr><tr><td style="padding:8px;font-weight:600">${s.bot}</td>${cell(p.G[1])}${cell(p.unkBot ? x : p.N[1])}</tr></table>`;
+  const add = gU + (p.known - gK), wrongOpp = p.down ? gU * p.k : (gU % p.k === 0 ? gU / p.k : null);
+  return { show: `<p class="story">${p.q}</p>`, pic: table("?"), qs: [
+    { q: `The ${kU} went from ${gK} to ${p.known}. What happened?`, opts: [[`${op} ${p.k}`, true], [`${opp} ${p.k}`, false, `${p.known} is ${p.down ? "smaller" : "bigger"} than ${gK}, so it was ${op} ${p.k}.`], [`${p.down ? "−" : "+"} ${Math.abs(p.known - gK)}`, false, `At the same speed, it's × or ÷. Twice the ${kU} means twice the ${uU}, not just a few more.`]],
+      ok: `Yes: ${gK} ${op} ${p.k} = ${p.known}.` },
+    { q: `Same speed, so what happens to the ${uU}?`, opts: [[`It is ${op} ${p.k} too`, true], [`It is ${opp} ${p.k}`, false, `Same speed: if the ${kU} ${p.down ? "shrink" : "grow"}, the ${uU} ${p.down ? "shrink" : "grow"} too.`], [`It stays ${gU}`, false, `${p.down ? "Fewer" : "More"} ${kU} ${p.down ? "need fewer" : "need more"} ${uU}.`]],
+      ok: `Yes. Do the same change to both numbers.` },
+    { q: `So how many ${uU}?`, pic: table("?"), opts: [[`${p.ans}`, true], wrongOpp ? [`${wrongOpp}`, false, `That's ${opp} ${p.k}. It has to be ${op} ${p.k}, the same change.`] : null, add > 0 ? [`${add}`, false, `That adds instead of ${op} ${p.k}.`] : null],
+      ok: `Yes! ${gU} ${op} ${p.k} = ${p.ans} ${uU}.` }] };
+} };
+
+/* Distance on a grid: the gap on a number line */
+CONCEPTS.dist = { prob: () => state.ds, done: cStay, make(g) {
+  const lo = Math.min(g.a, g.b), hi = Math.max(g.a, g.b), sub = Math.abs(Math.abs(g.a) - Math.abs(g.b)), add = Math.abs(g.a) + Math.abs(g.b);
+  return { show: distProb(g), pic: distLine(g, false), qs: [
+    { q: `The points line up ${g.sx ? "up and down" : "side to side"}, so look at ${g.a} and ${g.b} on the line. Are they on the same side of 0?`,
+      opts: g.across ? [["No, different sides", true], ["Yes, same side", false, `${lo} is left of 0 and ${hi} is right of 0.`]] : [["Yes, same side", true], ["No, different sides", false, `Both are ${hi < 0 ? "left" : "right"} of 0.`]],
+      ok: g.across ? `Yes. To go from ${lo} to ${hi}, you walk to 0 and keep going.` : `Yes. You never pass 0.` },
+    { q: `Count the jumps from ${lo} to ${hi}. How far is it?`, opts: [[`${g.d}`, true], g.across ? [`${sub}`, false, `The walk goes through 0: ${-lo} to get to 0, then ${hi} more.`] : [`${add}`, false, `That walks past 0. They're on the same side, so the gap is ${Math.abs(hi)} and ${Math.abs(lo)} apart.`]],
+      ok: `Yes! The distance is ${g.d}.` }] };
+} };
 
 render();
 </script>

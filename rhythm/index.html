@@ -407,7 +407,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-01w';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-01b';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1142,7 +1142,8 @@ function normalize(d){
     sam.snackV=2;
   }
   Object.entries(c.kids||{}).forEach(([id,k])=>{ if(k && k.tags && Array.isArray(k.tags.mom) && !(k.momV>=1)){ k.tags.mom = momRework(k.tags.mom, id==='sam'); k.momV=1; }
-    if(k && k.tags && Array.isArray(k.tags.mom) && !(k.momV>=2)){ k.tags.mom = k.tags.mom.filter(t=>t.id!=='mq_plan'); k.momV=2; } });
+    if(k && k.tags && Array.isArray(k.tags.mom) && !(k.momV>=2)){ k.tags.mom = k.tags.mom.filter(t=>t.id!=='mq_plan'); k.momV=2; }
+    if(k && k.tags && Array.isArray(k.tags.mom) && !(k.momV>=3)){ momBigOne(k.tags.mom); k.momV=3; } });
   if(!(c.carpoolBrkV>=1)){             // no Carpool on break days, on any board
     [c, ...Object.values(c.kids||{})].forEach(k=>{ if(!k) return; [...(k.blocks||[]),...(k.satBlocks||[]),...(k.sunBlocks||[])].forEach(b=>(b.items||[]).forEach(i=>{
       if(/^carpool/i.test(i.id||'') || /^carpool$/i.test((i.t||'').trim())) i.offOnBreak = true; })); });
@@ -1602,6 +1603,10 @@ function normalizeMain(d){
     c.tags.mom = (c.tags.mom||[]).filter(t=>t.id!=='mq_plan');
     c.v = 61;
   }
+  if(c.v < 62){                       // Mom & Me: ONE big activity a week in all (they share the week)
+    momBigOne(c.tags.mom);
+    c.v = 62;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
@@ -1955,6 +1960,7 @@ const MOM_QUICK = [['mq_tea','Tea & Talk','Cocoa or tea and a chat'],['mq_highlo
   ['mq_kitchen','Kitchen Helper','Help Mom with a small kitchen job and talk'],['mq_20q','20 Questions','Guess what Mom is thinking of']];
 const MOM_NOT_BOY = ['mq_braid','mq_lotion'];
 const MOM_BIG = ['mm_bake','mm_cook','mm_craft','mm_hair','mm_bike'];
+const momBigOne = list => { (list||[]).forEach(t=>{ if(MOM_BIG.includes(t.id)){ t.group='big'; t.every=7; t.sub='A big one: one big activity a week'; } }); return list; };
 function momRework(list, boy){
   list = (list||[]).filter(t=>t.id!=='mm_walk' && !/^walk (&|and) talk$/i.test(t.name||''));
   MOM_QUICK.filter(([id])=>!(boy && MOM_NOT_BOY.includes(id))).forEach(([id,name,sub])=>{ if(!list.some(t=>t.id===id || (t.name||'').toLowerCase()===name.toLowerCase())) list.push({id,name,sub}); });
@@ -2152,8 +2158,10 @@ function openPicker(slotId){
   const yday = new Set(Object.values((S.recent||{})[1]||{}));
   // "Every N days": the last time it was done (board history, or the date you set in Edit board) decides when it's back
   const lastDone = t => {
-    let last = t.lastDone || '';
-    Object.entries(S.recent||{}).forEach(([n,o])=>{ if(Object.values(o||{}).includes(t.id)){ const dk=shift(S.date,-n); if(dk>last) last=dk; } });
+    const ids = t.group ? (TAGS[kind]||[]).filter(x=>x.group===t.group).map(x=>x.id) : [t.id];   // a group (the big Mom & Me ones) shares one "once a week"
+    let last = '';
+    (t.group ? (TAGS[kind]||[]).filter(x=>x.group===t.group) : [t]).forEach(x=>{ if(x.lastDone && x.lastDone>last) last=x.lastDone; });
+    Object.entries(S.recent||{}).forEach(([n,o])=>{ if(Object.values(o||{}).some(v=>ids.includes(v))){ const dk=shift(S.date,-n); if(dk>last) last=dk; } });
     return last;
   };
   const dueOn = t => { const l=lastDone(t); return (+t.every>1 && l && l<S.date) ? shift(l, +t.every) : ''; };

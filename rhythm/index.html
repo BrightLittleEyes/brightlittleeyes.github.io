@@ -407,7 +407,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-01sp';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-01nb';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1128,8 +1128,15 @@ function normalize(d){
     if(!ruth.tags.mom.some(t=>t.id==='mm_spa')) ruth.tags.mom.push(SPA());
     ruth.spaV=1;
   }
+  if(ruth && ruth.tags && Array.isArray(ruth.tags.explore) && !(ruth.exRecipeV>=1)){   // Ruth's Explore cooking/baking choice: the same recipes, right on the board
+    ruth.tags.explore.forEach(t=>{ if(t.id==='x_cook' || /cook|bak/i.test(t.name||'')){
+      const cur = Array.isArray(t.recipe) ? t.recipe : (t.recipe ? [t.recipe] : []);
+      ['sugar_cookies','no_bake_cookies'].forEach(k=>{ if(!cur.includes(k)) cur.push(k); }); t.recipe = cur; } });
+    ruth.exRecipeV=1;
+  }
   Object.values(c.kids||{}).forEach(k=>{ if(k && k.tags && !(k.recipeV>=1)){   // every child's Bake Together gets the sugar cookie recipe
-    (k.tags.mom||[]).forEach(t=>{ if((t.id==='mm_bake' || /^bake together$/i.test(t.name||'')) && !t.recipe) t.recipe='sugar_cookies'; }); k.recipeV=1; } });
+    (k.tags.mom||[]).forEach(t=>{ if((t.id==='mm_bake' || /^bake together$/i.test(t.name||'')) && !t.recipe) t.recipe='sugar_cookies'; }); k.recipeV=1; }
+    if(k && k.tags && !(k.recipeV>=2)){ addRecipe(k.tags.mom, 'sugar_cookies'); addRecipe(k.tags.mom, 'no_bake_cookies'); k.recipeV=2; } });
   const sam = c.kids && c.kids.sam;
   if(sam && Array.isArray(sam.blocks) && !(sam.snackV>=1)){   // Sam: a high-protein snack about every two hours
     const P = 'High protein: cheese stick, yogurt, peanut butter, hard-boiled egg, turkey or ham roll-up, nuts, jerky, or milk.';
@@ -1620,6 +1627,10 @@ function normalizeMain(d){
     c.tags.mom = c.tags.mom||[]; if(!c.tags.mom.some(t=>t.id==='mm_spa')) c.tags.mom.push(SPA());
     c.v = 63;
   }
+  if(c.v < 64){                       // Bake Together: no-bake cookies too
+    addRecipe(c.tags.mom, 'sugar_cookies'); addRecipe(c.tags.mom, 'no_bake_cookies');
+    c.v = 64;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
@@ -1999,9 +2010,25 @@ const RECIPES = {
       'Let them cool on the pan 5 minutes, then move them to a rack to cool all the way.',
       'Frosting: stir the powdered sugar, milk and vanilla until smooth. Add a drop of color if you like.',
       'Frost the cooled cookies and add sprinkles. Enjoy, and share some!'],
-    tip:{mom:'Only Mom uses the oven and takes hot pans out. Always use oven mitts.', self:'Always use oven mitts for hot pans, and turn the oven off when you are done.'}}
+    tip:{mom:'Only Mom uses the oven and takes hot pans out. Always use oven mitts.', self:'Always use oven mitts for hot pans, and turn the oven off when you are done.'}},
+  no_bake_cookies: {title:'No-Bake Cookies', makes:'Makes about 2 dozen chocolate peanut butter oat cookies',
+    ingredients:['2 cups sugar','½ cup (1 stick) butter','½ cup milk','¼ cup cocoa powder','½ cup peanut butter','1 teaspoon vanilla','3 cups quick oats','A pinch of salt'],
+    steps:['Wash your hands and put on an apron.',
+      'Lay wax paper or parchment paper on a baking sheet or the counter.',
+      'Measure the peanut butter, vanilla, oats and salt, and set them next to the stove so they are ready.',
+      'Put the sugar, butter, milk and cocoa in a medium saucepan.',
+      {mom:'Mom heats the pan on medium, stirring, until it comes to a full rolling boil (big bubbles all over).', self:'Heat the pan on medium, stirring, until it comes to a full rolling boil (big bubbles all over).'},
+      {mom:'Mom lets it boil for 1 minute without stirring. Set a timer!', self:'Let it boil for 1 minute without stirring. Set a timer!'},
+      {mom:'Mom takes the pan off the heat. Stir in the peanut butter and vanilla until smooth.', self:'Take the pan off the heat and turn the stove off. Stir in the peanut butter and vanilla until smooth.'},
+      'Stir in the oats and salt until every oat is coated.',
+      'Work quickly: drop spoonfuls onto the wax paper.',
+      'Let them sit until firm, about 20 to 30 minutes. Enjoy, and share some!'],
+    tip:{mom:'The boiling mixture is very hot. Only Mom works at the stove.', self:'The boiling mixture is very hot. Use a long spoon, keep your hands back, and turn the stove off when you are done.'}}
 };
-function recipeBtn(key){ const r=RECIPES[key]; return r ? `<div class="taglinks"><button type="button" class="applink" data-recipe="${esc(key)}">📖 ${esc(r.title)} Recipe</button></div>` : ''; }
+function recipeBtn(keys){ const ks=(Array.isArray(keys)?keys:[keys]).filter(k=>RECIPES[k]);
+  return ks.length ? `<div class="taglinks">${ks.map(k=>`<button type="button" class="applink" data-recipe="${esc(k)}">📖 ${esc(RECIPES[k].title)} Recipe</button>`).join('')}</div>` : ''; }
+const addRecipe = (list, key) => (list||[]).forEach(t=>{ if(t.id==='mm_bake' || /^bake together$/i.test(t.name||'')){
+  const cur = Array.isArray(t.recipe) ? t.recipe : (t.recipe ? [t.recipe] : []); if(!cur.includes(key)) cur.push(key); t.recipe = cur; } });
 /* Bekah does the oven steps herself; for the younger ones, Mom does them */
 const ovenSelf = () => S.kid==='main';
 const forKid = x => (x && typeof x==='object') ? (ovenSelf() ? x.self : x.mom) : x;

@@ -407,7 +407,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-01s';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-01w';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1133,6 +1133,13 @@ function normalize(d){
     add('s_explore', 's_x1', {id:'s_snack_pm', t:'Protein Snack', d:P});
     add('s_evening', 's_dinner', {id:'s_snack_eve', t:'Evening Protein Snack', d:P});
     sam.snackV=1;
+  }
+  if(sam && Array.isArray(sam.blocks) && !(sam.snackV>=2)){   // Sam: a drink of water with every snack, so about every two hours
+    const W = 'Drink a glass of water too. ';
+    const names = {s_snack:'Snack, Water & Unpack', s_snack_am:'Morning Snack & Water', s_snack_brk:'Afternoon Snack & Water', s_snack_pm:'Snack & Water', s_snack_eve:'Evening Snack & Water'};
+    sam.blocks.forEach(b=>b.items.forEach(i=>{ if(!names[i.id]) return; i.t=names[i.id];
+      if(!/water/i.test(i.d||'')) i.d = i.id==='s_snack' ? (i.d||'').replace('High protein:', W+'High protein:') : W+(i.d||''); }));
+    sam.snackV=2;
   }
   Object.entries(c.kids||{}).forEach(([id,k])=>{ if(k && k.tags && Array.isArray(k.tags.mom) && !(k.momV>=1)){ k.tags.mom = momRework(k.tags.mom, id==='sam'); k.momV=1; }
     if(k && k.tags && Array.isArray(k.tags.mom) && !(k.momV>=2)){ k.tags.mom = k.tags.mom.filter(t=>t.id!=='mq_plan'); k.momV=2; } });

@@ -259,6 +259,10 @@ body.theme-dance .block.weekend h2{font-family:"Fredoka",sans-serif}
 .recipebody h3{font-size:19px;margin:16px 0 6px;color:#8A4B12;text-transform:uppercase;letter-spacing:.04em}
 .recipebody ul,.recipebody ol{margin:0;padding-left:26px}
 .recipebody li{margin:5px 0}
+.recipebody .rtimer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 4px}
+.recipebody .rtbtn{min-height:46px;padding:8px 16px;border-radius:12px;border:0;background:#8A4B12;color:#fff;font-weight:700;font-size:17px;cursor:pointer}
+.recipebody .rtclock{font-weight:800;font-size:26px;font-variant-numeric:tabular-nums;color:#8A4B12}
+.recipebody .rtclock.done{font-size:19px;color:#B3261E}
 .recipebody .tip{margin:14px 0 4px;padding:10px 12px;border-radius:10px;background:#FFF1DA;border-left:4px solid #E0A44C;font-size:16px}
 #recipeClose{margin:10px 16px 16px;min-height:52px;border:0;border-radius:12px;background:#8A4B12;color:#fff;font-weight:700;font-size:18px;cursor:pointer}
 .vidbox{background:#000;border-radius:16px;padding:10px;width:min(900px,100%);display:flex;flex-direction:column;gap:10px}
@@ -407,7 +411,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-01nb';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-01rt';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -2018,7 +2022,7 @@ const RECIPES = {
       'Measure the peanut butter, vanilla, oats and salt, and set them next to the stove so they are ready.',
       'Put the sugar, butter, milk and cocoa in a medium saucepan.',
       {mom:'Mom heats the pan on medium, stirring, until it comes to a full rolling boil (big bubbles all over).', self:'Heat the pan on medium, stirring, until it comes to a full rolling boil (big bubbles all over).'},
-      {mom:'Mom lets it boil for 1 minute without stirring. Set a timer!', self:'Let it boil for 1 minute without stirring. Set a timer!'},
+      {mom:'Mom lets it boil for 1 minute without stirring.', self:'Let it boil for 1 minute without stirring.', timer:60},
       {mom:'Mom takes the pan off the heat. Stir in the peanut butter and vanilla until smooth.', self:'Take the pan off the heat and turn the stove off. Stir in the peanut butter and vanilla until smooth.'},
       'Stir in the oats and salt until every oat is coated.',
       'Work quickly: drop spoonfuls onto the wax paper.',
@@ -2032,17 +2036,32 @@ const addRecipe = (list, key) => (list||[]).forEach(t=>{ if(t.id==='mm_bake' || 
 /* Bekah does the oven steps herself; for the younger ones, Mom does them */
 const ovenSelf = () => S.kid==='main';
 const forKid = x => (x && typeof x==='object') ? (ovenSelf() ? x.self : x.mom) : x;
+/* a recipe step can carry its own timer (seconds): a button right on that step */
+let RT = null;   // the running recipe timer
+function stopRecipeTimer(){ if(RT){ clearInterval(RT.h); RT=null; } }
+function startRecipeTimer(btn){
+  stopRecipeTimer();
+  const secs=+btn.dataset.rtimer, end=Date.now()+secs*1000, out=btn.parentElement.querySelector('.rtclock');
+  const fmt = ms => { const t=Math.ceil(ms/1000); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
+  btn.textContent='Restart timer'; out.className='rtclock on'; out.textContent=fmt(secs*1000);
+  RT={h:setInterval(()=>{ const left=end-Date.now();
+    if(left<=0){ stopRecipeTimer(); out.className='rtclock done'; out.textContent="Time's up! Take it off the heat.";
+      playSound('chime'); setTimeout(()=>playSound('chime'),1500); try{ navigator.vibrate && navigator.vibrate([300,150,300]); }catch(e){} btn.textContent='Start the timer again'; return; }
+    out.textContent=fmt(left); }, 250)};
+}
 function openRecipe(key){
   const r0=RECIPES[key]; if(!r0) return;
-  const r={...r0, steps:r0.steps.map(forKid), tip:forKid(r0.tip)};
+  stopRecipeTimer();
+  const r={...r0, steps:r0.steps.map(x=>({text:forKid(x), timer:(x&&typeof x==='object'&&x.timer)||0})), tip:forKid(r0.tip)};
   $('#recipeBody').innerHTML = `<h2 id="recipeTitle">${esc(r.title)}</h2><p class="makes">${esc(r.makes||'')}</p>
     <h3>Ingredients</h3><ul>${r.ingredients.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
     ${r.frosting?`<h3>Frosting</h3><ul>${r.frosting.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-    <h3>Directions</h3><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
+    <h3>Directions</h3><ol>${r.steps.map(x=>`<li>${esc(x.text)}${x.timer?`<div class="rtimer"><button type="button" class="rtbtn" data-rtimer="${x.timer}">⏱ Start ${x.timer%60?x.timer+'-second':(x.timer/60)+'-minute'} timer</button><span class="rtclock"></span></div>`:''}</li>`).join('')}</ol>
     ${r.tip?`<p class="tip">${esc(r.tip)}</p>`:''}`;
   $('#recipeModal').hidden=false; $('#recipeBody').scrollTop=0; setTimeout(()=>$('#recipeClose').focus(),0);
 }
-function closeRecipe(){ $('#recipeModal').hidden=true; }
+function closeRecipe(){ stopRecipeTimer(); $('#recipeModal').hidden=true; }
+document.getElementById('recipeBody').addEventListener('click', e=>{ const b=e.target.closest('.rtbtn'); if(b) startRecipeTimer(b); });
 document.getElementById('recipeClose').addEventListener('click', closeRecipe);
 document.getElementById('recipeModal').addEventListener('click', e=>{ if(e.target.id==='recipeModal') closeRecipe(); });
 function rowHTML(i, ord){

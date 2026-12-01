@@ -407,7 +407,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-11-30s';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-01m';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1121,6 +1121,7 @@ function normalize(d){
   }
   Object.values(c.kids||{}).forEach(k=>{ if(k && k.tags && !(k.recipeV>=1)){   // every child's Bake Together gets the sugar cookie recipe
     (k.tags.mom||[]).forEach(t=>{ if((t.id==='mm_bake' || /^bake together$/i.test(t.name||'')) && !t.recipe) t.recipe='sugar_cookies'; }); k.recipeV=1; } });
+  Object.entries(c.kids||{}).forEach(([id,k])=>{ if(k && k.tags && Array.isArray(k.tags.mom) && !(k.momV>=1)){ k.tags.mom = momRework(k.tags.mom, id==='sam'); k.momV=1; } });
   if(!(c.carpoolBrkV>=1)){             // no Carpool on break days, on any board
     [c, ...Object.values(c.kids||{})].forEach(k=>{ if(!k) return; [...(k.blocks||[]),...(k.satBlocks||[]),...(k.sunBlocks||[])].forEach(b=>(b.items||[]).forEach(i=>{
       if(/^carpool/i.test(i.id||'') || /^carpool$/i.test((i.t||'').trim())) i.offOnBreak = true; })); });
@@ -1572,6 +1573,10 @@ function normalizeMain(d){
     (c.tags.mom||[]).forEach(t=>{ if((t.id==='mm_bake' || /^bake together$/i.test(t.name||'')) && !t.recipe) t.recipe='sugar_cookies'; });
     c.v = 59;
   }
+  if(c.v < 60){                       // Mom & Me: many quick choices, big ones once a week, no walks for now
+    c.tags.mom = momRework(c.tags.mom, false);
+    c.v = 60;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
@@ -1915,6 +1920,21 @@ function videoMenu(vids){
   return `<div class="taglinks"><select class="vidpick" aria-label="Watch a how-to video"><option value="">▶ Watch a how-to video…</option>${
     names.map(g=>`<optgroup label="${esc(g)}">${groups[g].sort((a,b)=>a.o-b.o).map(x=>`<option value="${esc(x.v)}">${esc(x.label)}</option>`).join('')}</optgroup>`).join('')
   }</select></div>`;
+}
+/* Mom & Me: lots of quick at-home choices every day; the bigger ones once a week each. No walks for now. */
+const MOM_QUICK = [['mq_tea','Tea & Talk','Cocoa or tea and a chat'],['mq_highlow','Highs & Lows','Share the best and hardest part of today'],
+  ['mq_braid','Brush & Braid','Mom brushes and braids your hair'],['mq_puzzle','Puzzle Time','Work on a puzzle together'],['mq_cards','Card Game','Uno, Go Fish or War'],
+  ['mq_color','Color Together','Coloring pages side by side'],['mq_snuggle','Snuggle & Story','Cuddle up with a short book'],['mq_pray','Pray Together','Share prayer requests and pray'],
+  ['mq_photos','Look at Photos','Family photos and the stories behind them'],['mq_notes','Notebook Notes','Write notes back and forth in a notebook'],
+  ['mq_lotion','Hand Massage','Lotion and a hand massage'],['mq_draw','Draw Together','Draw the same thing and compare'],
+  ['mq_kitchen','Kitchen Helper','Help Mom with a small kitchen job and talk'],['mq_20q','20 Questions','Guess what Mom is thinking of'],['mq_plan','Plan Tomorrow','Look at tomorrow together']];
+const MOM_NOT_BOY = ['mq_braid','mq_lotion'];
+const MOM_BIG = ['mm_bake','mm_cook','mm_craft','mm_hair','mm_bike'];
+function momRework(list, boy){
+  list = (list||[]).filter(t=>t.id!=='mm_walk' && !/^walk (&|and) talk$/i.test(t.name||''));
+  MOM_QUICK.filter(([id])=>!(boy && MOM_NOT_BOY.includes(id))).forEach(([id,name,sub])=>{ if(!list.some(t=>t.id===id || (t.name||'').toLowerCase()===name.toLowerCase())) list.push({id,name,sub}); });
+  list.forEach(t=>{ if(MOM_BIG.includes(t.id) && !t.every){ t.every=7; if(!t.sub) t.sub='A bigger one: once a week'; } });
+  return [...list.filter(t=>!MOM_BIG.includes(t.id)), ...list.filter(t=>MOM_BIG.includes(t.id))];   // quick ones first
 }
 /* Recipes shown right on the board (no links out). A Mom & Me or Fun Choice tag can have recipe:'<key>'. */
 const RECIPES = {

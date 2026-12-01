@@ -407,7 +407,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-01b';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-01sb';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1118,6 +1118,11 @@ function normalize(d){
       craft.links = craft.links.filter(l=>l.video!=='3R2jD6j3pDI');
       if(!craft.links.some(l=>l.video==='KOuCM6QPRlM')) craft.links.splice(at>=0?at:craft.links.length, 0, {name:'▶ Bracelet: candy stripe, easy (4 strings)', video:'KOuCM6QPRlM'}); }
     ruth.craftV=4;
+  }
+  if(ruth && ruth.tags && Array.isArray(ruth.tags.fun) && !(ruth.superV>=1)){   // Ruth: Superbook as a Fun Choice
+    if(!ruth.tags.fun.some(t=>t.id==='superbook' || /^superbook/i.test(t.name||'')))
+      ruth.tags.fun.push({id:'superbook', name:'Superbook', sub:'Watch an episode of Superbook'});
+    ruth.superV=1;
   }
   Object.values(c.kids||{}).forEach(k=>{ if(k && k.tags && !(k.recipeV>=1)){   // every child's Bake Together gets the sugar cookie recipe
     (k.tags.mom||[]).forEach(t=>{ if((t.id==='mm_bake' || /^bake together$/i.test(t.name||'')) && !t.recipe) t.recipe='sugar_cookies'; }); k.recipeV=1; } });

@@ -7137,6 +7137,92 @@ Object.entries(STORIES).forEach(([k, get]) => {
   };
 });
 
+
+/* ---------- My Rule Book: a small set of math rules that are always true, each with a because ---------- */
+const RULES = [
+  ["The action in the story picks the sign: equal groups ×, shared equally or how many fit ÷, more +, taken away −.", "The words tell you what is happening to the numbers.", "“Each bag has 3, and there are 4 bags” is equal groups."],
+  ["“Of” means times.", "You are taking part of an amount.", "2/3 of 12 means 2/3 × 12."],
+  ["The bottom number is the size of the pieces. The top number is how many pieces you have.", "1 whole is cut into equal pieces. The bottom says how many pieces make 1 whole.", "3/5: the pieces are fifths, and you have 3 of them."],
+  ["One whole is the bottom over the bottom.", "If the pieces are fourths, 4 of them make 1 whole.", "1 = 4/4 = 5/5 = 8/8."],
+  ["A mixed number is wholes AND a fraction. Both parts always count.", "2 1/3 means 2 + 1/3. Leaving out a part leaves out some of the amount.", "2 1/3 is more than 2 and less than 3."],
+  ["Times a number less than 1 makes it smaller. Times a number more than 1 makes it bigger.", "Less than 1 group is only part of it.", "8 × 1/2 is less than 8. 8 × 3 is more than 8."],
+  ["Dividing by a number less than 1 makes it bigger.", "Small pieces fit lots of times.", "How many 1/4s fit in 2? More than 2."],
+  ["In ÷, the amount being split up goes first.", "Order matters. 12 ÷ 3 is not the same as 3 ÷ 12.", "12 cookies shared by 3 kids is 12 ÷ 3."],
+  ["Multiply fractions straight across: tops × tops, bottoms × bottoms.", "You are finding part of a part.", "No common bottom needed for ×."],
+  ["To divide by a fraction: keep, change, flip.", "Dividing by 4 is the same as taking 1/4 of it.", "÷ 3 turns into × 1/3."],
+  ["Simplify: divide the top and the bottom by the same number.", "It is still the same amount, just with bigger pieces.", "Keep going until no number but 1 divides both."],
+  ["Decimal × decimal: count the digits after the dots in both numbers. The answer gets that many.", "Tenths × tenths make hundredths.", "Check the dot with your estimate."],
+  ["Find 1 first: divide to find the amount for 1, then multiply to find any amount.", "Once you know 1, you can build any amount.", "Trips, prices, rates and tables all work this way."],
+  ["In a rate, do the same change to both numbers.", "Then the rate stays the same.", "Twice the time means twice the distance."],
+  ["Undo with the opposite, on both sides: + undoes −, and × undoes ÷.", "Doing the same thing to both sides keeps them balanced.", "x + 5 = 12: take 5 away from both sides."],
+  ["Percent means out of 100. Percent → decimal: ÷ 100. Decimal → percent: × 100.", "Per cent means per 100.", "÷ 100 or × 100 moves the dot 2 places."],
+  ["Negatives are left of 0. Positives are right of 0. Farther right is bigger.", "The number line always goes the same way.", "−3 is less than 1."],
+  ["Distance on a line: same side of 0, subtract. Different sides of 0, add.", "Crossing 0, you walk to 0 and then keep going.", "Ignore the minus signs when you add or subtract."],
+  ["Order of operations: ( ), then exponents, then × and ÷, then + and −. Go left to right.", "Everyone follows the same order, so everyone gets the same answer.", ""],
+  ["Multiples: count by the number. Least common multiple: the first number in both counts.", "That's where the two counts first meet.", ""],
+  ["Mean = total ÷ how many. Range = biggest − smallest.", "The mean is the typical value. The range is how spread out.", ""],
+  ["Area of a rectangle = length × width.", "Rows × squares in each row counts every square.", ""],
+  ["Estimate first. If your answer is far from your estimate, check your work.", "An estimate catches big mistakes.", ""]];
+const RULE_AT = {
+  trip: { "Guess": 23, "One hour": 13, "Build it": 13 }, ops: { "*": 19 }, rate: { "Guess": 23, "Time for one": 13, "Compare": 13 },
+  lcm: { "Guess": 23, "Count": 20, "Answer": 20, card: 20 }, eq: { "Undo it": 15, "Solve": 15, "Plot": 17, "Check": 15, card: 15 },
+  tbl: { "Price for 1": 13, "Fill in": 13, "Check": 14 }, dec: { "Estimate": 23, "Multiply": 12, "Dot": 12, "Check": 23, card: 1 },
+  frac: { "Estimate": 6, "Multiply": 9, "Simplify": 11, "Check": 6, card: 2 }, ddiv: { "Estimate": 23, "Divide the digits": 8, "Place the dot": 23, "Check": 23, card: 1 },
+  dist: { "Think first": 18, "Sides of 0": 18, "Distance": 18, "Check": 18, card: 18 }, prop: { "Set up": 14, "Find the change": 14, "Same change": 14, "Check": 14, card: 14 },
+  mixw: { "Estimate": 23, "Wholes": 5, "Pieces": 3, "Add": 5, "Check": 5, card: 5 }, fof: { "Guess": 6, "1 group": 3, "Take groups": 3, "Check": 2 },
+  d2f: { "Read it": 3, "Write it": 3, "Simplify": 11, "Check": 11, card: 3 }, fdiv: { "Guess": 7, "Flip": 10, "Multiply": 9, "Simplify": 11, "Check": 7, card: 1 },
+  est: { "*": 23 }, mix: { "Wholes": 4, "Pieces": 4, "Check": 4, card: 4 }, fdp: { "Fraction": 8, "Percent": 16, "Plot": 17, "Compare": 17 },
+  area: { "Area": 22, "Packs": 13 }, mean: { "*": 21 }, cv: { "*": 21 },
+  urate: { "Think first": 23, "First unit rate": 13, "Other unit rate": 13, "Use it": 13, card: 13 }, pctdec: { "*": 16, card: 16 }, eqstory: { "*": 1 },
+  ratline: { "Which side?": 17, "How many wholes?": 4, "Find the spot": 17 },
+  mixmix: { "Estimate": 23, "Change to improper": 4, "Multiply": 9, "Simplify": 11, "Mixed number": 4, card: 1 },
+  mixdiv: { "Estimate": 23, "Change to improper": 4, "Keep, change, flip": 10, "Multiply & simplify": 9, "Mixed number": 4, card: 1 },
+  eqdec: { "Undo it": 15, "Estimate": 23, "Divide": 8, "Check": 15, card: 15 }, sense: { "*": 23 } };
+function ruleNow() {
+  const m = RULE_AT[state.section]; if (!m || state.onBreak || !state.step) return 0;
+  const lb = stage.querySelector(".label"), onCard = lb && /picture it first/i.test(lb.textContent);
+  if (m.card && onCard && (!window.STORIES || !STORIES[state.section] || /· 1 of/.test(lb.textContent))) return m.card;
+  const lab = ((sections[state.section] || {}).steps || [])[state.step];
+  return m[lab] || m["*"] || 0;
+}
+const ruleLine = n => `Rule ${n}: ${RULES[n - 1][0]}`;
+(() => { const st = document.createElement("style"); st.textContent = `
+  .rulebook{padding:8px 14px;align-self:flex-start;gap:8px}
+  .rulebook[open]{align-self:stretch;padding:12px 16px}
+  .rulebook summary{cursor:pointer;font-weight:700;font-family:var(--font-display);font-size:.95rem;color:var(--soft)}
+  .rulebook[open] summary{color:var(--ink);font-size:1.05rem}
+  .rulebook ol{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+  .rulebook li{padding:8px 10px;border-radius:10px;border:1.5px solid var(--line)}
+  .rulebook li.here{border-color:var(--accent);background:var(--look-wash)}
+  .rulebook li b{display:block}
+  .rulebook li span{display:block;color:var(--soft);font-size:.92rem;margin-top:2px}
+  .ruleref{margin-top:8px;font-weight:600;font-size:.95rem}`; document.head.appendChild(st); })();
+let ruleOpen = false;
+{ const r7 = render; render = function () {
+  r7();
+  if (!RULE_AT[state.section] || !state.step || state.onBreak) return;
+  const here = ruleNow(), used = new Set(Object.values(RULE_AT[state.section]));
+  const item = (r, i) => `<li class="${i + 1 === here ? "here" : ""}"><b>Rule ${i + 1}. ${r[0]}</b><span>Because: ${r[1]}</span>${r[2] ? `<span>${r[2]}</span>` : ""}</li>`;
+  const mine = RULES.map((r, i) => used.has(i + 1) ? item(r, i) : "").join(""), rest = RULES.map((r, i) => used.has(i + 1) ? "" : item(r, i)).join("");
+  const card = el(`<details class="card rulebook" ${ruleOpen ? "open" : ""}><summary>📘 My Rule Book</summary>
+    <p class="sub" style="margin:0">These rules are always true. Looking here is never a wrong try.</p>
+    <ol>${mine}</ol>
+    <details style="margin-top:8px"><summary style="font-size:.95rem">All the other rules</summary><ol>${rest}</ol></details>
+  </details>`);
+  card.addEventListener("toggle", e => { if (e.target === card) ruleOpen = card.open; });
+  const rec = stage.querySelector(".recipe");
+  rec ? rec.after(card) : stage.prepend(card);
+}; }
+/* wrong try: point to the rule. Right answer: name the rule she used. */
+new MutationObserver(() => setTimeout(() => {
+  const n = ruleNow(); if (!n) return;
+  stage.querySelectorAll(".note.look, .note.ok").forEach(note => {
+    if (note.querySelector(".ruleref") || note.closest(".rulebook")) return;
+    if (note.classList.contains("ok") && !/^(yes|right|good|that's right)/i.test(note.textContent.trim())) return;
+    note.insertAdjacentHTML("beforeend", `<div class="ruleref">${note.classList.contains("ok") ? "✓ You used" : "📘 Check"} ${ruleLine(n)}</div>`);
+  });
+}, 0)).observe(stage, { childList: true, subtree: true });
+
 render();
 </script>
 

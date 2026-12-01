@@ -407,7 +407,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-01m';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-01s';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1121,7 +1121,21 @@ function normalize(d){
   }
   Object.values(c.kids||{}).forEach(k=>{ if(k && k.tags && !(k.recipeV>=1)){   // every child's Bake Together gets the sugar cookie recipe
     (k.tags.mom||[]).forEach(t=>{ if((t.id==='mm_bake' || /^bake together$/i.test(t.name||'')) && !t.recipe) t.recipe='sugar_cookies'; }); k.recipeV=1; } });
-  Object.entries(c.kids||{}).forEach(([id,k])=>{ if(k && k.tags && Array.isArray(k.tags.mom) && !(k.momV>=1)){ k.tags.mom = momRework(k.tags.mom, id==='sam'); k.momV=1; } });
+  const sam = c.kids && c.kids.sam;
+  if(sam && Array.isArray(sam.blocks) && !(sam.snackV>=1)){   // Sam: a high-protein snack about every two hours
+    const P = 'High protein: cheese stick, yogurt, peanut butter, hard-boiled egg, turkey or ham roll-up, nuts, jerky, or milk.';
+    const blk = id => sam.blocks.find(b=>b.id===id);
+    const add = (bid, afterId, item) => { const b=blk(bid); if(!b || b.items.some(i=>i.id===item.id)) return;
+      const at = afterId ? b.items.findIndex(i=>i.id===afterId) : -1; b.items.splice(at>=0 ? at+1 : b.items.length, 0, item); };
+    sam.blocks.forEach(b=>b.items.forEach(i=>{ if(i.id==='s_snack'){ i.t='Protein Snack & Unpack'; i.d='Backpack emptied, papers to Mom. '+P; } }));
+    add('s_morning', null, {id:'s_snack_am', t:'Morning Protein Snack', d:P, onBreakOnly:true});
+    add('s_after', 's_snack', {id:'s_snack_brk', t:'Afternoon Protein Snack', d:P, onBreakOnly:true});
+    add('s_explore', 's_x1', {id:'s_snack_pm', t:'Protein Snack', d:P});
+    add('s_evening', 's_dinner', {id:'s_snack_eve', t:'Evening Protein Snack', d:P});
+    sam.snackV=1;
+  }
+  Object.entries(c.kids||{}).forEach(([id,k])=>{ if(k && k.tags && Array.isArray(k.tags.mom) && !(k.momV>=1)){ k.tags.mom = momRework(k.tags.mom, id==='sam'); k.momV=1; }
+    if(k && k.tags && Array.isArray(k.tags.mom) && !(k.momV>=2)){ k.tags.mom = k.tags.mom.filter(t=>t.id!=='mq_plan'); k.momV=2; } });
   if(!(c.carpoolBrkV>=1)){             // no Carpool on break days, on any board
     [c, ...Object.values(c.kids||{})].forEach(k=>{ if(!k) return; [...(k.blocks||[]),...(k.satBlocks||[]),...(k.sunBlocks||[])].forEach(b=>(b.items||[]).forEach(i=>{
       if(/^carpool/i.test(i.id||'') || /^carpool$/i.test((i.t||'').trim())) i.offOnBreak = true; })); });
@@ -1577,6 +1591,10 @@ function normalizeMain(d){
     c.tags.mom = momRework(c.tags.mom, false);
     c.v = 60;
   }
+  if(c.v < 61){                       // no Plan Tomorrow in Mom & Me
+    c.tags.mom = (c.tags.mom||[]).filter(t=>t.id!=='mq_plan');
+    c.v = 61;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
@@ -1599,8 +1617,8 @@ function useDay(){
   /* an item with "days" (0=Sun … 6=Sat) shows only on those days of the week */
   const dow = dowOf(S.date);
   const brk = isBreak(S.date);
-  const shows = i => !(i.until && S.date>i.until) && !(Array.isArray(i.days) && !i.days.includes(dow)) && !(brk && i.offOnBreak);
-  BLOCKS = bc[dayRoot(S.date)].map(b=>b.items.some(i=>i.until || Array.isArray(i.days) || (brk && i.offOnBreak)) ? {...b, items:b.items.filter(shows)} : b);
+  const shows = i => !(i.until && S.date>i.until) && !(Array.isArray(i.days) && !i.days.includes(dow)) && !(brk && i.offOnBreak) && !(!brk && i.onBreakOnly);
+  BLOCKS = bc[dayRoot(S.date)].map(b=>b.items.some(i=>i.until || Array.isArray(i.days) || (brk && i.offOnBreak) || (!brk && i.onBreakOnly)) ? {...b, items:b.items.filter(shows)} : b);
   BLOCKS = BLOCKS.filter(b=>b.items.length || !bc[dayRoot(S.date)].find(x=>x.id===b.id).items.length);
   TAGS = bc.tags;
   if(downOn() && BLOCKS.length){
@@ -1927,7 +1945,7 @@ const MOM_QUICK = [['mq_tea','Tea & Talk','Cocoa or tea and a chat'],['mq_highlo
   ['mq_color','Color Together','Coloring pages side by side'],['mq_snuggle','Snuggle & Story','Cuddle up with a short book'],['mq_pray','Pray Together','Share prayer requests and pray'],
   ['mq_photos','Look at Photos','Family photos and the stories behind them'],['mq_notes','Notebook Notes','Write notes back and forth in a notebook'],
   ['mq_lotion','Hand Massage','Lotion and a hand massage'],['mq_draw','Draw Together','Draw the same thing and compare'],
-  ['mq_kitchen','Kitchen Helper','Help Mom with a small kitchen job and talk'],['mq_20q','20 Questions','Guess what Mom is thinking of'],['mq_plan','Plan Tomorrow','Look at tomorrow together']];
+  ['mq_kitchen','Kitchen Helper','Help Mom with a small kitchen job and talk'],['mq_20q','20 Questions','Guess what Mom is thinking of']];
 const MOM_NOT_BOY = ['mq_braid','mq_lotion'];
 const MOM_BIG = ['mm_bake','mm_cook','mm_craft','mm_hair','mm_bike'];
 function momRework(list, boy){

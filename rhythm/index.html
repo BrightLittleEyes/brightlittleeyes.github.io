@@ -407,7 +407,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-01sb';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-01sp';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1124,6 +1124,10 @@ function normalize(d){
       ruth.tags.fun.push({id:'superbook', name:'Superbook', sub:'Watch an episode of Superbook'});
     ruth.superV=1;
   }
+  if(ruth && ruth.tags && Array.isArray(ruth.tags.mom) && !(ruth.spaV>=1)){   // Ruth: Spa Fun as a once-a-week big Mom & Me activity
+    if(!ruth.tags.mom.some(t=>t.id==='mm_spa')) ruth.tags.mom.push(SPA());
+    ruth.spaV=1;
+  }
   Object.values(c.kids||{}).forEach(k=>{ if(k && k.tags && !(k.recipeV>=1)){   // every child's Bake Together gets the sugar cookie recipe
     (k.tags.mom||[]).forEach(t=>{ if((t.id==='mm_bake' || /^bake together$/i.test(t.name||'')) && !t.recipe) t.recipe='sugar_cookies'; }); k.recipeV=1; } });
   const sam = c.kids && c.kids.sam;
@@ -1612,6 +1616,10 @@ function normalizeMain(d){
     momBigOne(c.tags.mom);
     c.v = 62;
   }
+  if(c.v < 63){                       // Spa Fun joins the once-a-week big Mom & Me activities
+    c.tags.mom = c.tags.mom||[]; if(!c.tags.mom.some(t=>t.id==='mm_spa')) c.tags.mom.push(SPA());
+    c.v = 63;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
@@ -1964,8 +1972,9 @@ const MOM_QUICK = [['mq_tea','Tea & Talk','Cocoa or tea and a chat'],['mq_highlo
   ['mq_lotion','Hand Massage','Lotion and a hand massage'],['mq_draw','Draw Together','Draw the same thing and compare'],
   ['mq_kitchen','Kitchen Helper','Help Mom with a small kitchen job and talk'],['mq_20q','20 Questions','Guess what Mom is thinking of']];
 const MOM_NOT_BOY = ['mq_braid','mq_lotion'];
-const MOM_BIG = ['mm_bake','mm_cook','mm_craft','mm_hair','mm_bike'];
-const momBigOne = list => { (list||[]).forEach(t=>{ if(MOM_BIG.includes(t.id)){ t.group='big'; t.every=7; t.sub='A big one: one big activity a week'; } }); return list; };
+const MOM_BIG = ['mm_bake','mm_cook','mm_craft','mm_hair','mm_bike','mm_spa'];
+const SPA = () => ({id:'mm_spa', name:'Spa Fun', sub:'A big one: face masks, foot soak & relaxing', group:'big', every:7});
+const momBigOne = list => { (list||[]).forEach(t=>{ if(MOM_BIG.includes(t.id)){ t.group='big'; t.every=7; if(!/^A big one/.test(t.sub||'')) t.sub='A big one: one big activity a week'; } }); return list; };
 function momRework(list, boy){
   list = (list||[]).filter(t=>t.id!=='mm_walk' && !/^walk (&|and) talk$/i.test(t.name||''));
   MOM_QUICK.filter(([id])=>!(boy && MOM_NOT_BOY.includes(id))).forEach(([id,name,sub])=>{ if(!list.some(t=>t.id===id || (t.name||'').toLowerCase()===name.toLowerCase())) list.push({id,name,sub}); });

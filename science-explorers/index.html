@@ -455,7 +455,128 @@ const UNITS = [
         ['Which planet do we live on?',['Mars','Venus','Earth','Jupiter'],2,'Earth, the third planet from the sun.'],
         ['How long does one spin of Earth take?',['1 hour','24 hours','1 week','1 year'],1,'One rotation is one day: 24 hours.'],
         ['Which is the biggest planet?',['Mercury','Earth','Jupiter','Mars'],2,'Jupiter is the biggest planet.']]
+},
+{
+  id:'body', name:'Your Amazing Body', icon:'🫀', color:'#e0527f',
+  blurb:'The bones and muscles that hold you up and move you, your heart and lungs, and the five senses God gave you.',
+  lessons:[
+    { t:'Bones and Muscles', icon:'🦴', act:'skeleton',
+      read:`<p>The Bible says we are "fearfully and wonderfully made." Inside you is a <b>skeleton</b> made of more than 200 <b>bones</b>. Your bones hold you up and protect soft parts inside you. Your skull protects your brain, and your ribs protect your heart and lungs.</p><p><b>Muscles</b> are attached to your bones. When a muscle pulls, a bone moves. Places where two bones meet, like your knees and elbows, are called <b>joints</b>.</p>`,
+      words:[['Skeleton','All the bones in your body together'],['Muscle','A body part that pulls on bones to move them'],['Joint','A place where two bones meet, like a knee']],
+      goal:'Find each bone when it asks you.',
+      home:'Bend your elbow, then your knee, then your wrist. Those are joints! How many more can you find?' },
+    { t:'Heart and Lungs', icon:'❤️', act:'heartbeat',
+      read:`<p>Your <b>heart</b> is a strong muscle about the size of your fist. It pumps <b>blood</b> all around your body, day and night, without you even thinking about it.</p><p>Your <b>lungs</b> breathe in air. They take oxygen from the air and put it into your blood. When you run and play, your body needs more oxygen, so your heart beats faster and you breathe faster.</p>`,
+      words:[['Heart','A muscle that pumps blood around your body'],['Lungs','Body parts that breathe in air'],['Oxygen','A gas in the air your body needs'],['Pulse','The beat of your heart you can feel']],
+      goal:'Try all 4 activities and watch the heart and lungs.',
+      home:'Put two fingers on your wrist or neck to feel your pulse. Then do 20 jumping jacks and feel it again!' },
+    { t:'Your Five Senses', icon:'👀', act:'senses',
+      read:`<p>God gave you five <b>senses</b> to learn about the world. You <b>see</b> with your eyes, <b>hear</b> with your ears, <b>smell</b> with your nose, <b>taste</b> with your tongue, and <b>touch</b> with your skin.</p><p>Your senses send messages to your <b>brain</b>, and your brain figures out what they mean. Often you use more than one sense at a time!</p>`,
+      words:[['Senses','The five ways your body learns about the world'],['Brain','The part of you that thinks and understands messages from your senses'],['Tongue','The part of your mouth you taste with']],
+      goal:'Match 8 things to the sense you would use most.',
+      home:'Close your eyes and have someone give you a safe food to taste. Can you guess it with only taste and smell?' }
+  ],
+  match:[['Skeleton','All the bones in your body'],['Muscle','Pulls on bones to move them'],['Joint','Where two bones meet'],['Heart','Pumps blood around your body'],['Lungs','Breathe in air'],['Senses','Ways your body learns about the world']],
+  sort:{ bins:['👀 See','👂 Hear','👃 Smell','👅 Taste','✋ Touch'], items:[['🌈 A rainbow',0],['⭐ Stars at night',0],['🔔 A ringing bell',1],['🐶 A dog barking',1],['🌹 A rose',2],['🍪 Cookies baking',2],['🍋 A sour lemon',3],['🍯 Sweet honey',3],['🧊 A cold ice cube',4],['🐇 A soft bunny',4]] },
+  facts:[['Your skeleton has more than 200 bones.',true],['Your skull protects your brain.',true],['Muscles push bones with tiny hands.',false,'Muscles move bones by pulling on them.'],['Your heart is a muscle.',true],['Your heart only beats when you think about it.',false,'Your heart beats all the time, even while you sleep.'],['Your lungs take oxygen from the air.',true],['Your heart beats faster when you run.',true],['You taste with your ears.',false,'You taste with your tongue.'],['Your senses send messages to your brain.',true],['Knees and elbows are joints.',true]],
+  quiz:[['What protects your brain?',['Your ribs','Your skull','Your knees','Your heart'],1,'Your skull is like a helmet made of bone.'],
+        ['How do muscles move your bones?',['By pulling','By melting','By singing','By freezing'],0,'Muscles pull on bones to move them.'],
+        ['What does your heart pump?',['Air','Blood','Food','Water only'],1,'Your heart pumps blood all around your body.'],
+        ['Why do you breathe faster when you run?',['Your body needs more oxygen','Your nose gets cold','Your bones get longer','Your ears get tired'],0,'Working muscles need more oxygen.'],
+        ['Which sense do you use to hear music?',['Taste','Touch','Hearing','Smell'],2,'You hear with your ears.'],
+        ['Where do your senses send their messages?',['Your toes','Your brain','Your hair','Your bones'],1,'Your brain figures out what your senses notice.']]
+},
+{
+  id:'light', name:'Light & Sound', icon:'💡', color:'#e89b0c',
+  blurb:'How light makes shadows, bounces off mirrors and splits into rainbows, and how sound travels to your ears.',
+  lessons:[
+    { t:'Light and Shadows', icon:'🔦', act:'shadow',
+      read:`<p>On the very first day of creation, God said, "Let there be light." Light travels in <b>straight lines</b>. When something blocks the light, it makes a dark shape called a <b>shadow</b>.</p><p>Light passes right through some things, like clear glass. Those are <b>transparent</b>. Things like wood and your hand block light. Those are <b>opaque</b>, and they make shadows.</p>`,
+      words:[['Shadow','A dark shape made when something blocks light'],['Transparent','Lets light pass through, like glass'],['Opaque','Blocks light, like wood']],
+      goal:'Move the flashlight to make a tiny shadow and a giant shadow.',
+      home:'In a dark room, make shadow animals on the wall with a flashlight and your hands. Move closer to the light. What happens?' },
+    { t:'Mirrors and Rainbows', icon:'🌈', act:'mirror',
+      read:`<p>When light hits a shiny, smooth surface like a mirror, it bounces off. That is called <b>reflection</b>. That is how you see yourself in a mirror!</p><p>White sunlight is really made of many colors mixed together. When light shines through raindrops or a glass <b>prism</b>, it bends and spreads out into a <b>rainbow</b>: red, orange, yellow, green, blue, indigo, and violet. After the Flood, God put the rainbow in the sky as a sign of His promise.</p>`,
+      words:[['Reflection','When light bounces off a surface'],['Prism','A clear shape that splits light into colors'],['Rainbow','The colors that hide inside white light']],
+      goal:'Turn the mirror to bounce the light into all 3 targets.',
+      home:'On a sunny day, spray a fine mist from a hose with your back to the sun. Can you make a rainbow?' },
+    { t:'How Sound Travels', icon:'🔊', act:'sound',
+      read:`<p>Every sound is made by something <b>vibrating</b>, moving back and forth very fast. A guitar string vibrates, and so do your vocal cords when you talk!</p><p>The vibrations travel through the air to your ears. A big vibration makes a <b>loud</b> sound. A fast vibration makes a <b>high</b> sound, and a slow vibration makes a <b>low</b> sound. How high or low a sound is, is called its <b>pitch</b>.</p>`,
+      words:[['Vibrate','To move back and forth very fast'],['Pitch','How high or low a sound is'],['Volume','How loud or soft a sound is']],
+      goal:'Make a loud sound, a soft sound, a high sound, and a low sound.',
+      home:'Stretch a rubber band over an open box and pluck it. Then stretch it tighter. Does the pitch go up or down?' }
+  ],
+  match:[['Shadow','A dark shape where light is blocked'],['Opaque','Blocks light'],['Transparent','Lets light pass through'],['Reflection','Light bouncing off a surface'],['Vibrate','Move back and forth very fast'],['Pitch','How high or low a sound is']],
+  sort:{ bins:['Transparent (lets light through)','Opaque (makes a shadow)'], items:[['🪟 Window glass',0],['💧 Clean water',0],['🥤 Clear plastic cup',0],['🔍 Magnifying glass',0],['👓 Eyeglass lenses',0],['🧱 Brick',1],['📕 Book',1],['🪵 Wood board',1],['✋ Your hand',1],['🧸 Teddy bear',1]] },
+  facts:[['Light travels in straight lines.',true],['A shadow forms when something blocks light.',true],['Clear glass makes a dark shadow.',false,'Clear glass is transparent, so light passes through.'],['A mirror reflects light.',true],['White light is made of many colors.',true],['A rainbow has only two colors.',false,'A rainbow has seven: red, orange, yellow, green, blue, indigo, violet.'],['Sound is made by vibrations.',true],['A slow vibration makes a high sound.',false,'A slow vibration makes a low sound.'],['Sound travels through the air to your ears.',true],['God put the rainbow in the sky as a sign of His promise.',true]],
+  quiz:[['What makes a shadow?',['Something blocking light','A loud noise','A mirror','Rain'],0,'When light is blocked, a shadow forms.'],
+        ['Which one is transparent?',['A brick','A window','A book','A rock'],1,'Light passes right through window glass.'],
+        ['When light bounces off a mirror, it is called…',['Vibration','Reflection','A shadow','Pitch'],1,'Mirrors reflect light.'],
+        ['What splits white light into a rainbow?',['A prism','A brick','A drum','A shadow'],0,'A prism bends light and spreads it into colors.'],
+        ['All sounds are made by something…',['Freezing','Vibrating','Melting','Sleeping'],1,'Sound comes from vibrations.'],
+        ['A fast vibration makes a…',['Low sound','High sound','Quiet shadow','Rainbow'],1,'Faster vibrations make higher pitches.']]
+},
+{
+  id:'rocks', name:'Rocks, Soil & Volcanoes', icon:'🌋', color:'#b0602e',
+  blurb:'The three kinds of rocks, what soil is made of, and the power of volcanoes and earthquakes.',
+  lessons:[
+    { t:'Kinds of Rocks', icon:'🪨', act:'rocks',
+      read:`<p>There are three main kinds of rock. <b>Igneous</b> rock forms when hot melted rock cools and hardens. <b>Sedimentary</b> rock forms from layers of sand, mud, and shells pressed together. Many of these layers were laid down quickly by the waters of the Flood.</p><p><b>Metamorphic</b> rock is rock that was changed by great heat and squeezing deep underground. Marble is a metamorphic rock that was once limestone.</p>`,
+      words:[['Igneous','Rock made when melted rock cools'],['Sedimentary','Rock made from layers of sand, mud, and shells'],['Metamorphic','Rock changed by heat and squeezing']],
+      goal:'Look closely at 6 rocks and sort each one into its kind.',
+      home:'Collect 5 rocks outside. Look at them with a magnifying glass. Do you see layers, crystals, or tiny holes?' },
+    { t:'What Is Soil?', icon:'🪱', act:'soil',
+      read:`<p><b>Soil</b> is the top layer of the ground where plants grow. It is a mix of tiny bits of broken rock, like <b>sand</b> and <b>clay</b>, plus water, air, and bits of old leaves and plants called <b>humus</b>.</p><p>Worms and tiny creatures help make soil rich by mixing it and breaking down dead plants. Good soil helps plants grow strong.</p>`,
+      words:[['Soil','The top layer of ground where plants grow'],['Humus','Rotted leaves and plants in soil'],['Clay','Very tiny, sticky bits of rock']],
+      goal:'Shake the soil jar, then tap each layer to learn what it is.',
+      home:'Put a scoop of dirt in a jar of water with a lid. Shake it, then let it sit overnight. Do you see layers?' },
+    { t:'Volcanoes and Earthquakes', icon:'🌋', act:'volcano',
+      read:`<p>Deep under the ground, it is so hot that some rock melts. Melted rock underground is called <b>magma</b>. When magma bursts out of a <b>volcano</b>, it is called <b>lava</b>. When lava cools, it hardens into igneous rock.</p><p>The ground is made of giant pieces that can slip and shake. That shaking is an <b>earthquake</b>. Scientists use special tools to measure how strong earthquakes are.</p>`,
+      words:[['Magma','Melted rock under the ground'],['Lava','Melted rock that comes out of a volcano'],['Earthquake','A sudden shaking of the ground']],
+      goal:'Make the volcano erupt, then make an earthquake.',
+      home:'With a grown-up, make a baking soda and vinegar volcano in a cup. Add red food coloring for "lava"!' }
+  ],
+  match:[['Igneous','Rock made from cooled melted rock'],['Sedimentary','Rock made from pressed layers'],['Metamorphic','Rock changed by heat and squeezing'],['Soil','Top layer of ground where plants grow'],['Magma','Melted rock under the ground'],['Lava','Melted rock out of a volcano']],
+  sort:{ bins:['In soil','Not in soil'], items:[['⏳ Sand',0],['🟤 Clay',0],['🍂 Bits of old leaves',0],['💧 Water',0],['🪱 Worms',0],['🌬️ Air',0],['🍭 Candy',1],['🧸 Toys',1],['📺 TV',1],['🧦 Socks',1]] },
+  facts:[['Igneous rock forms when melted rock cools.',true],['Sedimentary rock is made of layers.',true],['Marble is a metamorphic rock.',true],['Soil is only made of water.',false,'Soil is a mix of rock bits, water, air, and humus.'],['Worms help make soil rich.',true],['Humus comes from rotted leaves and plants.',true],['Magma is melted rock under the ground.',true],['Lava is cold and icy.',false,'Lava is melted rock, so it is very hot.'],['When lava cools, it becomes igneous rock.',true],['An earthquake is the ground shaking.',true]],
+  quiz:[['Rock made from melted rock that cooled is…',['Sedimentary','Igneous','Metamorphic','Soil'],1,'Igneous rock comes from cooled magma or lava.'],
+        ['Rock made from pressed layers of sand and mud is…',['Sedimentary','Igneous','Metamorphic','Lava'],0,'Sedimentary rock has layers.'],
+        ['What is humus?',['A kind of volcano','Rotted leaves and plants in soil','A sharp rock','An earthquake'],1,'Humus makes soil rich.'],
+        ['Which creature helps make soil rich?',['Earthworm','Shark','Eagle','Penguin'],0,'Worms mix the soil and break down dead plants.'],
+        ['Melted rock that comes out of a volcano is called…',['Magma','Lava','Clay','Sand'],1,'Underground it is magma; outside it is lava.'],
+        ['What is an earthquake?',['A big storm','The ground shaking','A hot volcano','A kind of rock'],1,'Earthquakes happen when pieces of the ground slip.']]
+},
+{
+  id:'ocean', name:'Food Chains & Oceans', icon:'🐋', color:'#0a8fb2',
+  blurb:'How energy passes from the sun to plants to animals, who is a producer or consumer, and the zones of the deep ocean.',
+  lessons:[
+    { t:'Food Chains', icon:'🔗', act:'foodchain',
+      read:`<p>Every living thing needs energy. Plants get energy from the <b>sun</b>. Animals get energy by eating plants or other animals.</p><p>A <b>food chain</b> shows who eats whom. Grass uses sunlight. A grasshopper eats the grass. A frog eats the grasshopper. A snake eats the frog. A hawk eats the snake. Energy passes along the chain like links!</p>`,
+      words:[['Food chain','A path that shows who eats whom'],['Energy','What living things need to grow and move'],['Predator','An animal that hunts other animals for food']],
+      goal:'Put the food chain in order, starting with the sun.',
+      home:'Think of what you ate for lunch. Can you trace it back to the sun?' },
+    { t:'Producers and Consumers', icon:'🌿', act:'pond',
+      read:`<p>Plants are <b>producers</b>. They make their own food from sunlight. Animals are <b>consumers</b>. They have to eat other living things to get energy.</p><p><b>Decomposers</b>, like mushrooms, worms, and tiny germs, break down dead plants and animals. They put good things back into the soil so new plants can grow. God designed every part to work together!</p>`,
+      words:[['Producer','A living thing that makes its own food, like a plant'],['Consumer','A living thing that eats other living things'],['Decomposer','A living thing that breaks down dead things']],
+      goal:'Tap all 8 living things in the pond. Then see what happens without plants.',
+      home:'Look under a log or a pile of leaves. Can you find any decomposers like worms, beetles, or mushrooms?' },
+    { t:'Ocean Zones', icon:'🌊', act:'dive',
+      read:`<p>The ocean is very deep! Near the top is the <b>sunlight zone</b>, where sunlight shines and most ocean life lives, like coral reefs, dolphins, and sea turtles.</p><p>Deeper is the <b>twilight zone</b>, where it is dim. Below that is the <b>midnight zone</b>, totally dark and very cold. Some animals there make their own light! At the very bottom is the <b>abyss</b>, where the water pushes with tremendous pressure.</p>`,
+      words:[['Sunlight zone','The top of the ocean, where sunlight shines'],['Midnight zone','A deep, dark, cold part of the ocean'],['Pressure','The push of the water, which grows stronger the deeper you go']],
+      goal:'Dive down through all 4 ocean zones.',
+      home:'Fill a tall bottle with water. Poke holes near the top and bottom. Which water squirts farther? That is pressure!' }
+  ],
+  match:[['Food chain','Shows who eats whom'],['Producer','Makes its own food from sunlight'],['Consumer','Eats other living things'],['Decomposer','Breaks down dead things'],['Predator','Hunts other animals for food'],['Sunlight zone','Top of the ocean, where light shines']],
+  sort:{ bins:['🌿 Producer','🦊 Consumer','🍄 Decomposer'], items:[['🌳 Oak tree',0],['🌾 Grass',0],['🌻 Sunflower',0],['🐇 Rabbit',1],['🦅 Hawk',1],['🐟 Fish',1],['🐻 Bear',1],['🍄 Mushroom',2],['🪱 Earthworm',2],['🦠 Tiny germs that rot logs',2]] },
+  facts:[['Plants get their energy from the sun.',true],['A food chain shows who eats whom.',true],['A hawk is a producer.',false,'A hawk eats other animals, so it is a consumer.'],['Plants are producers.',true],['Mushrooms are decomposers.',true],['Decomposers put good things back into the soil.',true],['Most ocean life lives in the sunlight zone.',true],['The midnight zone is bright and sunny.',false,'The midnight zone is totally dark.'],['Some deep-sea animals make their own light.',true],['Water pressure gets stronger the deeper you go.',true]],
+  quiz:[['Where does the energy in a food chain start?',['The sun','The hawk','The snake','The moon'],0,'Plants use sunlight, and animals eat the plants.'],
+        ['Which one is a producer?',['Frog','Grass','Snake','Hawk'],1,'Grass makes its own food from sunlight.'],
+        ['A rabbit eats plants. A rabbit is a…',['Producer','Consumer','Decomposer','Rock'],1,'Rabbits must eat to get energy.'],
+        ['What do decomposers do?',['Make food from sunlight','Break down dead things','Hunt hawks','Make rainbows'],1,'They recycle dead plants and animals into the soil.'],
+        ['In which ocean zone do coral reefs grow?',['Sunlight zone','Midnight zone','Abyss','Twilight zone'],0,'Coral reefs need sunlight.'],
+        ['What is it like in the midnight zone?',['Warm and bright','Dark and cold','Sandy and dry','Full of trees'],1,'No sunlight reaches the midnight zone.']]
 }
+
 ];
 
 /* ============ HELPERS ============ */
@@ -536,7 +657,7 @@ function badgeList(s){
     {i:'🚩', n:'Summit', d:'Plant the flag in Fact Climb', ok: mine.some(r=>r.kind==='climb'&&r.stars===3)},
     {i:'💯', n:'Perfect Score', d:'Get every question right on a quiz', ok: mine.some(r=>r.kind==='quiz'&&r.right===r.total)},
     {i:'📝', n:'Test Passer', d:'Pass your first Unit Test', ok: mine.some(r=>r.kind==='test'&&r.passed)},
-    {i:'🧠', n:'Memory Master', d:'Pass all 7 Unit Tests', ok: UNITS.every(u=>mine.some(r=>r.kind==='test'&&r.passed&&r.unit===u.id))},
+    {i:'🧠', n:'Memory Master', d:`Pass all ${UNITS.length} Unit Tests`, ok: UNITS.every(u=>mine.some(r=>r.kind==='test'&&r.passed&&r.unit===u.id))},
     {i:'🏅', n:'Super Scientist', d:`Earn all ${STAR_MAX} stars`, ok: starsFor(s)>=STAR_MAX}
   ];
 }
@@ -640,7 +761,19 @@ const VIDS = {
   'The Four Seasons':         {id:'b25g4nZTHvM', t:'Seasons and the Sun', by:'Crash Course Kids'},
   'The Solar System':         {id:'w36yxLgwUOc', t:'The Solar System', by:'The Dr. Binocs Show'},
   'Day and Night':            {id:'yo53v51bIi4', t:'What Causes Day and Night?', by:''},
-  'Phases of the Moon':       {id:'67hY4tB8jsY', t:'Phases of the Moon for Kids', by:'Smile and Learn'}
+  'Phases of the Moon':       {id:'67hY4tB8jsY', t:'Phases of the Moon for Kids', by:'Smile and Learn'},
+  'Bones and Muscles':        {id:'vRuh9aBwUdM', t:'Your Super Skeleton!', by:'SciShow Kids'},
+  'Heart and Lungs':          {id:'tF9-jLZNM10', t:'How to Feel Your Heart Beat', by:'SciShow Kids'},
+  'Your Five Senses':         {id:'q1xNuU7gaAQ', t:'The Five Senses', by:'The Dr. Binocs Show'},
+  'Light and Shadows':        {id:'lOIGOT88Aqc', t:'Shadow', by:'The Dr. Binocs Show'},
+  'Mirrors and Rainbows':     {id:'Cm9ZkYTnCNE', t:'How to Make a Rainbow', by:'SciShow Kids'},
+  'How Sound Travels':        {id:'3-xKZKxXuu0', t:'What Is Sound?', by:'SciShow Kids'},
+  'Kinds of Rocks':           {id:'tNs1gqkYerg', t:'Be a Rock Detective!', by:'SciShow Kids'},
+  'What Is Soil?':            {id:'if29mjcd5bc', t:'What\'s the Dirt on Dirt?', by:'SciShow Kids'},
+  'Volcanoes and Earthquakes':{id:'K7Oq9_DU1Mc', t:'All About Volcanoes', by:'SciShow Kids'},
+  'Food Chains':              {id:'MuKs9o1s8h8', t:'Fabulous Food Chains', by:'Crash Course Kids'},
+  'Producers and Consumers':  {id:'uB61rfeeAsM', t:'The Dirt on Decomposers', by:'Crash Course Kids'},
+  'Ocean Zones':              {id:'fHVE4B-UjmM', t:'Let\'s Learn the Ocean Zones!', by:'SciShow Kids'}
 };
 function renderLesson(){
   const u = unitById(view.unit), i = view.lesson, L = u.lessons[i];
@@ -1310,6 +1443,333 @@ ACTS.moon = {
   }
 };
 
+/* ============ LESSON ACTIVITIES (part 3: body, light & sound, rocks, food chains & oceans) ============ */
+
+/* Bones and Muscles: find each bone */
+ACTS.skeleton = {
+  html:`<div style="display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:16px;align-items:center" class="sk">
+    <div class="stage" style="background:#1d2240"><svg viewBox="0 0 300 400" width="100%">
+      <g stroke="#f4efe2" stroke-linecap="round" fill="none">
+        <g data-b="skull" style="cursor:pointer"><circle cx="150" cy="48" r="44" fill="transparent" stroke="none"/><ellipse cx="150" cy="46" rx="28" ry="32" fill="#f4efe2" stroke="none"/><circle cx="140" cy="44" r="6" fill="#1d2240" stroke="none"/><circle cx="160" cy="44" r="6" fill="#1d2240" stroke="none"/><rect x="140" y="66" width="20" height="10" rx="3" fill="#f4efe2" stroke="none"/></g>
+        <g data-b="spine" style="cursor:pointer"><rect x="136" y="80" width="28" height="122" fill="transparent" stroke="none"/>${[...Array(9)].map((_,i)=>`<rect x="144" y="${82+i*13}" width="12" height="10" rx="3" fill="#f4efe2" stroke="none"/>`).join('')}</g>
+        <g data-b="ribs" style="cursor:pointer"><rect x="104" y="92" width="92" height="66" fill="transparent" stroke="none"/>${[0,1,2,3].map(i=>`<path d="M146 ${100+i*14} Q112 ${104+i*14} 118 ${120+i*14}" stroke-width="6"/><path d="M154 ${100+i*14} Q188 ${104+i*14} 182 ${120+i*14}" stroke-width="6"/>`).join('')}</g>
+        <g data-b="arms" style="cursor:pointer"><path d="M120 90 L92 160 L84 228 M180 90 L208 160 L216 228" stroke="transparent" stroke-width="26"/><path d="M120 90 L92 160 L84 228 M180 90 L208 160 L216 228" stroke-width="8"/><circle cx="92" cy="160" r="6" fill="#ffc93c" stroke="none"/><circle cx="208" cy="160" r="6" fill="#ffc93c" stroke="none"/><path d="M118 88 L182 88" stroke-width="7"/></g>
+        <g data-b="hips" style="cursor:pointer"><path d="M118 210 Q150 238 182 210 L176 196 Q150 216 124 196 Z" fill="#f4efe2" stroke="none"/><rect x="112" y="192" width="76" height="40" fill="transparent" stroke="none"/></g>
+        <g data-b="legs" style="cursor:pointer"><path d="M134 228 L126 306 L124 384 M166 228 L174 306 L176 384" stroke="transparent" stroke-width="28"/><path d="M134 228 L126 306 L124 384 M166 228 L174 306 L176 384" stroke-width="10"/><circle cx="126" cy="306" r="7" fill="#ffc93c" stroke="none"/><circle cx="174" cy="306" r="7" fill="#ffc93c" stroke="none"/></g>
+      </g></svg></div>
+    <div><p class="qtext skprompt"></p><p class="msg skmsg"></p><div class="chips skchips"></div><p class="note">Yellow dots are joints: elbows and knees.</p></div></div>`,
+  init(root, done){
+    const B = {skull:['Skull','Your skull is like a helmet made of bone. It protects your brain.'],
+      ribs:['Ribs','Your ribs make a cage that protects your heart and lungs.'],
+      spine:['Spine','Your spine (backbone) is a stack of small bones. It holds you up and lets you bend and twist.'],
+      arms:['Arm bones','Your arm bones meet at your elbow, a joint. Muscles pull them so you can lift and throw.'],
+      hips:['Hip bones','Your hip bones hold up the top of your body and connect to your legs.'],
+      legs:['Leg bones','Your thigh bone is the longest, strongest bone in your body!']};
+    const order = shuffle(Object.keys(B)); let n = 0;
+    const draw = () => {
+      q(root,'.skchips').innerHTML = Object.keys(B).map(k=>`<span class="chip ${order.indexOf(k)<n?'on':''}">${B[k][0]}</span>`).join(' ');
+      q(root,'.skprompt').innerHTML = n<order.length ? `👆 Tap the <b style="color:var(--c)">${B[order[n]][0].toUpperCase()}</b>` : '🎉 You found every bone! Tap any bone to hear about it again.';
+    };
+    qa(root,'[data-b]').forEach(g=>g.addEventListener('click',()=>{
+      const b = g.dataset.b;
+      if (n<order.length && b!==order[n]){ q(root,'.skmsg').innerHTML = `That's the <b>${B[b][0].toLowerCase()}</b>. Look for the ${B[order[n]][0].toLowerCase()}!`; return; }
+      q(root,'.skmsg').innerHTML = `✅ <b>${B[b][0]}:</b> ${B[b][1]}`;
+      if (n<order.length){ n++; if (n===order.length) done(); }
+      draw();
+    }));
+    draw();
+  }
+};
+
+/* Heart and Lungs: try 4 activities */
+ACTS.heartbeat = {
+  html:`<style>@keyframes hb-beat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}}@keyframes hb-breathe{0%,100%{transform:scale(.85)}50%{transform:scale(1.12)}}</style>
+    <div class="chips hbbtns" style="gap:10px;justify-content:center"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px">
+      <div class="qcard" style="text-align:center"><div class="hbheart" style="font-size:84px;line-height:1.1">❤️</div><b>Heart</b><div class="hbbpm" style="font-size:20px"></div></div>
+      <div class="qcard" style="text-align:center"><div class="hblung" style="font-size:84px;line-height:1.1">🫁</div><b>Lungs</b><div class="hbbr" style="font-size:20px"></div></div></div>
+    <p class="msg center hbmsg"></p>`,
+  init(root, done){
+    const A = [['😴','Sleeping',60,12,'Your heart and lungs slow down when you rest, but they never stop!'],['🚶','Walking',90,20,'Walking makes your muscles work a little, so your heart beats a little faster.'],
+      ['🏃','Running',140,35,'Running muscles need lots of oxygen. Your heart pumps faster and you breathe harder.'],['🤸','Jumping jacks',160,40,'Whoa! Your heart is pumping hard to send oxygen to every muscle.']];
+    const seen = new Set(); let finished=false;
+    const show = i => { const [e,n,bpm,br,txt] = A[i]; seen.add(i);
+      q(root,'.hbheart').style.animation = `hb-beat ${(60/bpm).toFixed(2)}s infinite`;
+      q(root,'.hblung').style.animation = `hb-breathe ${(60/br).toFixed(2)}s infinite ease-in-out`;
+      q(root,'.hbbpm').textContent = `about ${bpm} beats a minute`; q(root,'.hbbr').textContent = `about ${br} breaths a minute`;
+      q(root,'.hbmsg').innerHTML = `${e} <b>${n}:</b> ${txt}` + (seen.size===4 ? '<br>🎉 The harder you work, the faster your heart and lungs go!' : '');
+      btns(); if (seen.size===4 && !finished){ finished=true; done(); } };
+    const btns = () => { q(root,'.hbbtns').innerHTML = A.map((a,i)=>`<button class="tbtn ${seen.has(i)?'good':''}" data-a="${i}" style="font-size:18px">${a[0]} ${a[1]}</button>`).join('');
+      qa(root,'[data-a]').forEach(b=>b.onclick=()=>show(+b.dataset.a)); };
+    btns(); q(root,'.hbmsg').textContent = '👆 Pick an activity. Watch how fast the heart beats and the lungs breathe.';
+  }
+};
+
+/* Five senses: which sense would you use? */
+ACTS.senses = {
+  html:`<div class="chips sncards" style="gap:10px;justify-content:center"></div>
+    <div class="qcard" style="margin-top:12px;text-align:center"><p class="qtext snclue" style="margin:0 0 12px"></p><div class="chips snbtns" style="justify-content:center;gap:10px"></div></div>
+    <p class="msg center snmsg"></p>`,
+  init(root, done){
+    const S = ['👀 See','👂 Hear','👃 Smell','👅 Taste','✋ Touch'];
+    const C = [['🌈','A rainbow after the rain',0,'Your eyes see all seven colors.'],['🔔','A doorbell ringing',1,'Your ears catch the vibrations.'],['🌹','A rose in the garden',2,'Your nose can tell thousands of smells apart.'],
+      ['🍋','A sour lemon',3,'Your tongue has taste buds for sour, sweet, salty, and bitter.'],['🧊','A cold ice cube',4,'Your skin can feel hot and cold.'],['🐦','A bird singing',1,'You can hear a bird even when you can\'t see it.'],
+      ['🍪','Cookies baking in the oven',2,'You can smell cookies from another room!'],['🐇','A soft, fluffy bunny',4,'Your fingertips are extra good at feeling.']];
+    const order = shuffle(C.map((_,i)=>i)); let cur = null; const solved = new Set(); let finished=false;
+    const draw = () => {
+      q(root,'.sncards').innerHTML = order.map(i=>`<button class="tbtn ${solved.has(i)?'good':''} ${cur===i?'sel':''}" data-i="${i}" style="font-size:34px;width:66px;height:66px;padding:0" ${solved.has(i)?'disabled':''} aria-label="${C[i][1]}">${C[i][0]}</button>`).join('');
+      qa(root,'[data-i]').forEach(b=>b.onclick=()=>{ cur=+b.dataset.i; draw(); });
+      q(root,'.snclue').innerHTML = cur===null ? '👆 Tap a picture.' : `${C[cur][0]} ${C[cur][1]}: which sense would you use most?`;
+      q(root,'.snbtns').innerHTML = cur===null ? '' : S.map((s,k)=>`<button class="tbtn" data-s="${k}" style="font-size:18px">${s}</button>`).join('');
+      qa(root,'[data-s]').forEach(b=>b.onclick=()=>{ const k=+b.dataset.s;
+        if (k===C[cur][2]){ solved.add(cur); q(root,'.snmsg').innerHTML = `✅ ${S[k]}! ${C[cur][3]}` + (solved.size===C.length ? '<br>🎉 You matched them all! God gave you five amazing senses.' : ''); cur=null; draw();
+          if (solved.size===C.length && !finished){ finished=true; done(); } }
+        else { b.classList.add('bad'); q(root,'.snmsg').textContent = `Hmm, would you really ${S[k].split(' ')[1].toLowerCase()} it? Try another sense.`; } });
+    };
+    draw();
+  }
+};
+
+/* Light and shadows: move the flashlight */
+ACTS.shadow = {
+  html:`<div class="stage" style="background:#20243f"><svg class="shsvg" viewBox="0 0 400 230" width="100%"></svg></div>
+    <div class="slider-row">🔦 Near the wall <input type="range" min="20" max="185" value="60" aria-label="Flashlight position"> Near the bunny</div>
+    <div class="chips shchips" style="margin-top:8px"></div><p class="msg center shmsg"></p>`,
+  init(root, done){
+    const sl = q(root,'input'), OX=230, WX=385, OH=46, CY=115; let tiny=false, giant=false, finished=false;
+    const draw = () => {
+      const lx = +sl.value, k = (WX-lx)/(OX-lx), sh = OH*k, top = CY - sh/2, bot = CY + sh/2;
+      if (k <= 2.1) tiny = true; if (k >= 4) giant = true;
+      q(root,'.shsvg').innerHTML = `<rect x="${WX}" y="0" width="15" height="230" fill="#d9d4c7"/>
+        <polygon points="${lx},${CY} ${WX},${Math.max(-400,top)} ${WX},${Math.min(630,bot)}" fill="#fff6c9" opacity=".18"/>
+        <line x1="${lx}" y1="${CY}" x2="${WX}" y2="${top}" stroke="#ffe17a" stroke-width="1.5" stroke-dasharray="4 4"/><line x1="${lx}" y1="${CY}" x2="${WX}" y2="${bot}" stroke="#ffe17a" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <rect x="${WX}" y="${Math.max(0,top)}" width="15" height="${Math.min(230,bot)-Math.max(0,top)}" fill="#2a2a2a"/>
+        <g transform="translate(${OX} ${CY})"><ellipse cx="0" cy="8" rx="9" ry="15" fill="#f2f2f2"/><ellipse cx="-4" cy="-14" rx="3" ry="9" fill="#f2f2f2"/><ellipse cx="4" cy="-14" rx="3" ry="9" fill="#f2f2f2"/><rect x="-1.5" y="22" width="3" height="10" fill="#8a6a46"/></g>
+        <g transform="translate(${lx} ${CY})"><rect x="-26" y="-9" width="26" height="18" rx="4" fill="#6b7a99"/><polygon points="0,-12 10,-16 10,16 0,12" fill="#b6c2d9"/><circle cx="11" cy="0" r="5" fill="#fff6a8"/></g>
+        <text x="${WX-6}" y="222" text-anchor="end" font-size="13" fill="#fff">Shadow: ${k.toFixed(1)} times as tall as the bunny</text>`;
+      q(root,'.shchips').innerHTML = `<span class="chip ${tiny?'on':''}">${tiny?'✅':'❔'} Small shadow</span> <span class="chip ${giant?'on':''}">${giant?'✅':'❔'} Giant shadow</span>`;
+      q(root,'.shmsg').innerHTML = tiny&&giant ? '🎉 The closer the light is to the bunny, the bigger the shadow! The light spreads out more before it reaches the wall.' : 'Slide the flashlight. Watch the shadow on the wall.';
+      if (tiny && giant && !finished){ finished=true; done(); }
+    };
+    sl.oninput = draw; draw();
+  }
+};
+
+/* Mirrors and rainbows: bounce the light into targets */
+ACTS.mirror = {
+  html:`<div class="stage" style="background:#15182e"><svg class="mrsvg" viewBox="0 0 400 260" width="100%"></svg></div>
+    <div class="slider-row">🪞 Turn the mirror <input type="range" min="-89" max="89" value="20" aria-label="Mirror angle"></div>
+    <p class="msg center mrmsg"></p>`,
+  init(root, done){
+    const sl = q(root,'input'), MX=200, MY=140;
+    const T = [[200,18],[38,30],[370,250]].map(([x,y])=>({x,y,ang:Math.atan2(y-MY,x-MX)*180/Math.PI}));
+    let hit = 0, finished = false;
+    const norm = a => ((a+540)%360)-180;
+    const draw = () => {
+      const th = +sl.value, ra = 2*th, rx = Math.cos(ra*Math.PI/180), ry = Math.sin(ra*Math.PI/180);
+      let t = 1e9; if (rx) t = Math.min(t, rx>0 ? (400-MX)/rx : -MX/rx); if (ry) t = Math.min(t, ry>0 ? (260-MY)/ry : -MY/ry);
+      const ex = MX+rx*t, ey = MY+ry*t, mxd = Math.cos(th*Math.PI/180)*38, myd = Math.sin(th*Math.PI/180)*38;
+      const target = T[hit], onTarget = target && Math.abs(norm(ra - target.ang)) < 5;
+      q(root,'.mrsvg').innerHTML = `${[...Array(24)].map((_,k)=>`<circle cx="${(k*97)%400}" cy="${(k*53)%260}" r="1" fill="#fff" opacity=".35"/>`).join('')}
+        <rect x="6" y="${MY-10}" width="30" height="20" rx="4" fill="#6b7a99"/><text x="21" y="${MY+30}" fill="#fff" font-size="11" text-anchor="middle">light</text>
+        <line x1="36" y1="${MY}" x2="${MX}" y2="${MY}" stroke="#fff27a" stroke-width="4"/>
+        <line x1="${MX}" y1="${MY}" x2="${ex}" y2="${ey}" stroke="#fff27a" stroke-width="4" opacity=".9"/>
+        ${T.map((p,i)=>`<g transform="translate(${p.x} ${p.y})"><circle r="16" fill="${i<hit?'#2fa864':i===hit?'#e0405c':'#555a77'}"/><circle r="9" fill="#fff"/><circle r="4" fill="${i<hit?'#2fa864':i===hit?'#e0405c':'#555a77'}"/>${i<hit?'<text y="5" text-anchor="middle" font-size="13">⭐</text>':''}</g>`).join('')}
+        <line x1="${MX-mxd}" y1="${MY-myd}" x2="${MX+mxd}" y2="${MY+myd}" stroke="#bfe6ff" stroke-width="7" stroke-linecap="round"/>
+        ${hit>=3 ? `<g transform="translate(300 60)"><polygon points="0,-30 26,16 -26,16" fill="#dff3ff" opacity=".85"/>${['#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#3949ab','#8e24aa'].map((c,k)=>`<line x1="8" y1="0" x2="95" y2="${-24+k*9}" stroke="${c}" stroke-width="5"/>`).join('')}<line x1="-90" y1="0" x2="-6" y2="0" stroke="#fff" stroke-width="4"/><text x="0" y="40" fill="#fff" font-size="12" text-anchor="middle">A prism splits white light!</text></g>` : ''}`;
+      if (onTarget){ hit++; q(root,'.mrmsg').innerHTML = hit<3 ? `🎯 Bullseye! The light <b>reflected</b> off the mirror. Now hit the next red target.` : '🎉 All 3 hit! Mirrors reflect light. And look: a prism bends white light into a rainbow.';
+        if (hit===3 && !finished){ finished=true; done(); } setTimeout(draw, 10); }
+      else if (hit<3) q(root,'.mrmsg').innerHTML = `Turn the mirror to bounce the light into the <b style="color:#e0405c">red target</b>. (${hit} of 3)`;
+    };
+    sl.oninput = draw; draw();
+  }
+};
+
+/* How sound travels: pluck a string */
+ACTS.sound = {
+  html:`<div class="stage" style="background:#f4f9ff"><svg class="sdsvg" viewBox="0 0 400 150" width="100%"></svg></div>
+    <div class="slider-row">🔈 Soft <input class="sdvol" type="range" min="0" max="100" value="50" aria-label="Volume"> Loud 🔊</div>
+    <div class="slider-row">🐻 Low <input class="sdpitch" type="range" min="0" max="100" value="50" aria-label="Pitch"> High 🐦</div>
+    <div class="ctrl" style="justify-content:center"><button class="btn sdgo">🎵 Pluck the string!</button></div>
+    <div class="chips sdchips" style="justify-content:center;margin-top:8px"></div><p class="msg center sdmsg"></p>`,
+  init(root, done){
+    const vol=q(root,'.sdvol'), pit=q(root,'.sdpitch'), svg=q(root,'.sdsvg'); const seen=new Set(); let finished=false, stop=null, actx=null;
+    const wave = (amp, cyc, phase) => { let d='M20 75'; for(let x=20;x<=380;x+=4){ const env=Math.sin(Math.PI*(x-20)/360); d+=` L${x} ${75+amp*env*Math.sin(cyc*Math.PI*2*(x-20)/360+phase)}`; } return d; };
+    const still = () => svg.innerHTML = `<circle cx="20" cy="75" r="7" fill="#6b7a99"/><circle cx="380" cy="75" r="7" fill="#6b7a99"/><path d="M20 75 L380 75" stroke="#c9832f" stroke-width="4"/>`;
+    const chips = () => q(root,'.sdchips').innerHTML = [['loud','🔊 Loud'],['soft','🔈 Soft'],['high','🐦 High'],['low','🐻 Low']].map(([k,l])=>`<span class="chip ${seen.has(k)?'on':''}">${seen.has(k)?'✅':'❔'} ${l}</span>`).join(' ');
+    q(root,'.sdgo').onclick = () => {
+      const v=+vol.value/100, p=+pit.value/100, freq=150*Math.pow(2, p*2.3), amp=6+v*44, cyc=1+Math.round(p*5);
+      try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain(); o.type='triangle'; o.frequency.value=freq;
+        g.gain.setValueAtTime(0.0001, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.05+v*0.35, actx.currentTime+0.02); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime+1.2);
+        o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+1.25); }catch(e){}
+      if (stop) stop(); const t0=performance.now();
+      stop = raf(()=>{ const t=(performance.now()-t0)/1000; if (t>1.2){ stop(); stop=null; still(); return; }
+        const a = amp*Math.exp(-t*2.2), ph = t*(8+p*40);
+        svg.innerHTML = `<circle cx="20" cy="75" r="7" fill="#6b7a99"/><circle cx="380" cy="75" r="7" fill="#6b7a99"/><path d="${wave(a,cyc,ph)}" stroke="#c9832f" stroke-width="4" fill="none"/><path d="${wave(-a,cyc,ph)}" stroke="#c9832f" stroke-width="2" fill="none" opacity=".3"/>`; });
+      if (v>=.75) seen.add('loud'); if (v<=.25) seen.add('soft'); if (p>=.75) seen.add('high'); if (p<=.25) seen.add('low');
+      const desc = `${v>=.75?'A big vibration made a <b>loud</b> sound':v<=.25?'A small vibration made a <b>soft</b> sound':'A medium vibration'}, and ${p>=.75?'a fast vibration made a <b>high</b> pitch':p<=.25?'a slow vibration made a <b>low</b> pitch':'a medium pitch'}.`;
+      chips(); q(root,'.sdmsg').innerHTML = desc + (seen.size===4 ? '<br>🎉 You made loud, soft, high, and low sounds!' : ' Move the sliders all the way to try more.');
+      if (seen.size===4 && !finished){ finished=true; done(); }
+    };
+    still(); chips(); q(root,'.sdmsg').textContent = 'Set the sliders, then pluck. Turn your sound on!';
+    return () => { if (stop) stop(); try{ actx && actx.close(); }catch(e){} };
+  }
+};
+
+/* Kinds of rocks: look closely and sort */
+ACTS.rocks = {
+  html:`<div class="rkset" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px"></div>
+    <div class="qcard rkask" style="margin-top:12px"></div><p class="msg center rkmsg"></p>`,
+  init(root, done){
+    const K = ['🔥 Igneous','🏖️ Sedimentary','💎 Metamorphic'];
+    const R = [
+      ['Granite','radial-gradient(circle at 20% 30%,#111 0 3px,transparent 4px),radial-gradient(circle at 60% 70%,#111 0 3px,transparent 4px),radial-gradient(circle at 80% 20%,#e9a3a3 0 5px,transparent 6px),radial-gradient(circle at 35% 75%,#e9a3a3 0 4px,transparent 5px),#cfc9c2',0,'Speckled crystals you can see.','Granite formed when melted rock cooled slowly underground, so big crystals grew.'],
+      ['Pumice','radial-gradient(circle at 25% 35%,#9d978e 0 4px,transparent 5px),radial-gradient(circle at 65% 55%,#9d978e 0 5px,transparent 6px),radial-gradient(circle at 45% 80%,#9d978e 0 3px,transparent 4px),#dcd6cb',0,'Full of tiny holes. It is so light it floats!','Pumice formed from frothy lava full of gas bubbles that cooled quickly.'],
+      ['Sandstone','repeating-linear-gradient(0deg,#d9a86c 0 9px,#c9955a 9px 14px)',1,'Made of tiny sand grains in layers.','Sandstone is sand that was laid down in layers and pressed into rock.'],
+      ['Limestone with a fossil','#e8e0cc',1,'Pale rock with a seashell inside!','Limestone forms from shells and mud. It often holds fossils of sea creatures.'],
+      ['Marble','linear-gradient(135deg,transparent 40%,#b9b9c4 41%,transparent 46%),linear-gradient(60deg,transparent 60%,#c9c9d2 61%,transparent 64%),#f6f5f2',2,'Smooth and swirly. It was once limestone.','Marble is limestone changed by great heat and squeezing.'],
+      ['Slate','repeating-linear-gradient(170deg,#4a5260 0 7px,#3d4450 7px 10px)',2,'Dark and flat. It splits into thin sheets.','Slate was once mud rock, changed by heat and pressure. People use it for roofs!']];
+    let cur = null; const solved = new Set(); let finished=false;
+    const draw = () => {
+      q(root,'.rkset').innerHTML = R.map((r,i)=>`<button class="tbtn ${solved.has(i)?'good':''} ${cur===i?'sel':''}" data-r="${i}" style="padding:8px"><div style="height:64px;border-radius:40% 50% 45% 55%;background:${r[1]};position:relative;box-shadow:inset -6px -8px 0 rgba(0,0,0,.12)">${i===3?'<span style="position:absolute;left:38%;top:24%;font-size:24px;opacity:.7">🐚</span>':''}</div><span style="font-size:15px">${r[0]}${solved.has(i)?' ✅':''}</span></button>`).join('');
+      qa(root,'[data-r]').forEach(b=>b.onclick=()=>{ cur=+b.dataset.r; draw(); });
+      const a = q(root,'.rkask');
+      if (cur===null){ a.innerHTML = '<p class="msg" style="margin:0">🔍 Tap a rock to look at it closely.</p>'; return; }
+      const r = R[cur];
+      a.innerHTML = `<p class="qtext" style="margin:0 0 6px">🔍 ${r[0]}</p><p style="font-size:18px;margin:0 0 10px">Clue: ${r[3]}</p>${solved.has(cur)?`<p style="margin:0">✅ ${r[4]}</p>`:`<div class="chips" style="gap:10px">${K.map((k,j)=>`<button class="tbtn" data-k="${j}" style="font-size:17px">${k}</button>`).join('')}</div>`}`;
+      qa(a,'[data-k]').forEach(b=>b.onclick=()=>{ const j=+b.dataset.k;
+        if (j===r[2]){ solved.add(cur); q(root,'.rkmsg').innerHTML = `✅ Yes, ${K[j].split(' ')[1].toLowerCase()}! ${r[4]}` + (solved.size===6?'<br>🎉 You sorted all 6 rocks like a real geologist!':''); draw();
+          if (solved.size===6 && !finished){ finished=true; done(); } }
+        else { b.classList.add('bad'); q(root,'.rkmsg').textContent = j===0 ? 'Igneous rock comes from cooled melted rock. Look at the clue again!' : j===1 ? 'Sedimentary rock is made of pressed layers. Look at the clue again!' : 'Metamorphic rock was changed by heat and squeezing. Look at the clue again!'; } });
+    };
+    draw();
+  }
+};
+
+/* What is soil: shake the jar */
+ACTS.soil = {
+  html:`<style>@keyframes jar-shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(6deg)}}</style>
+    <div style="display:grid;grid-template-columns:minmax(170px,240px) 1fr;gap:16px;align-items:center" class="sl">
+    <div class="stage" style="padding:10px;background:#fff8ec"><svg class="jar" viewBox="0 0 200 280" width="100%" style="transform-origin:50% 90%"></svg></div>
+    <div><div class="ctrl"><button class="btn sshake">🫙 Shake the jar!</button></div><div class="qcard sinfo" style="margin-top:10px;min-height:96px"></div><div class="chips schips" style="margin-top:8px"></div></div></div>`,
+  init(root, done){
+    const L = [['pebbles','Pebbles',264,24,'#8d8d8d','The biggest, heaviest pieces sink to the bottom first.'],['sand','Sand',236,28,'#d9b27a','Sand grains are small bits of broken rock. Water drains through sand quickly.'],
+      ['clay','Silt and clay',204,32,'#8a5a3c','These are the tiniest bits of rock. They settle last and feel sticky when wet.'],['water','Water',96,108,'#9fd3f2','Soil holds water that plants drink through their roots.'],['humus','Humus',80,16,'#3e2a1c','Rotted leaves and plants are light, so they float on top. Humus feeds plants!']];
+    let shaken=false, settling=false, finished=false; const seen=new Set(); let timers=[];
+    const svg=q(root,'.jar');
+    const draw = (stage) => {
+      const layers = !shaken ? `<rect x="40" y="80" width="120" height="196" fill="#7a5636"/>${[...Array(40)].map((_,k)=>`<circle cx="${45+(k*37)%110}" cy="${88+(k*53)%180}" r="${2+k%3}" fill="${['#8d8d8d','#d9b27a','#3e2a1c'][k%3]}"/>`).join('')}`
+        : L.map((l,i)=> i<stage ? `<g data-l="${l[0]}" style="cursor:pointer"><rect x="40" y="${l[2]-l[3]+ (l[0]==='humus'?0:0)}" width="120" height="${l[3]}" fill="${l[4]}" ${seen.has(l[0])?'stroke="#2fa864" stroke-width="3"':''}/>${l[0]==='pebbles'?[...Array(8)].map((_,k)=>`<circle cx="${50+k*14}" cy="${l[2]-10}" r="6" fill="#6f6f6f"/>`).join(''):''}${l[0]==='humus'?[...Array(10)].map((_,k)=>`<rect x="${46+k*11}" y="${l[2]-12}" width="8" height="4" fill="#5b3d26"/>`).join(''):''}</g>` : '').join('');
+      svg.innerHTML = `<rect x="34" y="40" width="132" height="240" rx="18" fill="#eef7ff" stroke="#9cc7e8" stroke-width="5"/><rect x="40" y="20" width="120" height="24" rx="5" fill="#c9a24a"/>${layers}`;
+      qa(svg,'[data-l]').forEach(g=>g.addEventListener('click',()=>{ const l=L.find(x=>x[0]===g.dataset.l); seen.add(l[0]);
+        q(root,'.sinfo').innerHTML = `<p class="qtext" style="margin:0 0 6px">${l[1]}</p><p style="margin:0;font-size:18px">${l[5]}</p>`; draw(5); chips();
+        if (seen.size===5 && !finished){ finished=true; q(root,'.sinfo').innerHTML += '<p style="margin:8px 0 0">🎉 You found every part of soil!</p>'; done(); } }));
+    };
+    const chips = () => q(root,'.schips').innerHTML = L.map(l=>`<span class="chip ${seen.has(l[0])?'on':''}">${seen.has(l[0])?'✅':'❔'} ${l[1]}</span>`).join(' ');
+    q(root,'.sshake').onclick = () => { if (settling) return; settling=true; shaken=false; draw(0);
+      svg.style.animation='jar-shake .9s'; q(root,'.sinfo').innerHTML='<p style="margin:0;font-size:18px">Shaking… now let it settle. Watch the layers form!</p>';
+      timers.push(setTimeout(()=>{ svg.style.animation=''; shaken=true; let s=0; const step=()=>{ s++; draw(s); if(s<5) timers.push(setTimeout(step,450)); else { settling=false; q(root,'.sinfo').innerHTML='<p style="margin:0;font-size:18px">👆 Tap each layer to find out what it is.</p>'; } }; step(); }, 950)); };
+    draw(0); chips(); q(root,'.sinfo').innerHTML = '<p style="margin:0;font-size:18px">This jar has soil and water mixed up. Shake it to see what soil is made of!</p>';
+    return () => timers.forEach(clearTimeout);
+  }
+};
+
+/* Volcanoes and earthquakes */
+ACTS.volcano = {
+  html:`<style>@keyframes quake{0%,100%{transform:translate(0,0)}20%{transform:translate(-8px,3px)}40%{transform:translate(7px,-4px)}60%{transform:translate(-6px,4px)}80%{transform:translate(5px,-2px)}}</style>
+    <div class="stage vstage" style="background:linear-gradient(#bfe6ff,#e8f7ff)"><svg class="vsvg" viewBox="0 0 400 260" width="100%"></svg></div>
+    <div class="ctrl" style="justify-content:center"><button class="btn vheat" style="background:#e8553c">🔥 Add heat</button><button class="btn vquake" style="background:#8a5a3c">🌍 Make an earthquake</button></div>
+    <div class="chips vchips" style="justify-content:center;margin-top:8px"></div><p class="msg center vmsg"></p>`,
+  init(root, done){
+    let p=0, erupted=false, cooled=false, quaked=false, finished=false, timers=[], stop=null; const svg=q(root,'.vsvg');
+    const draw = (t=0) => {
+      const lavaCol = cooled ? '#3b3532' : '#ff5a1f', rise = 230 - p*1.3;
+      svg.innerHTML = `<rect x="0" y="215" width="400" height="45" fill="#7fbf5e"/>
+        <rect x="0" y="232" width="400" height="28" fill="#8a5a3c"/>
+        <ellipse cx="200" cy="248" rx="60" ry="10" fill="#ff7a2f" opacity="${.4+p/200}"/><text x="200" y="256" font-size="10" text-anchor="middle" fill="#fff">magma chamber</text>
+        <polygon points="80,218 180,60 220,60 320,218" fill="#8b6b55"/>
+        <rect x="194" y="${Math.max(62,rise)}" width="12" height="${248-Math.max(62,rise)}" fill="${cooled?'#5a4a44':'#ff5a1f'}"/>
+        ${erupted ? `<path d="M182 62 Q160 120 130 ${170+Math.min(t,1)*45} L150 ${180+Math.min(t,1)*38} Q178 120 196 62Z" fill="${lavaCol}"/><path d="M218 62 Q240 120 270 ${170+Math.min(t,1)*45} L250 ${180+Math.min(t,1)*38} Q222 120 204 62Z" fill="${lavaCol}"/>
+          ${cooled?'':[...Array(6)].map((_,k)=>`<circle cx="${180+k*9-Math.sin(t*3+k)*20}" cy="${40-t*25-k*6}" r="${12+k*3}" fill="#777" opacity="${.55-k*.06}"/>`).join('')}` : ''}
+        <rect x="16" y="16" width="20" height="120" rx="8" fill="#fff" stroke="#bbb"/><rect x="18" y="${134-p*1.16}" width="16" height="${p*1.16}" rx="6" fill="#e8553c"/><text x="26" y="152" font-size="11" text-anchor="middle">pressure</text>`;
+    };
+    const chips = () => q(root,'.vchips').innerHTML = `<span class="chip ${erupted?'on':''}">${erupted?'✅':'❔'} Eruption</span> <span class="chip ${cooled?'on':''}">${cooled?'✅':'❔'} Lava cools to rock</span> <span class="chip ${quaked?'on':''}">${quaked?'✅':'❔'} Earthquake</span>`;
+    const check = () => { chips(); if (cooled && quaked && !finished){ finished=true; done(); q(root,'.vmsg').innerHTML += '<br>🎉 You saw a volcano erupt and the ground shake!'; } };
+    q(root,'.vheat').onclick = () => { if (erupted && !cooled) return;
+      if (cooled){ p=0; erupted=false; cooled=false; draw(); q(root,'.vmsg').textContent='The volcano is quiet again. Add heat to build up pressure.'; chips(); return; }
+      p = Math.min(100, p+25); draw();
+      q(root,'.vmsg').innerHTML = p<100 ? `Magma is rising! Pressure: ${p}%.` : '💥 <b>ERUPTION!</b> Magma bursts out. Now it is called <b>lava</b>.';
+      if (p>=100){ erupted=true; const t0=performance.now(); stop = raf(()=>{ const t=(performance.now()-t0)/1000; draw(t); if(t>2.2){ stop(); } });
+        timers.push(setTimeout(()=>{ cooled=true; draw(2); q(root,'.vmsg').innerHTML='🪨 The lava cooled and hardened into <b>igneous rock</b>. Tap "Add heat" to start again.'; check(); }, 3200)); chips(); } };
+    q(root,'.vquake').onclick = () => { const st=q(root,'.vstage'); st.style.animation='none'; void st.offsetWidth; st.style.animation='quake .6s 3';
+      quaked=true; q(root,'.vmsg').innerHTML='🌍 <b>Earthquake!</b> Giant pieces of the ground slipped and shook. Scientists measure the shaking with a seismograph.'; check(); };
+    draw(); chips(); q(root,'.vmsg').textContent='Tap "Add heat" to build up pressure under the volcano.';
+    return () => { timers.forEach(clearTimeout); if (stop) stop(); };
+  }
+};
+
+/* Food chains: put the chain in order */
+ACTS.foodchain = makeOrder([
+  {e:'☀️',t:'Sun'},{e:'🌾',t:'Grass'},{e:'🦗',t:'Grasshopper'},{e:'🐸',t:'Frog'},{e:'🐍',t:'Snake'},{e:'🦅',t:'Hawk'}],
+  i => ['Start','2nd','3rd','4th','5th','6th'][i],
+  '🎉 That\'s the food chain! Energy goes from the sun → grass → grasshopper → frog → snake → hawk.',
+  i => i===0 ? 'Where does all the energy start?' : i===1 ? 'What uses the sun\'s energy to make food?' : ['','','What eats the grass?','What eats the grasshopper?','What eats the frog?','What eats the snake?'][i]);
+
+/* Producers, consumers, decomposers: a pond */
+ACTS.pond = {
+  html:`<div class="stage pstage" style="position:relative;height:290px;background:linear-gradient(#cfeeff 0 38%,#3f9bd0 38%,#1e6f9e 100%)"></div>
+    <div class="ctrl" style="justify-content:center"><button class="btn pwhat" disabled>🤔 What if the plants disappeared?</button></div>
+    <div class="chips pchips" style="justify-content:center;margin-top:8px"></div><p class="msg center pmsg"></p>`,
+  init(root, done){
+    const O = [['🪷','Lily pad',0,'50%','40%'],['🌿','Pond weed',0,'12%','72%'],['🟢','Algae',0,'78%','80%'],['🐟','Fish',1,'40%','62%'],['🦆','Duck',1,'64%','28%'],['🐸','Frog',1,'22%','33%'],['🍄','Mushroom on a log',2,'85%','24%'],['🪱','Worm in the mud',2,'55%','88%']];
+    const R = [['Producer','#2fa864','makes its own food from sunlight.'],['Consumer','#e8553c','eats other living things to get energy.'],['Decomposer','#8a5a3c','breaks down dead plants and animals into the soil.']];
+    const seen=new Set(); let gone=false, tried=false, finished=false; const st=q(root,'.pstage');
+    const draw = () => {
+      st.innerHTML = `<div style="position:absolute;left:72%;top:26%;width:26%;height:9%;background:#7a5636;border-radius:10px"></div>` + O.map((o,i)=>{ const fade = gone && o[2]<2;
+        return `<button data-o="${i}" style="position:absolute;left:${o[3]};top:${o[4]};transform:translate(-50%,-50%);font-size:38px;background:none;padding:0;opacity:${fade?(o[2]===0?.08:.35):1};filter:${fade&&o[2]===1?'grayscale(1)':'none'};transition:opacity .6s" aria-label="${o[1]}">${o[0]}${seen.has(i)?`<span style="position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;background:${R[o[2]][1]};color:#fff;border-radius:8px;padding:1px 6px">${R[o[2]][0]}</span>`:''}</button>`; }).join('');
+      qa(st,'[data-o]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.o, o=O[i]; seen.add(i);
+        q(root,'.pmsg').innerHTML = `<b>${o[1]}</b> is a <b style="color:${R[o[2]][1]}">${R[o[2]][0].toLowerCase()}</b>. It ${R[o[2]][2]}`; draw(); chips();
+        if (seen.size===O.length){ q(root,'.pwhat').disabled=false; } check(); });
+    };
+    const chips = () => q(root,'.pchips').innerHTML = `<span class="chip ${seen.size===O.length?'on':''}">${seen.size} of ${O.length} found</span> <span class="chip ${tried?'on':''}">${tried?'✅':'❔'} What if…?</span>`;
+    const check = () => { if (seen.size===O.length && tried && !finished){ finished=true; done(); } };
+    q(root,'.pwhat').onclick = () => { gone=!gone; tried=true; draw(); chips();
+      q(root,'.pwhat').textContent = gone ? '🌱 Bring the plants back' : '🤔 What if the plants disappeared?';
+      q(root,'.pmsg').innerHTML = gone ? '😟 Without producers, the fish, frog, and duck would have <b>nothing to eat</b>. Every food chain starts with plants!' : '🌱 The plants are back, and the pond is healthy again. God designed producers, consumers, and decomposers to work together.';
+      check(); };
+    draw(); chips(); q(root,'.pmsg').textContent='👆 Tap each living thing in the pond to find out its job.';
+  }
+};
+
+/* Ocean zones: dive */
+ACTS.dive = {
+  html:`<div class="stage dvstage" style="position:relative;height:260px;transition:background .3s;overflow:hidden">
+      <div class="dvsub" style="position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:52px">🤿</div>
+      <div class="dvlife" style="position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:34px;letter-spacing:10px"></div>
+      <div class="dvinfo" style="position:absolute;left:12px;top:10px;font-weight:700;font-size:16px"></div></div>
+    <div class="slider-row">🌊 Surface <input type="range" min="0" max="6000" step="50" value="0" aria-label="Depth"> Deep ⬇️</div>
+    <div class="chips dvchips" style="margin-top:8px"></div><p class="msg center dvmsg"></p>`,
+  init(root, done){
+    const Z = [[0,200,'Sunlight zone','🐬 🐢 🐠 🪸','Sunlight shines here. Most ocean life lives here, including coral reefs, dolphins, and sea turtles.'],
+      [200,1000,'Twilight zone','🦑 🪼 🐟','It is dim, like evening. Many animals here have big eyes to see in the low light.'],
+      [1000,4000,'Midnight zone','🎣🐟 🪼 🦑','Totally dark and very cold! Some animals make their own light, like the anglerfish with its glowing lure.'],
+      [4000,6001,'Abyss','🦐 🐙 🪸','The deep sea floor. The water pushes with tremendous pressure, but God designed creatures that live even here!']];
+    const sl=q(root,'input'), seen=new Set(); let finished=false;
+    const draw = () => {
+      const d=+sl.value, zi=Z.findIndex(z=>d>=z[0]&&d<z[1]), z=Z[zi]; seen.add(zi);
+      const light=Math.max(0,1-d/1000), c1=`rgb(${Math.round(40+120*light)},${Math.round(70+150*light)},${Math.round(110+120*light)})`;
+      const st=q(root,'.dvstage'); st.style.background = d<1000 ? `linear-gradient(${c1}, rgb(${Math.round(10+60*light)},${Math.round(30+90*light)},${Math.round(60+100*light)}))` : '#04060f';
+      q(root,'.dvsub').textContent = d<50 ? '🤿' : '🔦🛸';
+      q(root,'.dvlife').textContent = z[3];
+      q(root,'.dvinfo').innerHTML = `<span style="color:${d<600?'#0b2a40':'#fff'}">${d.toLocaleString()} m deep · ${z[2]}<br><span style="font-weight:500;font-size:14px">Sunlight: ${Math.round(light*100)}% · Water pressure: ${Math.round(1+d/10)}× the surface</span></span>`;
+      q(root,'.dvchips').innerHTML = Z.map((x,i)=>`<span class="chip ${seen.has(i)?'on':''}">${seen.has(i)?'✅':'❔'} ${x[2]}</span>`).join(' ');
+      q(root,'.dvmsg').innerHTML = `<b>${z[2]}:</b> ${z[4]}` + (seen.size===4 ? '<br>🎉 You dove all the way to the bottom of the ocean!' : '');
+      if (seen.size===4 && !finished){ finished=true; done(); }
+    };
+    sl.oninput = draw; draw();
+  }
+};
+
 /* ============ GAMES ============ */
 /* ============ UNIT TESTS: 12 questions per unit, each test asks 10 ============ */
 const TEST_N = 10, TEST_PASS = 8;
@@ -1404,7 +1864,59 @@ const TESTS = {
   ['The moon shines because it…',['Makes its own fire','Reflects light from the sun','Has light bulbs','Is a star'],1,'The moon is like a mirror for sunlight.'],
   ['The changing shapes of the moon are called…',['Phases','Seasons','Orbits','Poles'],0,'New moon, crescent, quarter, gibbous, full.'],
   ['About how long does the moon take to go around Earth?',['A day','A week','A month','A year'],2,'One trip takes about a month.'],
-  ['When we see the whole lit side of the moon, it is a…',['New moon','Crescent moon','Full moon','Half moon'],2,'A full moon looks like a whole circle.']]
+  ['When we see the whole lit side of the moon, it is a…',['New moon','Crescent moon','Full moon','Half moon'],2,'A full moon looks like a whole circle.']],
+ body:[
+  ['About how many bones are in your skeleton?',['About 20','More than 200','About 5','A million'],1,'You have more than 200 bones.'],
+  ['What protects your heart and lungs?',['Your ribs','Your skull','Your toes','Your hair'],0,'Your ribs are like a cage around your heart and lungs.'],
+  ['A place where two bones meet is called a…',['Muscle','Joint','Lung','Pulse'],1,'Knees, elbows, and wrists are joints.'],
+  ['What makes your bones move?',['Muscles pulling on them','Your hair','Your ears','The wind'],0,'Muscles pull on bones.'],
+  ['Your heart is about the size of your…',['Head','Fist','Foot','Fingernail'],1,'Your heart is about as big as your fist.'],
+  ['What gas in the air does your body need?',['Oxygen','Smoke','Steam','Helium'],0,'Your lungs take oxygen from the air.'],
+  ['The beat you can feel in your wrist or neck is your…',['Pulse','Skull','Joint','Lung'],0,'Your pulse is your heartbeat.'],
+  ['What happens to your heartbeat when you run?',['It speeds up','It stops','It slows down','It turns blue'],0,'Your muscles need more oxygen, so your heart pumps faster.'],
+  ['How many senses do you have?',['Two','Three','Five','Ten'],2,'Sight, hearing, smell, taste, and touch.'],
+  ['Which sense tells you a stove is hot?',['Touch','Taste','Hearing','Sight'],0,'Your skin feels hot and cold.'],
+  ['Which body part do you smell with?',['Tongue','Nose','Ears','Eyes'],1,'You smell with your nose.'],
+  ['The Bible says we are "fearfully and wonderfully…"',['Made','Tired','Hungry','Lost'],0,'Psalm 139 says we are fearfully and wonderfully made.']],
+ light:[
+  ['Light travels in…',['Straight lines','Circles','Zigzags only','Squares'],0,'That is why shadows have sharp shapes.'],
+  ['A dark shape made when light is blocked is a…',['Rainbow','Shadow','Mirror','Prism'],1,'Opaque things block light and make shadows.'],
+  ['Something that blocks all light is…',['Transparent','Opaque','Shiny','Loud'],1,'Wood and bricks are opaque.'],
+  ['Moving a flashlight closer to your hand makes the shadow…',['Bigger','Smaller','Disappear','Turn green'],0,'Closer to the light means a bigger shadow.'],
+  ['What happens when light hits a mirror?',['It bounces off','It disappears','It turns into sound','It freezes'],0,'That bounce is called reflection.'],
+  ['White light is made of…',['Many colors','Only white','Only black','Sound'],0,'A prism shows the colors hiding in white light.'],
+  ['Which color is in a rainbow?',['Brown','Gray','Orange','Black'],2,'Red, orange, yellow, green, blue, indigo, violet.'],
+  ['After the Flood, the rainbow was a sign of God\'s…',['Promise','Anger','Song','Garden'],0,'God promised never again to flood the whole earth.'],
+  ['All sounds are made by…',['Vibrations','Shadows','Rainbows','Mirrors'],0,'Something moves back and forth very fast.'],
+  ['How high or low a sound is, is its…',['Volume','Pitch','Shadow','Color'],1,'A tiny bird has a high pitch; a big drum has a low pitch.'],
+  ['A big, strong vibration makes a sound that is…',['Loud','Quiet','Invisible','Green'],0,'Bigger vibrations make louder sounds.'],
+  ['How does sound get from a drum to your ears?',['It travels through the air','It rides on light','It goes through the ground only','It doesn\'t move'],0,'Vibrations travel through the air.']],
+ rocks:[
+  ['What are the three main kinds of rock?',['Igneous, sedimentary, metamorphic','Big, medium, small','Red, blue, green','Hot, cold, warm'],0,'Those are the three rock families.'],
+  ['Rock that forms when lava cools is…',['Igneous','Sedimentary','Metamorphic','Soil'],0,'Igneous means "from fire."'],
+  ['Which rock often has fossils and layers?',['Sedimentary','Igneous','Metamorphic','Lava'],0,'Sedimentary rock is made of pressed layers.'],
+  ['Marble used to be limestone. Heat and squeezing made it…',['Igneous','Metamorphic','Sedimentary','Soil'],1,'Metamorphic rock was changed by heat and pressure.'],
+  ['Many rock layers were laid down quickly by…',['The Flood','Snowmen','The moon','Birds'],0,'The Flood\'s waters carried and spread sand and mud.'],
+  ['Soil is the top layer of ground where…',['Plants grow','Lava flows','Fish swim','Clouds form'],0,'Plants grow in soil.'],
+  ['Which is NOT part of soil?',['Sand','Clay','Humus','Plastic toys'],3,'Soil is rock bits, water, air, and humus.'],
+  ['What are the tiniest, stickiest bits of rock in soil?',['Pebbles','Clay','Sand','Boulders'],1,'Clay feels sticky when wet.'],
+  ['Melted rock under the ground is called…',['Magma','Lava','Clay','Humus'],0,'Magma becomes lava when it comes out.'],
+  ['What comes out of an erupting volcano?',['Lava and ash','Ice cubes','Rainbows','Snow'],0,'Volcanoes blow out hot lava and ash.'],
+  ['An earthquake happens when…',['Pieces of the ground slip and shake','The moon gets close','It rains a lot','Volcanoes freeze'],0,'The slipping makes the ground shake.'],
+  ['What helps make soil rich?',['Worms breaking down dead plants','Plastic bags','Paint','Rocks only'],0,'Worms and decomposers add humus to the soil.']],
+ ocean:[
+  ['Where do plants get their energy?',['From the sun','From hawks','From rocks','From the moon'],0,'Plants use sunlight to make food.'],
+  ['In the chain grass → grasshopper → frog, what does the frog eat?',['Grass','Grasshopper','Sun','Snake'],1,'The arrow shows what gets eaten next.'],
+  ['An animal that hunts other animals is a…',['Producer','Predator','Decomposer','Plant'],1,'Hawks and snakes are predators.'],
+  ['A living thing that makes its own food is a…',['Producer','Consumer','Decomposer','Predator'],0,'Plants are producers.'],
+  ['Which one is a consumer?',['Oak tree','Grass','Deer','Sunflower'],2,'A deer must eat plants.'],
+  ['Which one is a decomposer?',['Mushroom','Hawk','Rabbit','Rose'],0,'Mushrooms break down dead logs and leaves.'],
+  ['What would happen to a pond if all the plants disappeared?',['The animals would run out of food','Nothing would change','More fish would come','The water would freeze'],0,'Every food chain starts with plants.'],
+  ['Where does most ocean life live?',['Sunlight zone','Midnight zone','Abyss','Under the sand'],0,'Sunlight lets ocean plants and algae grow.'],
+  ['As you dive deeper, the ocean gets…',['Darker and colder','Brighter and warmer','Sunnier','Shallower'],0,'Less sunlight reaches the deep water.'],
+  ['Some deep-sea animals make their own…',['Light','Sunshine','Snow','Rainbows'],0,'The anglerfish has a glowing lure.'],
+  ['The push of water that grows stronger the deeper you go is…',['Pressure','Pitch','Shadow','Humus'],0,'Deep-sea animals are designed to handle huge pressure.'],
+  ['Where would you find a coral reef?',['Sunlight zone','Midnight zone','Abyss','A desert'],0,'Coral reefs need sunlight.']]
 };
 const testResults = (s,u) => results.filter(r=>r.student===s && r.unit===u && r.kind==='test');
 const testBest = (s,u) => testResults(s,u).reduce((a,r)=>Math.max(a,r.right),-1);

@@ -411,7 +411,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-04s';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-04c';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1644,6 +1644,14 @@ function normalizeMain(d){
     if(!c.tags.flag.some(t=>t.id==='sick' || /^sick/i.test(t.name||''))) c.tags.flag.push({id:'sick', name:'Sick Day'});
     Object.values(c.kids||{}).forEach(k=>{ const f=k&&k.tags&&k.tags.flag; if(Array.isArray(f) && f.length && !f.some(t=>t.id==='sick' || /^sick/i.test(t.name||''))) f.push({id:'sick', name:'Sick Day'}); });
     c.v = 66;
+  }
+  if(c.v < 67){                       // Bekah: Coloring every day (drawing/writing is every other day for now)
+    c.tags.fun = c.tags.fun||[];
+    if(!c.tags.fun.some(t=>t.id==='coloring' || /^coloring$/i.test(t.name||''))){
+      const at = c.tags.fun.findIndex(t=>t.id==='drawing');
+      c.tags.fun.splice(at>=0 ? at+1 : c.tags.fun.length, 0, {id:'coloring', name:'Coloring', sub:'Coloring pages or a coloring book', timer:2700});
+    }
+    c.v = 67;
   }
   return c;
 }

@@ -411,7 +411,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-04sbt';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-05r';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1662,6 +1662,10 @@ function normalizeMain(d){
     (c.tags.fun||[]).forEach(t=>{ if(t.id==='superbook') t.timer=3600; });
     c.v = 69;
   }
+  if(c.v < 70){                       // Bekah: Christian Music has a 60-minute timer; when it ends, the choice checks off and the radio stops
+    (c.tags.fun||[]).forEach(t=>{ if(t.id==='radio'){ t.timer=3600; t.endMsg='Christian Music time is finished. The radio turns off now.'; } });
+    c.v = 70;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
@@ -1923,7 +1927,7 @@ function timerInfo(id){
   const item=ALL_ITEMS.find(i=>i.id===id); if(!item) return null;
   if(item.timer) return {secs:item.timer, msg:item.endMsg || `${item.t} time is finished.`, clock:!!item.clock};
   const tag=item.slot && S.data.slots[id] && findTag(item.slot, S.data.slots[id]);
-  return tag && tag.timer ? {secs:tag.timer, msg:`${tag.name} time is finished. Great job!`} : null;
+  return tag && tag.timer ? {secs:tag.timer, msg:tag.endMsg || `${tag.name} time is finished. Great job!`} : null;
 }
 function render(){
   if(S.view!=='app') return;
@@ -2227,7 +2231,11 @@ document.addEventListener('visibilitychange', syncWake);
 
 setInterval(()=>{
   const ids=Object.keys(S.timers); if(!ids.length) return;
-  ids.forEach(id=>{ if(Date.now()>=S.timers[id]){ const info=timerInfo(id); delete S.timers[id]; (S.ended=S.ended||{})[id]=true; saveTimers(); showAlarm(info ? info.msg : 'Time is finished.'); render(); } });
+  ids.forEach(id=>{ if(Date.now()>=S.timers[id]){ const info=timerInfo(id); delete S.timers[id]; (S.ended=S.ended||{})[id]=true; saveTimers();
+    /* Christian Music: time's up checks it off, which also turns the radio player off */
+    const tg = findTag((itemById(id)||{}).slot, (S.data.slots||{})[id]);
+    if(tg && tg.id==='radio' && !S.data.checks[id]){ S.data.checks[id]=true; (S.ck=S.ck||{})[id]=1; save(); }
+    showAlarm(info ? info.msg : 'Time is finished.'); render(); } });
   paintTimer(); syncWake();
 }, 500);
 

@@ -9,7 +9,6 @@
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Color In">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-
 <title>Color In</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -199,8 +198,13 @@ body.simple .tools{grid-template-columns:repeat(3,1fr)}
 body.simple .tools button{min-height:84px;font-size:15px}
 body.simple .tools button svg{width:28px;height:28px}
 body.simple .sw{min-height:46px}body.simple .pal{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:10px}
-body.simple #lineDlg:not(.showall) .lctl .field:nth-of-type(n+3),body.simple #lineDlg:not(.showall) #ts-reset,body.simple #lineDlg:not(.showall) .mkbar,body.simple #lineDlg:not(.showall) #pv-oplab{display:none}
-#ln-more{display:none;justify-self:start}body.simple #lineDlg:not(.showall) #ln-more{display:inline-flex}
+body.simple #lineDlg .adv2,body.simple #lineDlg #pv-oplab{display:none}
+.autonote{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0;padding:8px 10px 8px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 9%,transparent);font-weight:700;font-size:14px}
+.autonote span{flex:1 1 200px}.autonote .btn{min-height:36px;padding:4px 12px;font-size:14px}
+
+.lctl .ftop>span{white-space:nowrap}
+.lctl .hint{margin:2px 0 0;font-size:13px;color:var(--mute)}
+#o-auto,#o-clean{font-size:13px;color:var(--mute);font-weight:700}
 .qn{font-size:15px;color:var(--mute);font-weight:800;margin-left:6px}
 #b-layers{display:none}body.expert #b-layers{display:grid}
 #b-layers.lines{background:var(--ink);color:var(--panel);border-color:var(--ink)}
@@ -450,40 +454,105 @@ dialog::backdrop{background:#0008}
 .ftop output{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
 .field input[type=range]{width:100%;accent-color:var(--acc);height:30px;margin:0}
 .ends{display:flex;justify-content:space-between;color:var(--mute);font-size:12.5px;font-weight:700}
+
+/* ---- check the lines ---- */
+.lgrid{grid-template-columns:minmax(0,1fr) 360px}
+.lpv{position:relative}
+.pvtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:none}
+.pvtop .seg{flex:1 1 320px}
+.pvtop .oplab{flex:0 1 200px}
+.ibtn svg,.tbar svg,.chips svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pvtop .ibtn[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.pvs{position:relative}
+.pvs .busy{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(29,30,34,.82);color:#fff;font-weight:800;font-size:13px;padding:5px 12px;border-radius:999px;pointer-events:none}
+.pvs .busy:empty{display:none}
+.pvw canvas{cursor:pointer}
+.mkbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center;flex:none}
+.tbar{display:flex;gap:4px;padding:4px;background:var(--bg);border-radius:12px;min-width:0}
+.tbar button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 4px;border:0;border-radius:9px;background:none;color:var(--mute);font-weight:800;font-size:13px;cursor:pointer}
+.tbar button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tbar button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0002}
+.tside{display:flex;gap:6px;align-items:center}
+.tside .btn{min-height:44px;padding:6px 12px;font-size:14px}
+.mkbar .oplab{grid-column:1/-1}
+.mkhint{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute);font-weight:600}
+.card{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--bg) 45%,var(--panel))}
+.card>.ftop{font-size:16px}
+.manual{display:grid;gap:14px;padding-top:4px}.manual[hidden]{display:none}
+.cstat{margin:0!important;font-size:14px!important;font-weight:700;color:var(--mute)}.cstat:empty{display:none}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:6px 8px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font-weight:800;font-size:14px;cursor:pointer}
+.chips .ck{width:18px;height:18px;padding:2px;border-radius:6px;border:1.5px solid var(--line);stroke:transparent}
+.chips button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.chips button[aria-pressed=true] .ck{background:var(--ink);border-color:var(--ink);stroke:var(--panel)}
+.autonote{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+/* crop editor */
+.cropper{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:10px;background:var(--panel)}
+.cropper[hidden]{display:none}
+.crstage{position:relative;flex:1 1 0;min-height:0;border-radius:12px;overflow:hidden;background:#2b2d33;touch-action:none}
+.crstage canvas,.crstage svg{position:absolute;left:0;top:0;width:100%;height:100%}
+#crLoupe{width:120px;height:120px;left:10px;top:10px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 10px #0006;pointer-events:none}
+#crLoupe[hidden]{display:none}
+.crbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:none}.crbar .sp{flex:1}
+@media (max-width:820px),(orientation:portrait) and (max-width:1100px){.lgrid{grid-template-columns:minmax(0,1fr)}.tbar button{min-height:50px}}
 @media (max-width:820px),(orientation:portrait) and (max-width:1100px){.lgrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr);gap:12px;padding:12px}}
 .end{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 #nameIn{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 </style>
 <dialog id="lineDlg"><div class="dlg lgrid">
   <div class="lpv">
+    <div class="pvtop">
+      <div class="seg" id="pv-mode" role="group" aria-label="Preview"><button data-m="over">Photo behind</button><button data-m="lines">Lines only</button><button data-m="side">Side by side</button></div>
+      <label class="oplab" id="pv-oplab"><span>Photo</span><input type="range" id="pv-op" min="10" max="90" aria-label="How much of the photo shows"></label>
+      <button class="btn ibtn" id="pv-zoom" aria-pressed="false" title="Full size"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg><span>Full size</span></button>
+    </div>
     <div class="pvs" id="pvs">
       <div class="pvw" id="pvw"><canvas class="prev" id="ln-prev" aria-label="Lines preview"></canvas><span class="pvtag" id="tag1">Lines</span></div>
       <div class="pvw" id="pvw2" hidden><canvas class="prev" id="ln-photo" aria-label="Your photo"></canvas><span class="pvtag">Your photo</span></div>
-    </div>
-    <div class="pvbar">
-      <div class="seg" id="pv-mode" role="group" aria-label="Preview"><button data-m="over">Photo behind</button><button data-m="side">Side by side</button><button data-m="lines">Lines</button></div>
-      <button class="btn" id="pv-zoom" aria-pressed="false">Full size</button>
-      <label class="oplab" id="pv-oplab">Photo<input type="range" id="pv-op" min="10" max="90"></label>
       <span class="busy" id="pv-busy"></span>
     </div>
     <div class="mkbar">
-      <span class="mklab">Crop or remove lines</span>
-      <div class="seg" id="mk-mode" role="group" aria-label="Crop or remove lines"><button data-k="off">Off</button><button data-k="crop">Crop</button><button data-k="brush">Brush</button><button data-k="box">Box</button><button data-k="keep">Keep only</button></div>
-      <label class="oplab" id="mk-szlab" hidden>Size<input type="range" id="mk-size" min="8" max="120" value="40"></label>
-      <button class="btn" id="mk-uncrop" hidden>Full photo</button><button class="btn" id="mk-undo">Undo</button><button class="btn" id="mk-clear">Clear</button>
+      <div class="tbar" id="mk-mode" role="group" aria-label="Fix by hand">
+        <button data-k="off"><svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.7-2.3L4 15.5a1.6 1.6 0 0 1 2.4-2.1L9 16"/></svg><span>Tap</span></button><button data-k="crop" class="adv2"><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg><span>Crop</span></button><button data-k="brush" class="adv2"><svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3a1.5 1.5 0 0 1 0-2.1L13 4.3a1.5 1.5 0 0 1 2.1 0l5.6 5.6a1.5 1.5 0 0 1 0 2.1L12 21zM22 21H7M5 12l7 7"/></svg><span>Erase</span></button><button data-k="box" class="adv2"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3"/><path d="m9 9 6 6m0-6-6 6"/></svg><span>Erase box</span></button><button data-k="keep" class="adv2"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg><span>Keep only</span></button>
+      </div>
+      <div class="tside"><button class="btn ibtn" id="mk-undo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button><button class="btn ghost" id="mk-clear">Start over</button></div>
+      <label class="oplab" id="mk-szlab" hidden><span>Eraser size</span><input type="range" id="mk-size" min="8" max="120" value="40"></label>
+      <p class="mkhint" id="mkHint"></p>
+      <button id="mk-uncrop" hidden></button>
+    </div>
+    <div class="cropper" id="cropper" hidden>
+      <div class="crstage" id="crStage"><canvas id="crCan"></canvas><svg id="crSvg"></svg><canvas id="crLoupe" width="240" height="240" hidden></canvas></div>
+      <div class="crbar">
+        <button class="btn" id="crFound">Found page</button><button class="btn" id="crWhole">Whole photo</button><button class="btn ibtn" id="crRot"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>Turn</span></button>
+        <span class="sp"></span><button class="btn" id="crCancel">Cancel</button><button class="btn pri" id="crDone">Done</button>
+      </div>
+      <p class="mkhint">Drag the corners or sides to fit the page. It will be straightened. Drag inside to move the frame.</p>
     </div>
   </div>
   <div class="lctl">
     <h2>Check the lines <span class="qn" id="qn"></span></h2>
+    <p class="autonote" id="autoNote" hidden><span id="autoTxt">Found the page and straightened it.</span><button class="btn" id="autoToggle" type="button">Adjust</button></p>
     <div class="field"><label for="nameIn" class="ftop">Page name</label><input id="nameIn" maxlength="60"></div>
-    <div class="field"><div class="ftop">Line size in the photo</div><div class="seg" id="ts-size" role="group" aria-label="Line size in the photo"><button data-v="0">Thin</button><button data-v="1">Medium</button><button data-v="2">Thick</button></div></div>
-    <button class="btn" id="ln-more" type="button">More settings</button>
-    <div class="field"><div class="ftop"><label for="ts-faint">Pick up faint lines</label><output id="o-faint"></output></div><input type="range" id="ts-faint" min="0" max="100"><div class="ends"><span>Only dark lines</span><span>Faint lines too</span></div></div>
-    <div class="field"><div class="ftop"><label for="ts-dark">Line darkness</label><output id="o-dark"></output></div><input type="range" id="ts-dark" min="0" max="100"><div class="ends"><span>Soft, like the photo</span><span>Solid black</span></div></div>
-    <div class="field"><div class="ftop"><label for="ts-thick">Line thickness</label><output id="o-thick"></output></div><input type="range" id="ts-thick" min="-2" max="5" step="1"><div class="ends"><span>Thinner</span><span>Thicker</span></div></div>
-    <div class="field"><div class="ftop"><label for="ts-speck">Remove specks</label><output id="o-speck"></output></div><input type="range" id="ts-speck" min="0" max="100"><div class="ends"><span>Keep everything</span><span>Remove bigger spots</span></div></div>
-    <div class="field"><div class="ftop"><label for="ts-smooth">Smooth edges</label><output id="o-smooth"></output></div><input type="range" id="ts-smooth" min="0" max="3" step="1"><div class="ends"><span>Sharpest detail</span><span>Smoothest</span></div></div>
-    <button class="btn ghost" id="ts-reset" style="justify-self:start">Reset settings</button>
+    <section class="card">
+      <div class="ftop"><span>Lines</span></div>
+      <div class="seg" id="ts-auto" role="group" aria-label="Line settings"><button data-a="1">Automatic</button><button data-a="0">Adjust myself</button></div>
+      <p class="cstat" id="o-auto"></p>
+      <div class="manual" id="manualBox">
+        <div class="field"><div class="ftop">Line size in the photo</div><div class="seg" id="ts-size" role="group" aria-label="Line size in the photo"><button data-v="0">Thin</button><button data-v="1">Medium</button><button data-v="2">Thick</button></div></div>
+        <div class="field"><div class="ftop"><label for="ts-faint">Pick up faint lines</label><output id="o-faint"></output></div><input type="range" id="ts-faint" min="0" max="100"><div class="ends"><span>Only dark lines</span><span>Faint lines too</span></div></div>
+        <div class="field"><div class="ftop"><label for="ts-dark">Line darkness</label><output id="o-dark"></output></div><input type="range" id="ts-dark" min="0" max="100"><div class="ends"><span>Soft, like the photo</span><span>Solid black</span></div></div>
+        <div class="field"><div class="ftop"><label for="ts-thick">Line thickness</label><output id="o-thick"></output></div><input type="range" id="ts-thick" min="-2" max="5" step="1"><div class="ends"><span>Thinner</span><span>Thicker</span></div></div>
+        <div class="field"><div class="ftop"><label for="ts-speck">Remove specks</label><output id="o-speck"></output></div><input type="range" id="ts-speck" min="0" max="100"><div class="ends"><span>Keep everything</span><span>Remove bigger spots</span></div></div>
+        <div class="field"><div class="ftop"><label for="ts-smooth">Smooth edges</label><output id="o-smooth"></output></div><input type="range" id="ts-smooth" min="0" max="3" step="1"><div class="ends"><span>Sharpest detail</span><span>Smoothest</span></div></div>
+        <button class="btn ghost" id="ts-reset" style="justify-self:start">Back to automatic</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="ftop"><span>Clean up</span></div>
+      <div class="chips" id="ts-clean" role="group" aria-label="Clean up"><button data-c="border"><svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"/></svg>Remove border</button><button data-c="words"><svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"/></svg>Remove words</button></div>
+      <p class="cstat" id="o-clean"></p>
+    </section>
+    <button id="ln-more" hidden></button>
     <div class="end"><button class="btn" id="ln-cancel">Cancel</button><button class="btn" id="ln-all" hidden>Add the rest</button><button class="btn pri" id="ln-use">Start coloring</button></div>
   </div>
 </div></dialog>
@@ -1178,7 +1247,7 @@ const Store={mode:'memory',mem:new Map(),
     try{this.idb=await new Promise((res,rej)=>{const q=indexedDB.open('color-in',1);q.onupgradeneeded=()=>q.result.createObjectStore('pages',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});this.mode='local'}catch{}},
   tx(m){return this.idb.transaction('pages',m).objectStore('pages')},
   req(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
-  async list(){if(this.mode==='local'){const all=await this.req(this.tx('readonly').getAll());return all.map(v=>{for(const k of BLOBK){const d=v[k+'Data'];if(d){v[k]=new Blob([d],{type:k==='thumbBlob'?'image/jpeg':'image/png'});delete v[k+'Data']}}if(v.layers)v.layers=v.layers.map(l=>{if(l.data){const {data,...o}=l;o.blob=new Blob([data],{type:'image/png'});return o}return l});return{...v,thumbUrl:v.thumbBlob?URL.createObjectURL(v.thumbBlob):''}})}return[...this.mem.values()]},
+  async list(){if(this.mode==='local'){const all=await this.req(this.tx('readonly').getAll());return all.map(v=>{for(const k of BLOBK){const d=v[k+'Data'];if(d){v[k]=new Blob([d],{type:k==='thumbBlob'?'image/jpeg':(k==='paintBlob'?'application/octet-stream':'image/png')});delete v[k+'Data']}}if(v.layers)v.layers=v.layers.map(l=>{if(l.data){const {data,...o}=l;o.blob=new Blob([data],{type:'application/octet-stream'});return o}return l});return{...v,thumbUrl:v.thumbBlob?URL.createObjectURL(v.thumbBlob):''}})}return[...this.mem.values()]},
   async rec(p){const {thumbUrl,...r}=p;for(const k of BLOBK)if(r[k]instanceof Blob){r[k+'Data']=await r[k].arrayBuffer();delete r[k]}if(r.layers)r.layers=await Promise.all(r.layers.map(async l=>{const {blob,...o}=l;if(blob instanceof Blob)o.data=await blob.arrayBuffer();return o}));return r},
   async save(p,b){if(b.layers!==undefined)p.layers=b.layers;if(b.lines)p.linesBlob=b.lines;if(b.fence)p.fenceBlob=b.fence;p.paintBlob=b.paint;p.thumbBlob=b.thumb;
     if(this.mode==='local'){const rec=await this.rec(p);await this.req(this.tx('readwrite').put(rec))}else this.mem.set(p.id,p)},
@@ -1312,7 +1381,7 @@ function renderFlip(bk,list){
   const wide=()=>stage.clientWidth>820&&list.length>1;
   let i=Math.min(list.length-1,Math.max(0,flipAt[bk.id]||0));
   const sharpen=(im,p)=>{if(!(p.linesBlob&&p.paintBlob))return;const key=p.id+':'+p.updated,hit=SHARP.get(key);if(hit){if(typeof hit==='string')im.src=hit;else hit.then(u=>{if(u&&im.isConnected)im.src=u});return}
-    const u=Store.urls(p);const free=()=>{URL.revokeObjectURL(u.paint);URL.revokeObjectURL(u.lines);if(u.fence)URL.revokeObjectURL(u.fence)};const job=Promise.all([loadImg(u.paint),loadImg(u.lines)]).finally(free).then(([a,b2])=>new Promise(res=>{const c=document.createElement('canvas'),k=Math.min(1,1400/Math.max(a.width,a.height));c.width=Math.round(a.width*k);c.height=Math.round(a.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(a,0,0,c.width,c.height);x.drawImage(b2,0,0,c.width,c.height);c.toBlob(bl=>{c.width=c.height=0;const url=bl?URL.createObjectURL(bl):null;if(url)SHARP.set(key,url);else SHARP.delete(key);res(url)},'image/jpeg',.88)})).catch(()=>{SHARP.delete(key);return null});
+    const u=Store.urls(p);const free=()=>{URL.revokeObjectURL(u.paint);URL.revokeObjectURL(u.lines);if(u.fence)URL.revokeObjectURL(u.fence)};const job=Promise.all([loadPic(p.paintBlob),loadImg(u.lines)]).finally(free).then(([a,b2])=>new Promise(res=>{const c=document.createElement('canvas'),k=Math.min(1,1400/Math.max(a.width,a.height));c.width=Math.round(a.width*k);c.height=Math.round(a.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(a,0,0,c.width,c.height);x.drawImage(b2,0,0,c.width,c.height);c.toBlob(bl=>{c.width=c.height=0;const url=bl?URL.createObjectURL(bl):null;if(url)SHARP.set(key,url);else SHARP.delete(key);res(url)},'image/jpeg',.88)})).catch(()=>{SHARP.delete(key);return null});
     SHARP.set(key,job);job.then(url=>{if(url&&im.isConnected)im.src=url})};
   const show2=dir=>{
     const two=wide();if(two)i-=i%2;if(flipAt[bk.id]!==i){flipAt[bk.id]=i;pref.flipAt=flipAt;savePref()}shownTwo=two;
@@ -1345,8 +1414,8 @@ const THC=document.createElement('canvas');
 async function makeThumb(){const t=THC,k=Math.min(1,520/Math.max(W,H));t.width=Math.round(W*k);t.height=Math.round(H*k);const x=t.getContext('2d');compositeTo(x,t.width,t.height,true);return toBlob(t,'image/jpeg',.85)}
 async function openPage(p){
   try{if(p.sample&&!p.linesBlob)drawSample();
-    else{const u=Store.urls(p);const [li,pi,fi]=await Promise.all([loadImg(u.lines),loadImg(u.paint),u.fence?loadImg(u.fence):null]).finally(()=>{for(const v of Object.values(u))if(v)URL.revokeObjectURL(v)});setSize(p.w,p.h);lx.drawImage(li,0,0);if(fi)fx.drawImage(fi,0,0);
-      if(p.layers&&p.layers.length){const ims=await Promise.all(p.layers.map(l=>{const u2=URL.createObjectURL(l.blob);return loadImg(u2).finally(()=>URL.revokeObjectURL(u2))}));
+    else{const u=Store.urls(p);const [li,pi,fi]=await Promise.all([loadImg(u.lines),loadPic(p.paintBlob),u.fence?loadImg(u.fence):null]).finally(()=>{for(const v of Object.values(u))if(v)URL.revokeObjectURL(v)});setSize(p.w,p.h);lx.drawImage(li,0,0);if(fi)fx.drawImage(fi,0,0);
+      if(p.layers&&p.layers.length){const ims=await Promise.all(p.layers.map(l=>loadPic(l.blob)));
         p.layers.forEach((l,i)=>{let L;if(i===0){L=BASE;L.x.clearRect(0,0,W,H)}else{addLayer(l.name,i);L=LAYERS[i]}L.id=l.id||L.id;L.name=l.name;L.vis=l.vis!==false;L.op=l.op??1;L.x.drawImage(ims[i],0,0);applyLayerLook(L)});
         actL=0;pc=BASE.c;px=BASE.x;placeStrokeCanvas();syncLayerBtn()}
       else px.drawImage(pi,0,0);maskFromLines()}}
@@ -1358,13 +1427,13 @@ const saveCur=()=>(chain=chain.then(doSave,doSave));
 async function doSave(){
   if(!cur||!dirty)return;const p=cur;dirty=false;p.updated=Date.now();p.w=W;p.h=H;
   let flat=BASE.c;if(layered()){flat=document.createElement('canvas');flat.width=W;flat.height=H;compositeTo(flat.getContext('2d'),W,H,false)}
-  const b={paint:await toBlob(flat,'image/png'),thumb:await makeThumb()};
-  if(layered()){b.layers=[];for(const L of LAYERS)b.layers.push({id:L.id,name:L.name,vis:L.vis,op:L.op,blob:await toBlob(L.c,'image/png')})}else b.layers=null;
+  const b={paint:await packCanvas(flat),thumb:await makeThumb()};
+  if(layered()){b.layers=[];for(const L of LAYERS)b.layers.push({id:L.id,name:L.name,vis:L.vis,op:L.op,blob:await packCanvas(L.c)})}else b.layers=null;
   if(flat!==BASE.c)flat.width=flat.height=0;
   if(!p.linesBlob||linesDirty){b.lines=await toBlob(lc,'image/png');linesDirty=false}
   if(fenceDirty){b.fence=await toBlob(fc,'image/png');fenceDirty=false}
   {const old=p.thumbUrl;p.thumbUrl=URL.createObjectURL(b.thumb);if(old)setTimeout(()=>URL.revokeObjectURL(old),3000)}if(!pages.includes(p))pages.push(p);
-  try{await Store.save(p,b)}catch{dirty=true;say('This page could not be saved on this device. Free up some storage and try again.',7000)}
+  try{await Store.save(p,b)}catch{dirty=true;say('This page could not be saved: this device is out of room for the app. Back up your pages in Settings, then delete some you no longer need.',9000)}
   renderGallery();
 }
 const startTopRename=()=>{if(!cur||$('pname').querySelector('input'))return;const el=$('pname');el.textContent='';editName(el,cur.name,v=>{if(v)renamePage(cur,v);setPname()})};
@@ -1395,7 +1464,7 @@ async function savePageQuietly(name){
   await saveCur();cur=null;
   setSize(traced.w,traced.h);lx.putImageData(traced.o,0,0);
   const p={id:uid(),name:name||'New page',updated:Date.now(),w:W,h:H,book:bookOf(view)?view:null};if(p.book)p.bookOrder=nextOrder(p.book);
-  const b={lines:await toBlob(lc,'image/png'),paint:await toBlob(pc,'image/png'),thumb:await makeThumb()};
+  const b={lines:await toBlob(lc,'image/png'),paint:await packCanvas(pc),thumb:await makeThumb()};
   await Store.save(p,b);p.thumbUrl=URL.createObjectURL(b.thumb);pages.push(p);traced=null;return p}
 const fileName=f=>(f.name||'').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,60)||'New page';
 /* open any picture; iPhone HEIC photos get converted when this browser can't read them */
@@ -1436,18 +1505,19 @@ async function takePhoto(f){
       :m==='heic'?'This iPhone photo (HEIC) could not be converted. Try exporting it from Photos as a JPG.'+info
       :'This file could not be opened as a picture.'+info,15000);
     return}
-  src=im;src.nm=fileName(f);syncQueue();
+  {let Q=null;try{Q=findPage(im)}catch{}let flat=null;if(Q){try{flat=flattenPage(im,Q);if(flat.width<40||flat.height<40)flat=null}catch{flat=null}}src=flat||im;src.orig=im;src.foundQ=flat?Q:null;src.Q=flat?Q:null;noteFrame()}
+  src.nm=fileName(f);syncQueue();
   $('nameIn').value=src.nm;
-  tcache=null;crop=null;$('mk-uncrop').hidden=true;EXC.width=EXC.height=1;excA=null;exStack=[];setMk('off');syncTrace();
+  tcache=null;crop=null;$('mk-uncrop').hidden=true;EXC.width=EXC.height=1;excA=null;exStack=[];ovs=[];hist=[];setMk('off');syncTrace();
   try{if(!$('lineDlg').open)$('lineDlg').showModal()}catch{$('lineDlg').setAttribute('open','')}
-  setTimeout(trace,30);
+  setTimeout(()=>trace(true),30);
 }
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)takePhoto(f)});
 const TC=document.createElement('canvas');
 let crop=null;
 function drawSrc(ctx,w,h){const C=crop||{x:0,y:0,w:1,h:1};ctx.drawImage(src,src.width*C.x,src.height*C.y,src.width*C.w,src.height*C.h,0,0,w,h)}
-const TDEF={size:1,faint:50,dark:70,thick:0,speck:4,smooth:1};
+const TDEF={size:1,faint:50,dark:70,thick:0,speck:4,smooth:1,auto:true,border:false,words:false};
 let TS=Object.assign({},TDEF,pref.trace&&pref.trace.v===2?pref.trace:{}),tcache=null;TS.v=2;
 /* running max or min over a window, in rows then columns (van Herk / Gil-Werman) */
 function minmax(a,w,h,r,isMax){if(r<1)return a;const out=new Float32Array(a.length),k=2*r+1,L=Math.max(w,h)+2*r,g=new Float32Array(L),hh=new Float32Array(L),line=new Float32Array(L),res=new Float32Array(Math.max(w,h));
@@ -1475,6 +1545,134 @@ function darkness(){
   const D=new Float32Array(n);for(let i=0;i<n;i++){const b=Math.max(bg[i],L[i],8);D[i]=1-L[i]/b}
   return tcache={src,size:TS.size,ck,w,h,D,up:w/sw};
 }
+/* ---------- clean up: take away a border or words from the traced lines ---------- */
+let cleanInfo=null,ovs=[],hist=[],LSTK=null;
+function labelMask(mask,w,h){
+  const n=w*h,lab=new Int32Array(n);if(!LSTK||LSTK.length<n)LSTK=new Int32Array(n);const st=LSTK,C=[null];let nl=0;
+  for(let i=0;i<n;i++)if(mask[i]&&!lab[i]){nl++;let sp=0,x0=w,x1=-1,y0=h,y1=-1,c=0;lab[i]=nl;st[sp++]=i;
+    while(sp){const p=st[--sp];c++;const x=p%w,y=(p-x)/w;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(let dy=-1;dy<=1;dy++){const Y=y+dy;if(Y<0||Y>=h)continue;for(let dx=-1;dx<=1;dx++){const X=x+dx;if(X<0||X>=w)continue;const q=Y*w+X;if(mask[q]&&!lab[q]){lab[q]=nl;st[sp++]=q}}}}
+    C.push({k:nl,x0,x1,y0,y1,c,band:0})}
+  return{lab,C,nl}}
+const cvOf=v=>{const m=v.reduce((x,y)=>x+y,0)/v.length;return Math.sqrt(v.reduce((x,y)=>x+(y-m)**2,0)/v.length)/Math.max(1e-6,m)};
+/* runs of `get` along a line, bridging gaps of up to 3 pixels; calls done(start,end) for runs at least minL long */
+function runsOf(len,get,minL,done){let s=-1,last=-99;for(let t=0;t<len;t++){if(!get(t))continue;if(s>=0&&t-last>3){if(last-s+1>=minL)done(s,last);s=-1}if(s<0)s=t;last=t}if(s>=0&&last-s+1>=minL)done(s,last)}
+function cleanUp(ink,w,h,doB,doW,taps){
+  const n=w*h,M=Math.max(w,h),mask=new Uint8Array(n);for(let i=0;i<n;i++)mask[i]=ink[i]>.15?1:0;
+  let {lab,C,nl}=labelMask(mask,w,h);
+  const grp=new Int32Array(n);let gid=0,nb=0,nw=0;
+  const killComp=(o,g)=>{const k=o.k;for(let y=o.y0;y<=o.y1;y++)for(let x=o.x0;x<=o.x1;x++){const q=y*w+x;if(lab[q]===k&&!grp[q])grp[q]=g}};
+  /* a frame: find its straight sides, line by line from the outside in, and take only those; the picture inside stays */
+  const frameSides=(o,g)=>{
+    const k=o.k,bw=o.x1-o.x0+1,bh=o.y1-o.y0+1,b=Math.max(4,Math.round(Math.min(bw,bh)*.08)),marks=[];let good=0;
+    for(let s=0;s<4;s++){const hz=s<2,len=hz?bw:bh,mine=[];let started=false,miss=0,best=0;
+      for(let d=0;d<=b;d++){const L=s===0?o.y0+d:s===1?o.y1-d:s===2?o.x0+d:o.x1-d,rs=[];let cov=0;
+        runsOf(len,hz?t=>lab[L*w+o.x0+t]===k:t=>lab[(o.y0+t)*w+L]===k,.15*len,(a,e)=>{rs.push(a,e);cov+=e-a+1});
+        if(cov>=.5*len){started=true;miss=0;best=Math.max(best,cov);mine.push([hz,L,rs])}else if(started&&++miss>2)break}
+      if(best>=.6*len){good++;marks.push(...mine)}}
+    if(good<3)return false;
+    for(const [hz,L,rs] of marks)for(let j=0;j<rs.length;j+=2)for(let t=rs[j];t<=rs[j+1];t++){const q=hz?L*w+o.x0+t:(o.y0+t)*w+L;if(lab[q]===k)grp[q]=g}
+    /* bits of the frame left over (rounded corners, short stubs) that sit entirely in the frame's edge */
+    const seen=new Uint8Array(n),st=[],e=b*1.5;
+    for(let y=o.y0;y<=o.y1;y++)for(let x=o.x0;x<=o.x1;x++){const i=y*w+x;if(seen[i]||lab[i]!==k||grp[i])continue;
+      const list=[];let X0=x,X1=x,Y0=y,Y1=y;seen[i]=1;st.push(i);
+      while(st.length){const p=st.pop();list.push(p);const px=p%w,py=(p-px)/w;if(px<X0)X0=px;if(px>X1)X1=px;if(py<Y0)Y0=py;if(py>Y1)Y1=py;
+        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const q=Y*w+X;if(!seen[q]&&lab[q]===k&&!grp[q]){seen[q]=1;st.push(q)}}}
+      const edge=(X1<o.x0+e||X0>o.x1-e)&&(Y1<o.y0+e||Y0>o.y1-e);/* only in the corners, so grass or a tree touching the frame stays */
+      if(edge&&Math.max(X1-X0,Y1-Y0)<=3*b)for(const p of list)grp[p]=g}
+    return true};
+  if(doB){
+    const bigs=[];for(let k=1;k<=nl;k++){const o=C[k];if(o.x1-o.x0+1>=.5*w&&o.y1-o.y0+1>=.5*h)bigs.push(o)}
+    for(const o of bigs){const b=Math.max(3,Math.min(o.x1-o.x0+1,o.y1-o.y0+1)*.08);
+      for(let y=o.y0;y<=o.y1;y++){const by=y-o.y0<b||o.y1-y<b;for(let x=o.x0;x<=o.x1;x++){if(lab[y*w+x]===o.k&&(by||x-o.x0<b||o.x1-x<b))o.band++}}}
+    let outer=null;
+    for(const o of bigs){const f=o.band/o.c,bw=o.x1-o.x0+1,bh=o.y1-o.y0+1;let ok=false;
+      if(f>=.97){killComp(o,++gid);ok=true}
+      else if(f>=.15&&bw>=.75*w&&bh>=.75*h)ok=frameSides(o,++gid);
+      if(ok){nb++;if(!outer||(o.x1-o.x0)*(o.y1-o.y0)>(outer.x1-outer.x0)*(outer.y1-outer.y0))outer=o}}
+    if(outer){/* page numbers and small print outside the frame */
+      for(let k=1;k<=nl;k++){const o=C[k];if(o.x1<outer.x0||o.x0>outer.x1||o.y1<outer.y0||o.y0>outer.y1)killComp(o,++gid)}}
+    else{/* a border of many small, matching pieces (dots, stars, dashes) in an even row along the edges */
+      const m=.08*M,side=[[],[],[],[]];
+      for(let k=1;k<=nl;k++){const o=C[k];if(o.x1-o.x0>.06*M||o.y1-o.y0>.06*M)continue;const d=[o.y0,w-1-o.x1,h-1-o.y1,o.x0],j=d.indexOf(Math.min(...d));if(d[j]<m)side[j].push([o,d[j]])}
+      const okSides=side.filter((a,j)=>{if(a.length<6)return false;
+        if(cvOf(a.map(([o])=>o.c))>.45)return false;
+        const ds=a.map(x=>x[1]),md=ds.reduce((p,q)=>p+q,0)/ds.length;if(Math.sqrt(ds.reduce((p,q)=>p+(q-md)**2,0)/ds.length)>.015*M)return false;
+        const pos=a.map(([o])=>j%2?(o.y0+o.y1)/2:(o.x0+o.x1)/2).sort((p,q)=>p-q),gaps=[];for(let i=1;i<pos.length;i++)gaps.push(pos[i]-pos[i-1]);return cvOf(gaps)<.5});
+      if(okSides.length>=3){const g=++gid;for(const a of okSides)for(const [o] of a)killComp(o,g);nb++}}
+  }
+  if(doW){
+    if(gid){for(let i=0;i<n;i++)if(grp[i])mask[i]=0;({lab,C,nl}=labelMask(mask,w,h))}
+    const edgeBand=(y0,y1)=>{const cy=(y0+y1)/2;return cy<.3*h||cy>.7*h};
+    const cand=[];for(let k=1;k<=nl;k++){const o=C[k],bw=o.x1-o.x0+1,bh=o.y1-o.y0+1;if(bh<.006*M||bh>.2*M||bw>.7*M||bw>bh*14)continue;cand.push(k)}
+    cand.sort((a,b)=>C[a].x0-C[b].x0);
+    const par=new Map();for(const k of cand)par.set(k,k);const find=k=>{while(par.get(k)!==k){par.set(k,par.get(par.get(k)));k=par.get(k)}return k};
+    for(let i=0;i<cand.length;i++){const o=C[cand[i]],ho=o.y1-o.y0+1,reach=o.x1+1.6*ho;
+      for(let j=i+1;j<cand.length;j++){const p=C[cand[j]];if(p.x0>reach)break;const hp=p.y1-p.y0+1,mx=Math.max(ho,hp),mn=Math.min(ho,hp);if(mx/mn>2.6)continue;
+        const gap=p.x0-o.x1;if(gap>.6*mx||gap<-.4*mn)continue;const ov=Math.min(o.y1,p.y1)-Math.max(o.y0,p.y0);if(ov<.5*mn)continue;
+        const a=find(cand[i]),b=find(cand[j]);if(a!==b)par.set(a,b)}}
+    const G=new Map();for(const k of cand){const r=find(k);if(!G.has(r))G.set(r,[]);G.get(r).push(k)}
+    /* joined letters (bubble titles, handwriting) come as one piece: many strokes across, unevenly spaced */
+    const lettery=o=>{const k=o.k,bw=o.x1-o.x0+1,bh=o.y1-o.y0+1;if(bw<2.2*bh||bh<.012*M)return false;let tr=0,gaps=[];
+      for(const f of [.3,.45,.6,.75]){const y=Math.round(o.y0+f*(bh-1));let prev=0,gs=-1;for(let x=o.x0;x<=o.x1;x++){const on=lab[y*w+x]===k?1:0;if(on!==prev){tr++;if(on&&gs>=0&&f===.45)gaps.push(x-gs);if(!on)gs=x}prev=on}}
+      return tr/4/(bw/bh)>=2.2&&gaps.length>=5&&cvOf(gaps)>=.3};
+    for(const mem of G.values()){
+      let gx0=w,gx1=0,gy0=h,gy1=0;for(const k of mem){const o=C[k];gx0=Math.min(gx0,o.x0);gx1=Math.max(gx1,o.x1);gy0=Math.min(gy0,o.y0);gy1=Math.max(gy1,o.y1)}
+      const hs=mem.map(k=>C[k].y1-C[k].y0+1).sort((a,b)=>a-b),hm=hs[hs.length>>1],gw=gx1-gx0+1;
+      if(hm>.035*M&&!edgeBand(gy0,gy1))continue;
+      if(mem.length===1){if(!lettery(C[mem[0]]))continue}
+      else{
+        if(mem.length<3&&gw<3*hm)continue;if(mem.length>=3&&gw<2*hm)continue;
+        const bots=mem.map(k=>C[k].y1).sort((a,b)=>a-b),mb=bots[bots.length>>1];
+        if(mem.filter(k=>Math.abs(C[k].y1-mb)<=.3*hm).length<.6*mem.length)continue;
+        if(mem.filter(k=>{const hh=C[k].y1-C[k].y0+1;return hh>=.45*hm&&hh<=1.7*hm}).length<.7*mem.length)continue;
+        /* two or three pieces (whole words in big letters) must line up closely */
+        if(mem.length<=3&&!mem.every(k=>Math.abs(C[k].y1-mb)<=.2*hm&&(C[k].y1-C[k].y0+1)>=.75*hm&&(C[k].y1-C[k].y0+1)<=1.33*hm))continue;
+        /* a row of the same shape repeated (grass, fence posts, scales) is part of the picture */
+        if(cvOf(mem.map(k=>C[k].x1-C[k].x0+1))<.12&&cvOf(mem.map(k=>C[k].c))<.15)continue}
+      const g=++gid;for(const k of mem)killComp(C[k],g);nw++;
+      /* dots, accents and punctuation on the same line */
+      const ex0=gx0-.4*hm,ex1=gx1+.4*hm,ey0=gy0-.6*hm,ey1=gy1+.4*hm;
+      for(let k=1;k<=nl;k++){const o=C[k];if(o.y1-o.y0+1<=.6*hm&&o.x1-o.x0+1<=1.2*hm&&o.x0>=ex0&&o.x1<=ex1&&o.y0>=ey0&&o.y1<=ey1)killComp(o,g)}}
+  }
+  /* the person's own taps: tap something red to keep it, tap a line to take it away */
+  const near=(x,y,test)=>{const r=Math.max(6,Math.round(M*.012)),cx=Math.round(x),cy=Math.round(y);let best=-1,bd=1e9;
+    for(let yy=Math.max(0,cy-r);yy<=Math.min(h-1,cy+r);yy++)for(let xx=Math.max(0,cx-r);xx<=Math.min(w-1,cx+r);xx++){const q=yy*w+xx,d=(xx-cx)**2+(yy-cy)**2;if(d<bd&&test(q)){bd=d;best=q}}return best};
+  for(const t of taps||[]){const x=t.x*w,y=t.y*h;
+    if(t.keep){const q=near(x,y,q=>grp[q]>0);if(q<0)continue;const g=grp[q];for(let i=0;i<n;i++)if(grp[i]===g)grp[i]=0}
+    else{const q=near(x,y,q=>ink[q]>.15&&!grp[q]);if(q<0)continue;const g=++gid,st=[q];grp[q]=g;
+      while(st.length){const p=st.pop(),px=p%w,py=(p-px)/w;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=px+dx,Y=py+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const q2=Y*w+X;if(!grp[q2]&&ink[q2]>.15){grp[q2]=g;st.push(q2)}}}}}
+  let any=false;for(let i=0;i<n;i++)if(grp[i]){any=true;break}
+  return{grp:any?grp:null,border:nb,words:nw}}
+/* ---------- automatic line settings: read the photo and choose settings that suit it ---------- */
+function autoTune(){
+  const was=TS.size;TS.size=2;let T;try{T=darkness()}finally{TS.size=was}
+  const {w,h,D}=T,n=w*h,M=Math.max(w,h);
+  const H=new Float64Array(256);let cnt=0;for(let i=0;i<n;i+=2){H[Math.min(255,Math.max(0,Math.round(D[i]*255)))]++;cnt++}
+  let sum=0;for(let i=0;i<256;i++)sum+=i*H[i];let sB=0,wB=0,best=0,ti=60;for(let t=0;t<256;t++){wB+=H[t];if(!wB)continue;const wF=cnt-wB;if(!wF)break;sB+=t*H[t];const v=wB*wF*(sB/wB-(sum-sB)/wF)**2;if(v>best){best=v;ti=t}}
+  const t=Math.min(.5,Math.max(.08,ti/255));
+  let inkN=0;for(let i=0;i<n;i++)if(D[i]>t)inkN++;const frac=inkN/n;
+  if(frac<.002||frac>.45){Object.assign(TS,{size:1,faint:50,dark:70,thick:0,speck:4,smooth:1});return}
+  /* line width: the shorter of the across and down runs through each line pixel */
+  const R=new Uint16Array(n);
+  for(let y=0;y<h;y++){let s=-1;for(let x=0;x<=w;x++){const on=x<w&&D[y*w+x]>t;if(on&&s<0)s=x;else if(!on&&s>=0){for(let k=s;k<x;k++)R[y*w+k]=x-s;s=-1}}}
+  for(let x=0;x<w;x++){let s=-1;for(let y=0;y<=h;y++){const on=y<h&&D[y*w+x]>t;if(on&&s<0)s=y;else if(!on&&s>=0){const L=y-s;for(let k=s;k<y;k++){const q=k*w+x;if(L<R[q])R[q]=L}s=-1}}}
+  const RH=new Float64Array(512),DH=new Float64Array(256);let rc=0;for(let i=0;i<n;i++)if(R[i]){RH[Math.min(511,R[i])]++;DH[Math.min(255,Math.round(D[i]*255))]++;rc++}
+  const med=(A,c)=>{let a=0;for(let i=0;i<A.length;i++){a+=A[i];if(a>=c/2)return i}return A.length-1};
+  const lw=med(RH,rc),lineMed=med(DH,rc)/255;
+  const rb=s=>Math.max(3,Math.round([6,12,24][s]*M/2000));
+  const size=lw<=rb(0)*1.5?0:lw<=rb(1)*1.6?1:2;
+  /* how grainy the paper is, away from the lines */
+  const F=new Float32Array(n);for(let i=0;i<n;i++)F[i]=D[i]>t?1:0;const near=minmax(F,w,h,3,true);
+  const BH=new Float64Array(256);let bc=0;for(let i=0;i<n;i+=2)if(!near[i]){BH[Math.min(255,Math.max(0,Math.round(D[i]*255)))]++;bc++}
+  let a=0,noise=0;for(let i=0;i<256;i++){a+=BH[i];if(a>=bc*.995){noise=i/255;break}}
+  const lo=Math.min(.32,Math.max(.05,Math.max(noise*1.2+.015,lineMed*.3))),span=Math.min(.47,Math.max(.02,lineMed*.6-lo));
+  let grain=0;for(let i=0;i<n;i+=2)if(!near[i]&&D[i]>lo)grain++;grain/=Math.max(1,bc);
+  Object.assign(TS,{size,thick:0,smooth:size===2?2:1,
+    faint:Math.round(Math.min(100,Math.max(0,(.32-lo)/.27*100))),
+    dark:Math.round(Math.min(100,Math.max(0,(1-(span-.02)/.45)*100))),
+    speck:grain>.01?22:grain>.003?12:4});
+}
 function traceInner(){
   const {w,h,D}=darkness(),n=w*h,M=Math.max(w,h);
   const lo=.32-TS.faint/100*.27,span=.02+(1-TS.dark/100)*.45;
@@ -1486,6 +1684,9 @@ function traceInner(){
       while(sp){const p=st[--sp];list[c++]=p;const x=p%w,y=(p-x)/w;
         for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const q=Y*w+X;if(!seen[q]&&ink[q]>.15){seen[q]=1;st[sp++]=q}}}
       if(c<A)for(let j=0;j<c;j++)ink[list[j]]=0}}
+  let rmv=null;cleanInfo=null;
+  let grp=null;
+  if(TS.border||TS.words||ovs.length){const r=cleanUp(ink,w,h,TS.border,TS.words,ovs);cleanInfo=r;grp=r.grp;if(grp){rmv=new ImageData(w,h);for(let i=0;i<n;i++)if(grp[i]){rmv.data[i*4+3]=Math.round(Math.max(ink[i],.5)*255);ink[i]=0}}}
   /* thicker or thinner */
   if(TS.thick){const r=Math.max(1,Math.round(Math.abs(TS.thick)*M/1400));ink=minmax(ink,w,h,r,TS.thick>0)}
   /* smooth the edges */
@@ -1495,7 +1696,7 @@ function traceInner(){
   if(EXC.width!==Math.ceil(w/2)||EXC.height!==Math.ceil(h/2))excReset(w,h);
   if(excA){const ew=EXC.width;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=excA[(y>>1)*ew+(x>>1)];if(e)ink[y*w+x]*=1-e/255}}
   const o=new ImageData(w,h);for(let i=0;i<n;i++)o.data[i*4+3]=Math.round(ink[i]*255);
-  traced={w,h,o};drawPreview();
+  traced={w,h,o,rm:rmv,grp};drawPreview();cleanStatus();
 }
 const LINEBLUE='#1460ff';
 let PV=Object.assign({mode:'over',op:40},pref.pv||{});
@@ -1506,6 +1707,7 @@ function drawPreview(){
   const t=TC;t.width=w;t.height=h;const tx=t.getContext('2d');tx.putImageData(traced.o,0,0);
   if(PV.mode==='over'){vx.globalAlpha=PV.op/100;drawSrc(vx,w,h);vx.globalAlpha=1;tx.globalCompositeOperation='source-in';tx.fillStyle=LINEBLUE;tx.fillRect(0,0,w,h);tx.globalCompositeOperation='source-over'}
   vx.drawImage(t,0,0);t.width=t.height=1;
+  if(traced.rm&&PV.mode!=='side'){t.width=w;t.height=h;const rx=t.getContext('2d');rx.putImageData(traced.rm,0,0);rx.globalCompositeOperation='source-in';rx.fillStyle='#ff3b30';rx.fillRect(0,0,w,h);vx.globalAlpha=.4;vx.drawImage(t,0,0);vx.globalAlpha=1;t.width=t.height=1}
   if(excA){vx.globalAlpha=.3;vx.drawImage(EXC,0,0,w,h);vx.globalAlpha=1}
   const ph=$('ln-photo');$('pvw2').hidden=PV.mode!=='side';arrangeSide();
   if(PV.mode==='side'){ph.width=w;ph.height=h;const pc2=ph.getContext('2d');drawSrc(pc2,w,h);if(excA){pc2.globalAlpha=.3;pc2.drawImage(EXC,0,0,w,h);pc2.globalAlpha=1}}else{ph.width=ph.height=1}
@@ -1524,32 +1726,34 @@ $('pv-op').addEventListener('input',e=>{PV.op=+e.target.value;pref.pv=PV;savePre
 /* in side by side, both panes scroll together */
 let syncing=false;
 for(const [a,b] of [['pvw','pvw2'],['pvw2','pvw']])$(a).addEventListener('scroll',()=>{if(syncing)return;syncing=true;$(b).scrollLeft=$(a).scrollLeft;$(b).scrollTop=$(a).scrollTop;requestAnimationFrame(()=>syncing=false)});
-function trace(){
+function trace(tune){
   if(!src)return;traced=null;$('pv-busy').textContent='Updating…';
-  setTimeout(()=>{try{traceInner()}catch(err){traced=null;say('This photo could not be prepared'+(err&&err.message?' ('+err.message+')':'')+'. Try a smaller photo, or close other tabs and try again.',9000)}$('pv-busy').textContent=''},20);
+  setTimeout(()=>{try{if(tune&&TS.auto){try{autoTune()}catch{}syncTrace()}traceInner()}catch(err){traced=null;say('This photo could not be prepared'+(err&&err.message?' ('+err.message+')':'')+'. Try a smaller photo, or close other tabs and try again.',9000)}$('pv-busy').textContent=''},20);
 }
 /* ---------- removing lines from parts of the photo ---------- */
 const EXC=document.createElement('canvas'),ex=EXC.getContext('2d',{willReadFrequently:true});let excA=null,exStack=[],mk='off',mkDrag=null;
-function excReset(w,h){EXC.width=Math.ceil(w/2);EXC.height=Math.ceil(h/2);exStack=[];excA=null}
+function excReset(w,h){EXC.width=Math.ceil(w/2);EXC.height=Math.ceil(h/2);exStack=[];excA=null;ovs=[];hist=[]}
 function excRead(){const d=ex.getImageData(0,0,EXC.width,EXC.height).data,a=new Uint8Array(EXC.width*EXC.height);let any=false;for(let i=0;i<a.length;i++){a[i]=d[i*4+3];if(a[i])any=true}excA=any?a:null}
-function setMk(k){mk=k;for(const b of $('mk-mode').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('mk-szlab').hidden=k!=='brush';for(const id of ['pvw','pvw2'])$(id).classList.toggle('mark',k!=='off')}
-$('mk-mode').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setMk(b.dataset.k)};
+const MKHINT={off:'Tap a line to remove it. Tap a red part to bring it back.',brush:'Paint over lines to erase them.',box:'Drag a box over lines to erase them.',keep:'Drag a box around the part to keep. Everything outside it is erased.'};
+function setMk(k){mk=k;for(const b of $('mk-mode').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('mk-szlab').hidden=k!=='brush';$('mkHint').textContent=MKHINT[k]||'';for(const id of ['pvw','pvw2'])$(id).classList.toggle('mark',k!=='off')}
+$('mk-mode').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;if(b.dataset.k==='crop'){openCropper();return}setMk(mk===b.dataset.k&&mk!=='off'?'off':b.dataset.k)};
 function prevPos(c,e){const r=c.getBoundingClientRect(),zoom=$('pvw').classList.contains('zoom');let s,ox=0,oy=0;
   if(zoom)s=r.width/c.width;else{s=Math.min(r.width/c.width,r.height/c.height);ox=(r.width-c.width*s)/2;oy=(r.height-c.height*s)/2}
   return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s,s}}
-function mkSave(){exStack.push(ex.getImageData(0,0,EXC.width,EXC.height));if(exStack.length>12)exStack.shift()}
+function mkSave(){exStack.push(ex.getImageData(0,0,EXC.width,EXC.height));hist.push({t:'ex'});if(exStack.length>12)exStack.shift()}
+function unSave(){exStack.pop();hist.pop()}
 function mkApply(){excRead();trace()}
 for(const c of [$('ln-prev'),$('ln-photo')]){
   c.addEventListener('pointerdown',e=>{if(mk==='off'||!traced)return;e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch{}const p=prevPos(c,e);mkSave();mkDrag={c,p0:p,last:p,cx:e.clientX,cy:e.clientY};
     if(mk==='brush'){mkBrush(p,p)}else{/* box, keep only and crop all drag a rectangle */const r=document.createElement('div');r.className='mkrect';c.parentElement.append(r);mkDrag.rect=r;mkRect(e)}});
   c.addEventListener('pointermove',e=>{if(!mkDrag||mkDrag.c!==c)return;const p=prevPos(c,e);if(mk==='brush'){mkBrush(mkDrag.last,p);mkDrag.last=p}else mkRect(e)});
   const end=e=>{if(!mkDrag||mkDrag.c!==c)return;const d=mkDrag;mkDrag=null;markEnd=Date.now();
-    if(mk==='crop'){d.rect.remove();exStack.pop();const p=prevPos(c,e),W0=c.width,H0=c.height;
+    if(mk==='crop'){d.rect.remove();unSave();const p=prevPos(c,e),W0=c.width,H0=c.height;
       const fx0=Math.max(0,Math.min(d.p0.x,p.x)/W0),fy0=Math.max(0,Math.min(d.p0.y,p.y)/H0),fx1=Math.min(1,Math.max(d.p0.x,p.x)/W0),fy1=Math.min(1,Math.max(d.p0.y,p.y)/H0);
       if(fx1-fx0<.03||fy1-fy0<.03)return;const C=crop||{x:0,y:0,w:1,h:1};crop={x:C.x+fx0*C.w,y:C.y+fy0*C.h,w:(fx1-fx0)*C.w,h:(fy1-fy0)*C.h};
-      EXC.width=EXC.height=1;excA=null;exStack=[];$('mk-uncrop').hidden=false;setMk('off');trace();return}
+      EXC.width=EXC.height=1;excA=null;exStack=[];ovs=[];hist=[];$('mk-uncrop').hidden=false;setMk('off');trace(true);return}
     if(mk==='box'||mk==='keep'){d.rect.remove();const p=prevPos(c,e),x0=Math.min(d.p0.x,p.x)/2,y0=Math.min(d.p0.y,p.y)/2,x1=Math.max(d.p0.x,p.x)/2,y1=Math.max(d.p0.y,p.y)/2;
-      if(Math.abs(x1-x0)<2||Math.abs(y1-y0)<2){exStack.pop();return}
+      if(Math.abs(x1-x0)<2||Math.abs(y1-y0)<2){unSave();return}
       ex.fillStyle='#ff3b30';if(mk==='box')ex.fillRect(x0,y0,x1-x0,y1-y0);else{ex.beginPath();ex.rect(0,0,EXC.width,EXC.height);ex.rect(x0,y0,x1-x0,y1-y0);ex.fill('evenodd')}}
     mkApply()};
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
@@ -1559,21 +1763,39 @@ function mkBrush(a,b){const sz=+$('mk-size').value/a.s;ex.strokeStyle='#ff3b30';
   const vx=mkDrag.c.getContext('2d');vx.save();vx.strokeStyle='rgba(255,59,48,.3)';vx.lineCap='round';vx.lineWidth=sz;vx.beginPath();vx.moveTo(a.x,a.y);vx.lineTo(b.x+.01,b.y);vx.stroke();vx.restore()}
 function mkRect(e){const d=mkDrag,host=d.c.parentElement.getBoundingClientRect(),sl=d.c.parentElement.scrollLeft,st2=d.c.parentElement.scrollTop;
   Object.assign(d.rect.style,{left:Math.min(d.cx,e.clientX)-host.left+sl+'px',top:Math.min(d.cy,e.clientY)-host.top+st2+'px',width:Math.abs(e.clientX-d.cx)+'px',height:Math.abs(e.clientY-d.cy)+'px'})}
-$('mk-uncrop').onclick=()=>{crop=null;EXC.width=EXC.height=1;excA=null;exStack=[];$('mk-uncrop').hidden=true;trace()};
-$('mk-undo').onclick=()=>{const s2=exStack.pop();if(!s2)return;ex.putImageData(s2,0,0);mkApply()};
-$('mk-clear').onclick=()=>{if(!excA)return;mkSave();ex.clearRect(0,0,EXC.width,EXC.height);mkApply()};
+$('mk-uncrop').onclick=()=>{crop=null;EXC.width=EXC.height=1;excA=null;exStack=[];ovs=[];hist=[];$('mk-uncrop').hidden=true;trace(true)};
+$('mk-undo').onclick=()=>{const a=hist.pop();if(!a){say('Nothing to undo.',2000);return}
+  if(a.t==='ov'){ovs.pop();trace();return}
+  const s2=exStack.pop();if(s2)ex.putImageData(s2,0,0);if(a.t==='clr')ovs=a.ovs;mkApply()};
+$('mk-clear').onclick=()=>{if(!excA&&!ovs.length)return;mkSave();hist[hist.length-1]={t:'clr',ovs};ovs=[];ex.clearRect(0,0,EXC.width,EXC.height);mkApply()};
 setMk('off');
 const TLBL={faint:v=>v+'%',dark:v=>v+'%',thick:v=>(v>0?'+':'')+v,speck:v=>v+'%',smooth:v=>['Off','Low','Medium','High'][v]};
 function syncTrace(){for(const k of ['faint','dark','thick','speck','smooth']){$('ts-'+k).value=TS[k];$('o-'+k).textContent=TLBL[k](TS[k])}
-  for(const b of $('ts-size').children)b.setAttribute('aria-pressed',+b.dataset.v===TS.size)}
+  for(const b of $('ts-size').children)b.setAttribute('aria-pressed',+b.dataset.v===TS.size);
+  for(const b of $('ts-auto').children)b.setAttribute('aria-pressed',(b.dataset.a==='1')===!!TS.auto);
+  $('o-auto').textContent=TS.auto?'Set up for this photo automatically.':'';$('manualBox').hidden=!!TS.auto;
+  for(const b of $('ts-clean').children)b.setAttribute('aria-pressed',!!TS[b.dataset.c])}
+function cleanStatus(){const r=cleanInfo,o=[];
+  if(TS.border)o.push(r&&r.border?'Border removed':'No border found');
+  if(TS.words)o.push(r&&r.words?(r.words===1?'1 line of words removed':r.words+' lines of words removed'):'No words found');
+  if(r&&r.grp)o.push('Removed parts show in red. Tap one to keep it.');
+  $('o-clean').textContent=o.join('. ').replace(/\.\./g,'.')}
 let tt;
 const retrace=()=>{pref.trace=TS;savePref();syncTrace();clearTimeout(tt);tt=setTimeout(trace,120)};
-for(const k of ['faint','dark','thick','speck','smooth'])$('ts-'+k).addEventListener('input',e=>{TS[k]=+e.target.value;retrace()});
-$('ts-size').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;TS.size=+b.dataset.v;retrace()};
-$('ts-reset').onclick=()=>{TS=Object.assign({},TDEF,{v:2});retrace()};
+for(const k of ['faint','dark','thick','speck','smooth'])$('ts-'+k).addEventListener('input',e=>{TS[k]=+e.target.value;TS.auto=false;retrace()});
+$('ts-size').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;TS.size=+b.dataset.v;TS.auto=false;retrace()};
+$('ts-auto').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;TS.auto=b.dataset.a==='1';pref.trace=TS;savePref();syncTrace();if(TS.auto)trace(true)};
+$('ts-clean').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;TS[b.dataset.c]=!TS[b.dataset.c];retrace()};
+$('ts-reset').onclick=()=>{TS=Object.assign({},TDEF,{v:2,border:TS.border,words:TS.words,auto:true});pref.trace=TS;savePref();syncTrace();trace(true)};
 $('pv-zoom').onclick=()=>{const z=$('pvw').classList.toggle('zoom');$('pvw2').classList.toggle('zoom',z);$('pv-zoom').setAttribute('aria-pressed',z);$('pv-zoom').textContent=z?'Fit':'Full size';drawPreview()};
 let markEnd=0;
-$('ln-prev').onclick=()=>{if(mk==='off'&&Date.now()-markEnd>400)$('pv-zoom').click()};$('ln-photo').onclick=()=>{if(mk==='off'&&Date.now()-markEnd>400)$('pv-zoom').click()};
+/* tap a line to take it away, or tap something shown in red to keep it */
+function pickAt(c,e){if(mk!=='off'||!traced||Date.now()-markEnd<400)return;const p=prevPos(c,e),w=traced.w,h=traced.h;if(p.x<0||p.y<0||p.x>=w||p.y>=h)return;
+  const r=Math.max(6,Math.round(Math.max(w,h)*.012)),a=traced.o.data,g=traced.grp;let red=false,ink=false;
+  for(let y=Math.max(0,Math.round(p.y)-r);y<=Math.min(h-1,Math.round(p.y)+r);y++)for(let x=Math.max(0,Math.round(p.x)-r);x<=Math.min(w-1,Math.round(p.x)+r);x++){const q=y*w+x;if(g&&g[q])red=true;else if(a[q*4+3]>40)ink=true}
+  if(!red&&!ink){say('Tap right on a line.',1800);return}
+  ovs.push({x:p.x/w,y:p.y/h,keep:red});hist.push({t:'ov'});trace()}
+$('ln-prev').onclick=e=>pickAt($('ln-prev'),e);$('ln-photo').onclick=e=>pickAt($('ln-photo'),e);
 syncTrace();
 $('ln-cancel').onclick=()=>{queue=[];qTotal=0;$('lineDlg').classList.remove('showall');$('lineDlg').close();src=null;traced=null;tcache=null;const pv=$('ln-prev');pv.width=pv.height=1};
 $('ln-more').onclick=()=>$('lineDlg').classList.add('showall');
@@ -1581,7 +1803,7 @@ $('ln-all').onclick=async()=>{
   const btn=$('ln-all');btn.disabled=true;let n=0,bad=0;
   try{await savePageQuietly($('nameIn').value.trim());n++}catch{bad++}
   while(queue.length){const f=queue.shift();btn.textContent=`Adding… ${n+bad+1} of ${qTotal}`;await new Promise(r=>setTimeout(r,30));
-    try{const im=await openPicture(f);src=im;tcache=null;crop=null;EXC.width=EXC.height=1;excA=null;exStack=[];traced=null;traceInner();await savePageQuietly(fileName(f));n++}catch{bad++}}
+    try{const im=await openPicture(f);src=autoFrame(im)||im;tcache=null;crop=null;EXC.width=EXC.height=1;excA=null;exStack=[];ovs=[];hist=[];traced=null;if(TS.auto){try{autoTune()}catch{}}traceInner();await savePageQuietly(fileName(f));n++}catch{bad++}}
   btn.disabled=false;queue=[];qTotal=0;src=null;traced=null;tcache=null;$('lineDlg').classList.remove('showall');$('lineDlg').close();{const pv=$('ln-prev');pv.width=pv.height=1}
   renderGallery();say(`Added ${n} page${n===1?'':'s'}.`+(bad?` ${bad} photo${bad===1?'':'s'} could not be opened.`:''),6000)};
 $('ln-use').onclick=async()=>{
@@ -1597,6 +1819,141 @@ $('ln-use').onclick=async()=>{
 
 
 
+
+
+/* ---------- compact, lossless storage of colored pictures ----------
+   Each picture is stored as a list of the colors it uses (most common first) and, for every pixel,
+   which color it is, packed and compressed. Nothing is lost; crayon-heavy pages take about half the space of PNG. */
+const PACK=typeof CompressionStream!=='undefined'&&typeof DecompressionStream!=='undefined';
+async function packCanvas(c){if(!PACK)return toBlob(c,'image/png');
+  try{const w=c.width,h=c.height,n=w*h,id=c.getContext('2d').getImageData(0,0,w,h),px32=new Uint32Array(id.data.buffer);
+    /* count colors with a small open-addressing table */
+    let cap=1<<16,keys=new Uint32Array(cap),cnt=new Uint32Array(cap),used=new Uint8Array(cap),size=0;const slot=new Int32Array(n);
+    const find=k=>{let h2=Math.imul(k,0x9E3779B1)>>>(32-Math.log2(cap));while(used[h2]&&keys[h2]!==k)h2=(h2+1)&(cap-1);return h2};
+    const grow=()=>{const ok=keys,oc=cnt,ou=used;cap<<=1;keys=new Uint32Array(cap);cnt=new Uint32Array(cap);used=new Uint8Array(cap);for(let i=0;i<ok.length;i++)if(ou[i]){const t=find(ok[i]);keys[t]=ok[i];cnt[t]=oc[i];used[t]=1}};
+    for(let i=0;i<n;i++){const k=px32[i];let t=find(k);if(!used[t]){if(size*2>=cap){grow();t=find(k)}used[t]=1;keys[t]=k;size++}cnt[t]++}
+    if(size>16777215)return toBlob(c,'image/png');
+    const order=[];for(let i=0;i<cap;i++)if(used[i])order.push(i);order.sort((a,b)=>cnt[b]-cnt[a]);
+    const rank=new Uint32Array(cap);order.forEach((t,r)=>rank[t]=r);
+    const pal=new Uint32Array(order.length);order.forEach((t,r)=>pal[r]=keys[t]);
+    const out=new Uint8Array(n*4);let o=0;for(let i=0;i<n;i++){const r=rank[find(px32[i])];if(r<255)out[o++]=r;else{out[o++]=255;out[o++]=r&255;out[o++]=(r>>8)&255;out[o++]=r>>16}}
+    const z=await new Response(new Blob([out.subarray(0,o)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+    const head=new Uint32Array([0x31504943,w,h,pal.length]);/* 'CIP1' */
+    return new Blob([head,pal,z],{type:'application/x-colorin-picture'})}
+  catch{return toBlob(c,'image/png')}}
+/* a saved picture, ready to draw: compact pictures are unpacked, older PNG pictures load as before */
+async function loadPic(blob){const head=new Uint32Array(await blob.slice(0,16).arrayBuffer());
+  if(head[0]!==0x31504943){const u=URL.createObjectURL(new Blob([blob],{type:'image/png'}));try{return await loadImg(u)}finally{URL.revokeObjectURL(u)}}
+  const w=head[1],h=head[2],np=head[3],pal=new Uint32Array(await blob.slice(16,16+np*4).arrayBuffer());
+  const raw=new Uint8Array(await new Response(blob.slice(16+np*4).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),id=x.createImageData(w,h),px32=new Uint32Array(id.data.buffer),n=w*h;
+  for(let i=0,o=0;i<n;i++){let r=raw[o++];if(r===255){r=raw[o]|(raw[o+1]<<8)|(raw[o+2]<<16);o+=3}px32[i]=pal[r]}
+  x.putImageData(id,0,0);return c}
+
+/* ---------- finding the page in a photo: straighten it and crop away the table, hands and anything else ---------- */
+function solveH(src,dst){/* the 3x3 map taking the 4 src points to the 4 dst points */
+  const A=[],B=[];for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
+  for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[B[c],B[p]]=[B[p],B[c]];
+    for(let r=0;r<8;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<8;k++)A[r][k]-=f*A[c][k];B[r]-=f*B[c]}}
+  return B.map((b,i)=>b/A[i][i]).concat([1])}
+function findPage(im){return findPageBy(im,'light')||findPageBy(im,'plain')}
+function findPageBy(im,how){
+  const S=Math.min(1,560/Math.max(im.width,im.height)),w=Math.max(8,Math.round(im.width*S)),h=Math.max(8,Math.round(im.height*S)),n=w*h;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h).data;c.width=c.height=0;
+  const L=new Float32Array(n),Sa=new Float32Array(n);const hist=new Uint32Array(256);
+  for(let i=0;i<n;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);L[i]=.299*r+.587*g+.114*b;Sa[i]=mx?(mx-mn)/mx:0;hist[L[i]|0]++}
+  /* plain: paper is less colorful than a wooden or beige table even when just as bright */
+  if(how==='plain'){hist.fill(0);for(let i=0;i<n;i++)hist[Math.min(255,Sa[i]*255|0)]++}
+  /* Otsu: the value that best separates paper from what's around it */
+  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,thr=128;for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;thr=t}}
+  /* paper: bright and not very colorful (cream is fine) */
+  const P=new Uint8Array(n);if(how==='plain'){const t2=thr/255;if(t2<.04||t2>.5)return null;for(let i=0;i<n;i++)P[i]=Sa[i]<t2&&L[i]>90?1:0}else for(let i=0;i<n;i++)P[i]=L[i]>thr&&Sa[i]<.32?1:0;
+  /* close small dark marks (the drawing itself) so the sheet reads as one piece */
+  const morph=(m,r,grow)=>{let a=m;for(let k=0;k<r;k++){const o=a.slice();for(let i=0;i<n;i++){const xx=i%w;const nb=[xx>0?a[i-1]:a[i],xx<w-1?a[i+1]:a[i],i>=w?a[i-w]:a[i],i<n-w?a[i+w]:a[i]];o[i]=grow?(a[i]||nb[0]||nb[1]||nb[2]||nb[3]?1:0):(a[i]&&nb[0]&&nb[1]&&nb[2]&&nb[3]?1:0)}a=o}return a};
+  const r=Math.max(2,Math.round(Math.max(w,h)/140));let M=morph(morph(P,r,true),r,false);
+  /* the biggest bright piece */
+  const lab=new Int32Array(n).fill(-1),st=new Int32Array(n);let bestL=-1,bestA=0,id=0;
+  for(let i=0;i<n;i++){if(!M[i]||lab[i]>=0)continue;let k=0,a=0;st[k++]=i;lab[i]=id;while(k){const p=st[--k];a++;const xx=p%w;for(const q of [xx>0?p-1:-1,xx<w-1?p+1:-1,p-w,p+w])if(q>=0&&q<n&&M[q]&&lab[q]<0){lab[q]=id;st[k++]=q}}if(a>bestA){bestA=a;bestL=id}id++}
+  if(bestL<0)return null;
+  /* fill holes: anything not reachable from the photo's edge without crossing the sheet is part of the sheet */
+  const out=new Uint8Array(n);let k=0;for(let i=0;i<n;i++){const xx=i%w,yy=(i/w)|0;if((xx===0||yy===0||xx===w-1||yy===h-1)&&lab[i]!==bestL){out[i]=1;st[k++]=i}}
+  while(k){const p=st[--k],xx=p%w;for(const q of [xx>0?p-1:-1,xx<w-1?p+1:-1,p-w,p+w])if(q>=0&&q<n&&!out[q]&&lab[q]!==bestL){out[q]=1;st[k++]=q}}
+  let area=0;for(let i=0;i<n;i++)if(!out[i])area++;const frac=area/n;
+  if(frac>.92||frac<.12)return null;/* the page already fills the photo, or nothing clear was found */
+  /* corners: the sheet's points furthest toward each corner direction */
+  let tl=[0,0,1e9],tr=[0,0,-1e9],br=[0,0,-1e9],bl=[0,0,1e9];
+  for(let i=0;i<n;i++){if(out[i])continue;const xx=i%w,yy=(i/w)|0,s1=xx+yy,s2=xx-yy;if(s1<tl[2])tl=[xx,yy,s1];if(s1>br[2])br=[xx,yy,s1];if(s2>tr[2])tr=[xx,yy,s2];if(s2<bl[2])bl=[xx,yy,s2]}
+  let Q=[tl,tr,br,bl].map(p=>[p[0],p[1]]);
+  const qa=Math.abs(Q.reduce((s0,p,i)=>{const q=Q[(i+1)%4];return s0+p[0]*q[1]-q[0]*p[1]},0))/2;
+  /* if four corners don't describe the sheet well (very rotated or torn), just crop to its box */
+  if(qa<area*.82||qa>area*1.18){let x0=w,y0=h,x1=0,y1=0;for(let i=0;i<n;i++){if(out[i])continue;const xx=i%w,yy=(i/w)|0;if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}Q=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}
+  /* pull the corners in a touch so no table edge survives */
+  const cx=Q.reduce((a,p)=>a+p[0],0)/4,cy=Q.reduce((a,p)=>a+p[1],0)/4,inset=.012;Q=Q.map(([px2,py2])=>[(px2+(cx-px2)*inset)/S,(py2+(cy-py2)*inset)/S]);
+  return Q}
+/* map the found sheet onto a flat rectangle */
+function flattenPage(im,Q){const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  let ow=(dist(Q[0],Q[1])+dist(Q[3],Q[2]))/2,oh=(dist(Q[0],Q[3])+dist(Q[1],Q[2]))/2;const k=Math.min(1,2600/Math.max(ow,oh));ow=Math.round(ow*k);oh=Math.round(oh*k);
+  /* read the photo at a size that keeps detail without using too much memory */
+  const sk=Math.min(1,3000/Math.max(im.width,im.height)),sw=Math.round(im.width*sk),sh=Math.round(im.height*sk);
+  const sc=document.createElement('canvas');sc.width=sw;sc.height=sh;const sx2=sc.getContext('2d',{willReadFrequently:true});sx2.drawImage(im,0,0,sw,sh);const sd=sx2.getImageData(0,0,sw,sh).data;sc.width=sc.height=0;
+  const Hm=solveH([[0,0],[ow,0],[ow,oh],[0,oh]],Q.map(([a,b])=>[a*sk,b*sk]));
+  const oc=document.createElement('canvas');oc.width=ow;oc.height=oh;const ox=oc.getContext('2d'),od=ox.createImageData(ow,oh),o=od.data;
+  for(let v=0;v<oh;v++)for(let u=0;u<ow;u++){const z=Hm[6]*u+Hm[7]*v+1,X=(Hm[0]*u+Hm[1]*v+Hm[2])/z,Y=(Hm[3]*u+Hm[4]*v+Hm[5])/z;
+    const x0=Math.max(0,Math.min(sw-2,X|0)),y0=Math.max(0,Math.min(sh-2,Y|0)),fx=Math.min(1,Math.max(0,X-x0)),fy=Math.min(1,Math.max(0,Y-y0)),q=(v*ow+u)*4,a=(y0*sw+x0)*4,b=a+4,c=a+sw*4,d=c+4;
+    for(let ch=0;ch<3;ch++)o[q+ch]=(sd[a+ch]*(1-fx)+sd[b+ch]*fx)*(1-fy)+(sd[c+ch]*(1-fx)+sd[d+ch]*fx)*fy;o[q+3]=255}
+  ox.putImageData(od,0,0);return oc}
+function autoFrame(im){try{const Q=findPage(im);if(!Q)return null;const c=flattenPage(im,Q);return c.width>40&&c.height>40?c:null}catch{return null}}
+function noteFrame(){const q=src&&src.Q;$('autoNote').hidden=!src;$('autoTxt').textContent=q&&src.foundQ&&q===src.foundQ?'Found the page and straightened it.':q?'Cropped and straightened.':'Using the whole photo.';$('autoToggle').textContent=q?'Adjust':'Crop'}
+/* change which part of the photo is used; the corners are in the original photo */
+function useQuad(Q){const o=src.orig,nm=src.nm,found=src.foundQ;let next=o;
+  if(Q){try{next=flattenPage(o,Q)}catch{next=o;Q=null}}
+  src=next;src.orig=o;src.nm=nm;src.foundQ=found;src.Q=Q;noteFrame();
+  tcache=null;crop=null;EXC.width=EXC.height=1;excA=null;exStack=[];ovs=[];hist=[];traced=null;try{trace(true)}catch{}}
+$('autoToggle').onclick=()=>openCropper();
+/* ---------- crop editor: four corners you can drag anywhere, so a tilted page comes out straight ---------- */
+const CR={Q:null,f:1,ox:0,oy:0,drag:null};
+function wholeQ(o){return[[0,0],[o.width,0],[o.width,o.height],[0,o.height]]}
+function openCropper(){if(!src||!src.orig)return;const o=src.orig;CR.Q=(src.Q||wholeQ(o)).map(p=>p.slice());$('crFound').hidden=!src.foundQ;$('cropper').hidden=false;requestAnimationFrame(drawCropper)}
+function closeCropper(){$('cropper').hidden=true;const c=$('crCan');c.width=c.height=1}
+function drawCropper(){if($('cropper').hidden)return;const o=src.orig,st=$('crStage'),r=st.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=r.width,H=r.height,pad=26;
+  const f=Math.min((W-2*pad)/o.width,(H-2*pad)/o.height);CR.f=f;CR.ox=(W-o.width*f)/2;CR.oy=(H-o.height*f)/2;
+  const c=$('crCan');if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);x.imageSmoothingQuality='high';x.drawImage(o,CR.ox,CR.oy,o.width*f,o.height*f);
+  const P=CR.Q.map(([a,b])=>[CR.ox+a*f,CR.oy+b*f]),pt=p=>p[0].toFixed(1)+','+p[1].toFixed(1),L=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  let g='';for(const t of [1/3,2/3]){g+=`<line x1="${L(P[0],P[1],t)[0]}" y1="${L(P[0],P[1],t)[1]}" x2="${L(P[3],P[2],t)[0]}" y2="${L(P[3],P[2],t)[1]}"/><line x1="${L(P[0],P[3],t)[0]}" y1="${L(P[0],P[3],t)[1]}" x2="${L(P[1],P[2],t)[0]}" y2="${L(P[1],P[2],t)[1]}"/>`}
+  const mid=i=>L(P[i],P[(i+1)%4],.5),top=mid(0),ctr=[P.reduce((a,p)=>a+p[0],0)/4,P.reduce((a,p)=>a+p[1],0)/4],tv=[ctr[0]-top[0],ctr[1]-top[1]],tl=Math.hypot(...tv)||1,tp=[top[0]+tv[0]/tl*22,top[1]+tv[1]/tl*22];
+  let hs='';for(let i=0;i<4;i++){const m=mid(i),a=P[i],b=P[(i+1)%4],ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;hs+=`<rect x="${m[0]-16}" y="${m[1]-5}" width="32" height="10" rx="5" transform="rotate(${ang} ${m[0]} ${m[1]})" class="eh"/>`}
+  for(const p of P)hs+=`<circle cx="${p[0]}" cy="${p[1]}" r="13" class="ch"/>`;
+  $('crSvg').innerHTML=`<path d="M0,0H${W}V${H}H0Z M${P.map(pt).join('L')}Z" fill="rgba(0,0,0,.5)" fill-rule="evenodd"/><g stroke="rgba(255,255,255,.55)" stroke-width="1">${g}</g><path d="M${P.map(pt).join('L')}Z" fill="none" stroke="#fff" stroke-width="2.5"/><g fill="#fff" stroke="#1d1e22" stroke-width="2">${hs}</g><text x="${tp[0]}" y="${tp[1]}" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-weight="800" font-size="13" style="paint-order:stroke" stroke="rgba(0,0,0,.6)" stroke-width="3">Top</text>`}
+function crLoupe(p){const lp=$('crLoupe'),o=src.orig,x=lp.getContext('2d'),st=$('crStage').getBoundingClientRect(),cx=CR.ox+p[0]*CR.f,R=40/CR.f;
+  lp.hidden=false;lp.style.left=cx<st.width/2?(st.width-130)+'px':'10px';
+  x.fillStyle='#2b2d33';x.fillRect(0,0,240,240);x.imageSmoothingQuality='high';x.drawImage(o,p[0]-R/2,p[1]-R/2,R,R,0,0,240,240);
+  x.strokeStyle='#ff3b30';x.lineWidth=3;x.beginPath();x.moveTo(120,92);x.lineTo(120,148);x.moveTo(92,120);x.lineTo(148,120);x.stroke()}
+{const st=$('crStage');
+  const toImg=e=>{const r=st.getBoundingClientRect();return[(e.clientX-r.left-CR.ox)/CR.f,(e.clientY-r.top-CR.oy)/CR.f]};
+  const inside=(Q,p)=>{let s0=0;for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4],c=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);if(c!==0){if(!s0)s0=Math.sign(c);else if(Math.sign(c)!==s0)return false}}return true};
+  st.addEventListener('pointerdown',e=>{if(CR.drag)return;const p=toImg(e),Q=CR.Q,tol=34/CR.f;let best=null,bd=tol;
+    Q.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;best={t:'c',i}}});
+    if(!best)for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4],m=[(a[0]+b[0])/2,(a[1]+b[1])/2],d=Math.hypot(m[0]-p[0],m[1]-p[1]);if(d<bd){bd=d;best={t:'e',i}}}
+    if(!best&&inside(Q,p))best={t:'m'};if(!best)return;
+    e.preventDefault();try{st.setPointerCapture(e.pointerId)}catch{}CR.drag=Object.assign(best,{id:e.pointerId,p0:p,Q0:Q.map(q=>q.slice())});if(best.t==='c')crLoupe(Q[best.i])});
+  st.addEventListener('pointermove',e=>{const d=CR.drag;if(!d||d.id!==e.pointerId)return;const o=src.orig,p=toImg(e),cl=(v,m)=>Math.max(0,Math.min(m,v));let dx=p[0]-d.p0[0],dy=p[1]-d.p0[1];
+    if(d.t==='m'){const xs=d.Q0.map(q=>q[0]),ys=d.Q0.map(q=>q[1]);dx=cl(dx+Math.min(...xs),o.width-(Math.max(...xs)-Math.min(...xs)))-Math.min(...xs);dy=cl(dy+Math.min(...ys),o.height-(Math.max(...ys)-Math.min(...ys)))-Math.min(...ys)}
+    const idx=d.t==='c'?[d.i]:d.t==='e'?[d.i,(d.i+1)%4]:[0,1,2,3];
+    for(const i of idx)CR.Q[i]=[cl(d.Q0[i][0]+dx,o.width),cl(d.Q0[i][1]+dy,o.height)];
+    if(d.t==='c')crLoupe(CR.Q[d.i]);drawCropper()});
+  const up=e=>{if(CR.drag&&CR.drag.id===e.pointerId){CR.drag=null;$('crLoupe').hidden=true}};
+  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  new ResizeObserver(()=>drawCropper()).observe(st)}
+$('crWhole').onclick=()=>{CR.Q=wholeQ(src.orig);drawCropper()};
+$('crFound').onclick=()=>{if(src.foundQ){CR.Q=src.foundQ.map(p=>p.slice());drawCropper()}};
+$('crRot').onclick=()=>{const Q=CR.Q;CR.Q=[Q[3],Q[0],Q[1],Q[2]];drawCropper()};
+$('crCancel').onclick=closeCropper;
+$('crDone').onclick=()=>{const o=src.orig,Q=CR.Q,W=wholeQ(o),same=Q.every((p,i)=>Math.hypot(p[0]-W[i][0],p[1]-W[i][1])<2);
+  /* the corners must make a proper four-sided shape */
+  let s0=0,ok=true;for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4],c=Q[(i+2)%4],cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(!s0)s0=Math.sign(cr);else if(Math.sign(cr)!==s0)ok=false}
+  if(!ok){say('The corners cross over. Drag them back so they make a four-sided shape.',4000);return}
+  closeCropper();useQuad(same?null:(Q===src.Q?Q:Q.map(p=>p.slice())))};
 
 /* ---------- selection and staying inside a shape ---------- */
 let SEL=null,selHow=pref.selHow==='lasso'?'lasso':'tap';
@@ -1679,6 +2036,64 @@ function previewSel(m){sx.clearRect(0,0,W,H);drawSel();if(selc.width!==W)return;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x;if(!m[p])continue;let edge=false;for(let k=1;k<=th&&!edge;k++)if((x>=k&&!m[p-k])||(x<W-k&&!m[p+k])||(y>=k&&!m[p-k*W])||(y<H-k&&!m[p+k*W]))edge=true;
     if(edge){const blue=((x+y)/(th*4)|0)%2===0;d[p*4]=blue?47:255;d[p*4+1]=blue?124:255;d[p*4+2]=blue?246:255;d[p*4+3]=255}}selx.putImageData(img,0,0)}
 function applySnapSel(m){if(!SEL)SEL=new Uint8Array(N);for(let p=0;p<N;p++)if(m[p])SEL[p]=1;drawSel()}
+
+/* ---------- backup and restore: every page and book in one zip file ---------- */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+/* a plain zip (files stored as they are): any computer can open it, and the app reads it back */
+async function zipWrite(files){const parts=[],cen=[];let off=0;const enc=new TextEncoder();
+  for(const f of files){const name=enc.encode(f.name),data=new Uint8Array(await f.blob.arrayBuffer()),crc=crc32(data),sz=data.length;
+    const lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,name.length,true);
+    parts.push(lh.buffer,name,data);
+    const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,name.length,true);ch.setUint32(42,off,true);
+    cen.push(ch.buffer,name);off+=30+name.length+sz}
+  const cs=cen.reduce((n,x)=>n+x.byteLength,0),end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cen,end.buffer],{type:'application/zip'})}
+async function zipRead(file){const tail=new DataView(await file.slice(Math.max(0,file.size-65557)).arrayBuffer());let e=-1;for(let i=tail.byteLength-22;i>=0;i--)if(tail.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('not zip');const n=tail.getUint16(e+10,true),cs=tail.getUint32(e+12,true),co=tail.getUint32(e+16,true);
+  const cd=new DataView(await file.slice(co,co+cs).arrayBuffer()),dec=new TextDecoder(),out={};let p=0;
+  for(let k=0;k<n;k++){const meth=cd.getUint16(p+10,true),sz=cd.getUint32(p+20,true),nl=cd.getUint16(p+28,true),xl=cd.getUint16(p+30,true),cl=cd.getUint16(p+32,true),lo=cd.getUint32(p+42,true);
+    const name=dec.decode(new Uint8Array(cd.buffer,p+46,nl));p+=46+nl+xl+cl;
+    const lh=new DataView(await file.slice(lo,lo+30).arrayBuffer()),start=lo+30+lh.getUint16(26,true)+lh.getUint16(28,true);
+    out[name]={meth,blob:file.slice(start,start+(meth===0?sz:cd.getUint32(p-46-nl-xl-cl+20,true)))}}return out}
+async function makeBackup(){const recs=await Store.list().catch(()=>pages);const files=[],meta=[];
+  const put=(path,b)=>{if(!b)return null;files.push({name:path,blob:b});return path};
+  for(const p of recs){if(!p.linesBlob)continue;const dir=`pages/${p.id}/`;const m={id:p.id,name:p.name,updated:p.updated,w:p.w,h:p.h,book:p.book||null,bookOrder:p.bookOrder||null,
+      lines:put(dir+'lines.png',p.linesBlob),paint:put(dir+'colors.bin',p.paintBlob),thumb:put(dir+'preview.jpg',p.thumbBlob),fence:put(dir+'fences.png',p.fenceBlob)};
+    if(p.layers)m.layers=p.layers.map((l,i)=>({id:l.id,name:l.name,vis:l.vis,op:l.op,blob:put(dir+`layer-${i+1}.bin`,l.blob)}));meta.push(m)}
+  files.unshift({name:'color-in-backup.json',blob:new Blob([JSON.stringify({app:'Color In',v:1,made:Date.now(),books,pages:meta},null,1)])});
+  return{blob:await zipWrite(files),count:meta.length}}
+async function shareBackup(){say('Preparing your backup…',3000);
+  try{const {blob,count}=await makeBackup();if(!count){say('There are no pages to back up yet.');return}
+    const d=new Date(),name=`Color In backup ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.zip`;
+    const done=()=>{pref.lastBackup=Date.now();savePref();say(`Backed up ${count} page${count===1?'':'s'}. Keep the file somewhere safe, like Files or iCloud Drive.`,7000)};
+    /* inside claude.ai, files are saved through the viewer */
+    let dl=null;try{dl=window.claude&&window.claude.use?await Promise.race([window.claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),1500))]):null}catch{}
+    if(dl){try{await dl.save({filename:name,data:blob});done()}catch(e){if(!e||e.code!=='declined')say('The backup could not be saved here. Try again.',5000)}return}
+    const file=new File([blob],name,{type:'application/zip'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});done();return}catch(e){if(e&&e.name==='AbortError')return}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);done()}
+  catch{say('The backup could not be made. Try again.',5000)}}
+async function restoreBackup(file){
+  try{let Z;try{Z=await zipRead(file)}catch{say('That file is not a Color In backup.',5000);return}
+    const man=Z['color-in-backup.json'];if(!man){say('That file is not a Color In backup.',5000);return}
+    const data=JSON.parse(await man.blob.text());const get=path=>path&&Z[path]?new Blob([Z[path].blob]):null;
+    for(const bk of data.books||[])if(!books.some(b=>b.id===bk.id))books.push(bk);saveBooks();
+    let added=0,skipped=0;
+    for(const m of data.pages||[]){const ex=pages.find(q=>q.id===m.id);if(ex&&ex.updated===m.updated){skipped++;continue}
+      const p={id:ex?uid():m.id,name:ex?m.name+' (restored)':m.name,updated:m.updated||Date.now(),w:m.w,h:m.h,book:m.book,bookOrder:m.bookOrder};
+      const thumb=get(m.thumb);const b={lines:get(m.lines),paint:get(m.paint),thumb:thumb?new Blob([thumb],{type:'image/jpeg'}):null,fence:get(m.fence)||undefined,layers:m.layers?m.layers.map(l=>({id:l.id,name:l.name,vis:l.vis,op:l.op,blob:get(l.blob)})):null};
+      if(!b.lines||!b.paint||!b.thumb)continue;
+      await Store.save(p,b);p.thumbUrl=URL.createObjectURL(p.thumbBlob);pages.push(p);added++}
+    renderGallery();say(`Restored ${added} page${added===1?'':'s'}`+(skipped?` (${skipped} already here)`:'')+'.',6000)}
+  catch(e){say(e&&e.name==='QuotaExceededError'?'There is not enough room on this device to restore everything.':'That backup could not be read.',6000)}}
+const restoreIn=document.createElement('input');restoreIn.type='file';restoreIn.accept='.zip,application/zip';restoreIn.hidden=true;document.body.append(restoreIn);
+restoreIn.addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)restoreBackup(f)});
+const fmtMB=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+async function storageLine(el){const np=pages.filter(p=>p.linesBlob).length;let t=`${np} page${np===1?'':'s'} saved on this device.`;
+  try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();if(e.usage!=null)t+=` Using ${fmtMB(e.usage)}`+(e.quota?` of about ${fmtMB(e.quota)} available.`:'.')}}catch{}
+  try{const home=navigator.standalone||matchMedia('(display-mode: standalone)').matches;let kept=home;if(!kept&&navigator.storage&&navigator.storage.persisted)kept=await navigator.storage.persisted();if(!kept)t+=' Add Color In to your Home Screen so your pages are never cleared.'}catch{}
+  if(pref.lastBackup)t+=` Last backup: ${new Date(pref.lastBackup).toLocaleDateString()}.`;el.textContent=t}
 /* ---------- layers ---------- */
 const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4.1M6.6 6.6A17 17 0 002 12s3.6 7 10 7a10 10 0 005.4-1.6"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/></svg>';
 function saveWax(){const L=LAYERS[actL];if(L)L.wax={WAX,WAXC,DEPS,WAXPAL}}
@@ -1793,6 +2208,7 @@ $('gset').onclick=()=>sheet((body,fin)=>{
     el('div',{class:'row'},el('b',{text:'Coloring with fingers'}),segOf([['auto','Automatic'],['on','Always'],['off','Never']],pref.fingers||'auto',v=>{pref.fingers=v==='auto'?undefined:v;savePref()}),el('small',{text:'Automatic: fingers color until an Apple Pencil is used, then fingers only move and zoom the page so a resting hand won’t make marks. Tilt the pencil to shade with crayon or pencil. Tap with two fingers to undo.'})),
     el('div',{class:'row'},el('b',{text:'Turning the page'}),segOf([['on','Twist with two fingers'],['off','Buttons only']],pref.rotate===false?'off':'on',v=>{pref.rotate=v==='on';savePref()}),el('small',{text:'Twist two fingers to turn the page, or use the turn buttons beside the zoom. It clicks into place when straight. Tap the angle to straighten it.'})),
     el('div',{class:'row'},el('b',{text:'Lock deleting'}),segOf([['on','On'],['off','Off']],pref.lock===false?'off':'on',async v=>{if(v==='off'&&pref.lock!==false){fin();const ok=await grownUp('Turn off the lock on deleting pages and books?');if(ok){pref.lock=false;savePref();say('Deleting is unlocked.')}else say('Deleting is still locked.');return}pref.lock=v==='on';savePref()}),el('small',{text:'When on, a grown-up answers a quick sum before a page or book is deleted.'})),
+    (()=>{const sl=el('small',{text:'Checking storage…'});storageLine(sl);return el('div',{class:'row'},el('b',{text:'Your pages'}),sl,el('div',{class:'end',style:'justify-content:flex-start'},el('button',{class:'btn',type:'button',text:'Back up all pages',onclick:()=>{fin();shareBackup()}}),el('button',{class:'btn',type:'button',text:'Restore from a backup',onclick:()=>{fin();restoreIn.click()}})),el('small',{text:'A backup is one file with every page and book. Keep it in Files or iCloud Drive, and restore it here or on another iPad.'}))})(),
     el('div',{class:'row'},el('b',{text:'Tips'}),el('button',{class:'btn',type:'button',text:'Show the tips again',onclick:()=>{pref.tips={};savePref();fin();setTimeout(()=>maybeTips('gallery'),200)}})),
     el('div',{class:'end'},el('button',{class:'btn pri',type:'button',text:'Done',onclick:()=>fin()})))});
 /* ---------- first-time tips ---------- */

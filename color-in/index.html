@@ -202,6 +202,32 @@ body.simple .sw{min-height:46px}body.simple .pal{grid-template-columns:repeat(au
 body.simple #lineDlg:not(.showall) .lctl .field:nth-of-type(n+3),body.simple #lineDlg:not(.showall) #ts-reset,body.simple #lineDlg:not(.showall) .mkbar,body.simple #lineDlg:not(.showall) #pv-oplab{display:none}
 #ln-more{display:none;justify-self:start}body.simple #lineDlg:not(.showall) #ln-more{display:inline-flex}
 .qn{font-size:15px;color:var(--mute);font-weight:800;margin-left:6px}
+#b-layers{display:none}body.expert #b-layers{display:grid}
+#b-layers.lines{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+#bl-lbl{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-layers{max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain}
+.lylist{display:grid;gap:6px;margin:0 -4px;padding:0 4px}
+.lyrow{display:grid;grid-template-columns:36px 44px 1fr;align-items:center;gap:8px;padding:6px;border-radius:12px;border:1.5px solid transparent;cursor:pointer}
+.lyrow:hover{background:var(--bg)}
+.lyrow[aria-selected=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.lyrow .eye{width:36px;height:36px;border-radius:10px;border:0;background:none;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.lyrow .eye svg{width:20px;height:20px}.lyrow.off .eye{color:var(--mute)}.lyrow.off canvas,.lyrow.off .lyname{opacity:.45}
+.lyrow canvas{width:44px;height:33px;border-radius:5px;background:#fff;box-shadow:inset 0 0 0 1px var(--line),0 0 0 1px var(--line)}
+.lyrow.linesrow canvas{background:#fff}
+.lyname{font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lyname small{display:block;font-weight:700;font-size:12px;color:var(--mute)}
+.lyacts{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 0 2px}
+.lyacts .btn{min-height:36px;padding:4px 10px;font-size:13px}.lyacts .btn:disabled{opacity:.4;cursor:default}
+.lyacts .rng{flex:1 1 100%;display:flex;align-items:center;gap:10px}.lyacts .rng label{font-weight:800;font-size:13px;min-width:56px}.lyacts .rng input{flex:1}.lyacts .rng output{font-weight:800;font-size:13px;color:var(--mute);min-width:40px;text-align:right}
+.lyfoot{margin-top:10px}.lyfoot .btn{width:100%}
+.lyhint{margin:10px 0 0;color:var(--mute);font-size:13px;font-weight:700;line-height:1.4}.lyhint:empty{display:none}
+.lyedit{font-size:14px;font-weight:800;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);width:100%}
+.pick.zone{margin-top:12px;color:var(--ink)}.pick.zone input{width:22px;height:22px;accent-color:var(--acc)}
+#selc{opacity:1}
+.selchip{position:absolute;z-index:5;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 14px;box-shadow:0 8px 20px -12px #0006;font-weight:800;font-size:14px;white-space:nowrap;max-width:calc(100% - 24px)}
+.selchip span{overflow:hidden;text-overflow:ellipsis}.selchip button{border:0;border-radius:999px;background:var(--bg);font-weight:800;font-size:13px;padding:7px 12px;cursor:pointer;min-height:34px}
+.selchip::before{content:"";width:10px;height:10px;border-radius:3px;background:#2f7cf6;flex:none}
+body.simple [data-tool=select]{display:none!important}
 #color{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;height:100dvh}
 .cbar{display:flex;align-items:center;gap:8px;padding:8px max(2vw,12px);border-bottom:1px solid var(--line);background:var(--panel)}
 .cbar .name{flex:1 1 auto;font-weight:800;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
@@ -291,10 +317,13 @@ body.simple #lineDlg:not(.showall) .lctl .field:nth-of-type(n+3),body.simple #li
     <button class="btn ghost" id="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg><span class="lbl">Redo</span></button>
   </div>
   <div class="desk fill" id="desk">
-    <div class="paper" id="paper"><canvas id="paint"></canvas><canvas id="stroke"></canvas><canvas id="fence"></canvas><canvas id="lines"></canvas></div>
+    <div class="paper" id="paper"><canvas id="paint"></canvas><canvas id="stroke"></canvas><canvas id="fence"></canvas><canvas id="lines"></canvas><canvas id="selc"></canvas></div>
+    <div class="selchip" id="selChip" hidden><span id="selChipT">Selection on</span><button id="selChipX" type="button">Clear</button></div>
     <button class="dbtn" id="b-tools" title="Tools: tap to open, drag to move" aria-expanded="false" aria-controls="p-tools"><span id="bt-ico"></span><span id="bt-lbl">Fill</span></button>
     <button class="dbtn" id="b-colors" title="Color: tap to open, drag to move" aria-expanded="false" aria-controls="p-colors"><span class="dot" id="bc-dot"></span>Color</button>
     <button class="dbtn" id="b-smart" title="Smart fill: tap to open, drag to move" aria-expanded="false" aria-controls="p-smart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L15 9M17 3v4M15 5h4M20 10v2M19 11h2M9 3v2M8 4h2"/></svg><span id="bs-lbl">Smart</span></button>
+    <button class="dbtn" id="b-layers" title="Layers: tap to open, drag to move" aria-expanded="false" aria-controls="p-layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".5"/></svg><span id="bl-lbl">Layers</span></button>
+    <section class="pnl" id="p-layers" data-p="layers" hidden aria-label="Layers"><div class="ph"><h2>Layers</h2><div class="sides"></div></div><div class="lylist" id="lyList" role="listbox" aria-label="Layers"></div><div class="lyfoot"><button class="btn" id="lyAdd" type="button">+ New color layer</button></div><p class="lyhint" id="lyHint"></p></section>
     <section class="pnl" id="p-tools" data-p="tools" hidden aria-label="Tools">
       <div class="ph"><h2>Tools</h2><div class="sides"></div></div>
       <div class="tools">
@@ -307,17 +336,24 @@ body.simple #lineDlg:not(.showall) .lctl .field:nth-of-type(n+3),body.simple #li
           <button data-tool="blend" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/><path d="M12 7.2v9.6" stroke-dasharray="1.5 1.5"/></svg>Blend</button>
           <button data-tool="erase" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 20l-4-4 10-10 6 6-8 8z"/><path d="M8 20h12"/></svg>Eraser</button>
           <button data-tool="fence" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V7l2-3 2 3v13M15 20V7l2-3 2 3v13M3 10h18M3 16h18"/></svg>Fence</button>
+          <button data-tool="select" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2.6"><path d="M12 4c5 0 9 2.5 9 6s-4 6-9 6-9-2.5-9-6 4-6 9-6z"/><path d="M7 15.5c-1 2-1 4 1 5" stroke-dasharray="none"/></svg>Select</button>
           <button data-tool="move" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
       </div>
       <div class="opt" id="optFill"><div class="ftop">Fill style</div><div class="vis" id="fillStyle" role="group" aria-label="Fill style"><button data-fs="marker"><canvas width="128" height="64"></canvas>Marker</button><button data-fs="crayon"><canvas width="128" height="64"></canvas>Crayon</button><button data-fs="pencil"><canvas width="128" height="64"></canvas>Pencil</button><button data-fs="paint"><canvas width="128" height="64"></canvas>Paint</button></div><div class="rng oprow"><label for="opF">Opacity</label><input type="range" id="opF" min="10" max="100" step="5" value="100"><output id="opFOut">100%</output></div><p>Tap an area to fill it. Crayon, pencil and paint layer over color that is already there.</p></div>
       <div class="opt" id="optPaint" hidden><div class="ftop">Brush</div><div class="vis" id="paintStyle" role="group" aria-label="Brush"><button data-ps="water"><canvas width="128" height="64"></canvas>Water&shy;color</button><button data-ps="round"><canvas width="128" height="64"></canvas>Round</button><button data-ps="flat"><canvas width="128" height="64"></canvas>Flat</button><button data-ps="dry"><canvas width="128" height="64"></canvas>Dry</button><button data-ps="spray"><canvas width="128" height="64"></canvas>Spray</button></div></div>
       <div class="opt" id="optBrush" hidden>
-        <div class="szrow"><div class="szprev" aria-hidden="true"><i id="szDot"></i></div><div class="szcol"><div class="rng"><label for="size">Size</label><input type="range" id="size" min="2" max="80" value="18"><output id="sizeOut">18</output></div>
+        <div class="szrow"><div class="szprev" aria-hidden="true"><i id="szDot"></i></div><div class="szcol"><div class="rng"><label for="size">Size</label><input type="range" id="size" min="0" max="1000" step="1" value="536"><output id="sizeOut">18</output></div>
         <div class="rng oprow" id="opRowB"><label for="opB">Opacity</label><input type="range" id="opB" min="10" max="100" step="5" value="100"><output id="opBOut">100%</output></div></div></div>
+        <label class="pick zone" id="zoneRow"><input type="checkbox" id="zoneOn">Stay inside the shape I start in</label>
+      </div>
+      <div class="opt" id="optSelect" hidden>
+        <div class="seg" id="selHow" role="group" aria-label="How to select"><button data-sh="tap">Tap shapes</button><button data-sh="lasso">Draw around</button></div>
+        <button class="btn" id="selClear" style="justify-self:start">Clear selection</button>
+        <p>Tap shapes to select them (tap again to unselect), or draw a loop around an area. Then color with any tool: start inside the selection to color only inside it, or start outside to color only outside it.</p>
       </div>
       <div class="opt" id="optFence" hidden>
         <div class="seg" id="fenceMode" role="group" aria-label="Fence"><button data-fm="draw">Draw fence</button><button data-fm="erase">Erase fence</button></div>
-        <div class="szrow"><div class="szprev" aria-hidden="true"><i id="fzDot"></i></div><div class="rng"><label for="fenceSize">Thickness</label><input type="range" id="fenceSize" min="2" max="30" value="5"><output id="fenceSizeOut">5</output></div></div>
+        <div class="szrow"><div class="szprev" aria-hidden="true"><i id="fzDot"></i></div><div class="rng"><label for="fenceSize">Thickness</label><input type="range" id="fenceSize" min="0" max="1000" step="1" value="500"><output id="fenceSizeOut">5</output></div></div>
         <label class="pick" style="color:var(--ink)"><input type="checkbox" id="fenceShow" checked style="width:22px;height:22px;accent-color:var(--acc)">Show fences</label>
         <button class="btn" id="fenceClear" style="justify-self:start">Remove all fences</button>
         <p>Fences stop fills at gaps in the drawing. They aren’t part of the picture. Hidden fences still work.</p>
@@ -471,25 +507,32 @@ for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventL
 document.addEventListener('touchmove',e=>{if(!$('color').hidden&&!e.target.closest('.pnl,.pvw.zoom,dialog'))e.preventDefault()},{passive:false});
 const pref=(()=>{try{return JSON.parse(localStorage.getItem('color-in/prefs')||'{}')}catch{return{}}})();
 const savePref=()=>{try{localStorage.setItem('color-in/prefs',JSON.stringify(pref))}catch{}};
+/* sizes run along a curve: fine steps at the small end, big jumps at the large end */
+const SZB=[.5,400],SZF=[.5,60];
+const fromPos=(r,p)=>r[0]*Math.pow(r[1]/r[0],p/1000),toPos=(r,v)=>Math.round(1000*Math.log(Math.max(r[0],Math.min(r[1],v))/r[0])/Math.log(r[1]/r[0]));
+const brushSize=()=>fromPos(SZB,+$('size').value),fenceSz=()=>fromPos(SZF,+$('fenceSize').value);
+const fmtSz=v=>v<10?(Math.round(v*10)/10).toString():String(Math.round(v));
 
 /* ---------- canvases ---------- */
-const pc=$('paint'),sc=$('stroke'),lc=$('lines');
-const px=pc.getContext('2d',{willReadFrequently:true}),sx=sc.getContext('2d'),lx=lc.getContext('2d',{willReadFrequently:true});
+let pc=$('paint');const sc=$('stroke'),lc=$('lines');
+let px=pc.getContext('2d',{willReadFrequently:true});const sx=sc.getContext('2d'),lx=lc.getContext('2d',{willReadFrequently:true});
+/* color layers: the first is the paper; editLines means strokes change the line drawing itself */
+const BASE={id:'base',name:'Color 1',c:pc,x:px,vis:true,op:1,base:true};let LAYERS=[BASE],actL=0,editLines=false,linesVis=true;
 let W=1200,H=900,N=W*H,mask=new Uint8Array(N),distL=null,STK=new Int32Array(N),BUF=new Int32Array(N);
 let WAX=null,WAXC=null,DEPS=null,WAXPAL=[];/* per pixel: what was laid down (1 crayon, 2 pencil, 3 paint, 4 marker), in which color, and how much */
 const waxIdx=hex=>{let i=WAXPAL.indexOf(hex);if(i<0){if(WAXPAL.length>=254){WAXPAL=[];WAXC.fill(0)}WAXPAL.push(hex);i=WAXPAL.length-1}return i+1};
 const fc=$('fence'),fx=fc.getContext('2d',{willReadFrequently:true});
 let fenceDirty=false;
 let tool='fill',color=COLORS[3],undo=[],redo=[],dirty=false,linesDirty=false,cur=null,gap=pref.gap??1;
-function setSize(w,h){W=w;H=h;N=w*h;for(const c of [pc,sc,fc,lc]){c.width=w;c.height=h}fenceDirty=false;WAX=new Uint8Array(w*h);WAXC=new Uint8Array(w*h);DEPS=new Uint8Array(w*h);WAXPAL=[];px.fillStyle='#fff';px.fillRect(0,0,w,h);lx.clearRect(0,0,w,h);STK=new Int32Array(N);BUF=new Int32Array(N);undo=[];redo=[];linesDirty=false;fitView()}
+function setSize(w,h){resetLayers();SEL=null;try{$('selChip').hidden=true;selc.width=selc.height=1}catch{}W=w;H=h;N=w*h;for(const c of [pc,sc,fc,lc]){c.width=w;c.height=h}fenceDirty=false;WAX=new Uint8Array(w*h);WAXC=new Uint8Array(w*h);DEPS=new Uint8Array(w*h);WAXPAL=[];px.fillStyle='#fff';px.fillRect(0,0,w,h);lx.clearRect(0,0,w,h);STK=new Int32Array(N);BUF=new Int32Array(N);undo=[];redo=[];linesDirty=false;fitView()}
 function maskFromLines(){const d=lx.getImageData(0,0,W,H).data,f=fx.getImageData(0,0,W,H).data;mask=new Uint8Array(N);for(let i=0;i<N;i++)mask[i]=d[i*4+3]>110||f[i*4+3]>40?1:0;distL=null}
 /* undo keeps only the part of the page that changed, so it stays light on iPads */
 function clampBB(b){const x=Math.max(0,Math.floor(b[0])),y=Math.max(0,Math.floor(b[1]));return[x,y,Math.max(1,Math.min(W,Math.ceil(b[0]+b[2]))-x),Math.max(1,Math.min(H,Math.ceil(b[1]+b[3]))-y)]}
-function snap(withLines,bb,withFence){bb=clampBB(bb||[0,0,W,H]);return{bb,p:px.getImageData(...bb),l:withLines?lx.getImageData(...bb):null,f:withFence?fx.getImageData(...bb):null}}
+function snap(withLines,bb,withFence,ly){ly=ly||LAYERS[actL];bb=clampBB(bb||[0,0,W,H]);return{bb,ly,p:ly.x.getImageData(...bb),l:withLines?lx.getImageData(...bb):null,f:withFence?fx.getImageData(...bb):null}}
 function pushUndo(withLines,bb,withFence){undo.push(snap(withLines,bb,withFence));let px2=0;for(const e of undo)px2+=e.bb[2]*e.bb[3]*(e.l?2:1);while(undo.length>1&&(undo.length>25||px2>36e6)){const e=undo.shift();px2-=e.bb[2]*e.bb[3]*(e.l?2:1)}redo=[]}
-function restore(e){px.putImageData(e.p,e.bb[0],e.bb[1]);if(e.l){lx.putImageData(e.l,e.bb[0],e.bb[1]);linesDirty=true}if(e.f){fx.putImageData(e.f,e.bb[0],e.bb[1]);fenceDirty=true}if(e.l||e.f)maskFromLines()}
-$('undo').onclick=()=>{if(!undo.length)return;const e=undo.pop();redo.push(snap(!!e.l,e.bb,!!e.f));restore(e);dirty=true};
-$('redo').onclick=()=>{if(!redo.length)return;const e=redo.pop();undo.push(snap(!!e.l,e.bb,!!e.f));restore(e);dirty=true};
+function restore(e){(e.ly?e.ly.x:px).putImageData(e.p,e.bb[0],e.bb[1]);if(e.ly&&e.ly!==LAYERS[actL])try{renderLayers()}catch{}if(e.l){lx.putImageData(e.l,e.bb[0],e.bb[1]);linesDirty=true}if(e.f){fx.putImageData(e.f,e.bb[0],e.bb[1]);fenceDirty=true}if(e.l||e.f)maskFromLines()}
+$('undo').onclick=()=>{if(!undo.length)return;const e=undo.pop();redo.push(snap(!!e.l,e.bb,!!e.f,e.ly));restore(e);dirty=true};
+$('redo').onclick=()=>{if(!redo.length)return;const e=redo.pop();undo.push(snap(!!e.l,e.bb,!!e.f,e.ly));restore(e);dirty=true};
 addEventListener('keydown',e=>{if($('color').hidden)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}});
 
 /* ---------- distance and flood helpers ---------- */
@@ -511,14 +554,60 @@ function grow(sel,allow,depth){const out=sel.slice();let n=0;for(let p=0;p<N;p++
   return out}
 
 /* ---------- smart fill ---------- */
-function smartFill(fx,fy,hex){
-  const x=Math.floor(fx),y=Math.floor(fy);if(x<0||y<0||x>=W||y>=H)return;
+/* fill only the color that was tapped: other colors already on the page (a loop you drew, a colored part) stop it,
+   tiny gaps in crayon or pencil texture don't let it through, and it tucks under the neighbouring color so no gap shows */
+function colorLimit(set,seed,d,bb){
+  const pad=8,x0=Math.max(0,bb[0]-pad),y0=Math.max(0,bb[1]-pad),x1=Math.min(W-1,bb[2]+pad),y1=Math.min(H-1,bb[3]+pad),w=x1-x0+1,h=y1-y0+1,n=w*h;
+  const inS=new Uint8Array(n);for(let y=0;y<h;y++){const o=(y0+y)*W+x0,q=y*w;for(let x=0;x<w;x++)inS[q+x]=set[o+x]}
+  const sx0=seed%W-x0,sy0=(seed/W|0)-y0,si=sy0*w+sx0;
+  /* quick check: if the whole shape is one plain color, nothing to limit */
+  const r0=d[seed*4],g0=d[seed*4+1],b0=d[seed*4+2],a0=d[seed*4+3];let plain=true;
+  for(let y=0;y<h&&plain;y++){const o=(y0+y)*W+x0,q=y*w;for(let x=0;x<w;x++){if(!inS[q+x])continue;const P=(o+x)*4;if(Math.abs(d[P]-r0)>10||Math.abs(d[P+1]-g0)>10||Math.abs(d[P+2]-b0)>10||Math.abs(d[P+3]-a0)>10){plain=false;break}}}
+  if(plain)return set;
+  const T=42,TA=63,br=Math.max(1,Math.round(Math.max(W,H)/900)),same=new Uint8Array(n);
+  /* is the tapped spot itself grainy, like crayon? */
+  let busy=0,tot=0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=sx0+dx,y=sy0+dy;if(x<0||y<0||x>=w||y>=h)continue;const P=((y0+y)*W+x0+x)*4;tot++;if(Math.abs(d[P]-r0)>T||Math.abs(d[P+1]-g0)>T||Math.abs(d[P+2]-b0)>T||Math.abs(d[P+3]-a0)>TA)busy++}
+  /* also look across the whole shape: crayon can be dense where you tap and sparse elsewhere */
+  let sm=0,sd=0;for(let i=0;i<n&&sm<6000;i+=Math.max(1,(n/6000)|0)){if(!inS[i])continue;const x=i%w,y=(i/w|0),P=((y0+y)*W+x0+x)*4;if(mask[(y0+y)*W+x0+x])continue;sm++;if(Math.abs(d[P]-r0)>T||Math.abs(d[P+1]-g0)>T||Math.abs(d[P+2]-b0)>T||Math.abs(d[P+3]-a0)>TA)sd++}
+  const speck=busy>tot*.2||(sm&&sd/sm>.06&&(()=>{/* the differing pixels are scattered grains, not one solid patch */let iso=0,cnt=0;for(let i=w+1;i<n-w-1&&cnt<3000;i+=Math.max(1,(n/9000)|0)){const x=i%w,y=(i/w|0),P=((y0+y)*W+x0+x)*4;if(!inS[i])continue;const dif=Math.abs(d[P]-r0)>T||Math.abs(d[P+1]-g0)>T||Math.abs(d[P+2]-b0)>T;if(!dif)continue;cnt++;let nb=0;for(const t of [-1,1,-w,w]){const Q=((y0+y+(t===-w?-1:t===w?1:0))*W+x0+x+(t===-1?-1:t===1?1:0))*4;if(Math.abs(d[Q]-r0)>T||Math.abs(d[Q+1]-g0)>T||Math.abs(d[Q+2]-b0)>T)nb++}if(nb<4)iso++}return cnt&&iso/cnt>.35})());
+  const grainy=speck;
+  if(grainy){/* grainy: compare softened colors, so speckles read as one tone */
+    const V0=new Float32Array(n);for(let y=0;y<h;y++){const o=(y0+y)*W+x0,q=y*w;for(let x=0;x<w;x++)V0[q+x]=mask[o+x]?0:1}const Vb=boxBlur(V0,w,h,br*4);
+    const bl=[0,1,2,3].map(c=>{const A=new Float32Array(n);for(let y=0;y<h;y++){const o=(y0+y)*W+x0,q=y*w;for(let x=0;x<w;x++)A[q+x]=mask[o+x]?0:d[(o+x)*4+c]}const Bl=boxBlur(A,w,h,br*4);for(let i=0;i<n;i++)Bl[i]=Vb[i]>.01?Bl[i]/Vb[i]:Bl[i];return Bl});
+    const R=bl[0][si],G=bl[1][si],B=bl[2][si],A=bl[3][si],b0r=bl[0],b1=bl[1],b2=bl[2],b3=bl[3],T2=66;
+    for(let i=0;i<n;i++)same[i]=(Math.abs(b0r[i]-R)<=T2&&Math.abs(b1[i]-G)<=T2&&Math.abs(b2[i]-B)<=T2&&Math.abs(b3[i]-A)<=TA)?1:0}
+  else{/* plain: compare each pixel, then count a spot as a wall only where other colors are dense, so stray grains don't block */
+    const df=new Float32Array(n);for(let y=0;y<h;y++){const o=(y0+y)*W+x0,q=y*w;for(let x=0;x<w;x++){const P=(o+x)*4;df[q+x]=mask[o+x]?0:(Math.abs(d[P]-r0)>T||Math.abs(d[P+1]-g0)>T||Math.abs(d[P+2]-b0)>T||Math.abs(d[P+3]-a0)>TA)?1:0}}
+    const fr=boxBlur(df,w,h,br);for(let i=0;i<n;i++)same[i]=fr[i]<.45?1:0}
+  /* other colors inside the shape, thickened a little so small holes in textured strokes still close a loop */
+  const r=grainy?1:Math.max(1,Math.round(Math.max(W,H)/650)),wall=new Uint8Array(n),Q=new Int32Array(n),Q2=new Int32Array(n);let k=0;
+  for(let y=0;y<h;y++){const o=(y0+y)*W+x0,q=y*w;for(let x=0;x<w;x++)if(mask[o+x])same[q+x]=1}
+  for(let i=0;i<n;i++)if(inS[i]&&!same[i]){wall[i]=1;Q[k++]=i}
+  if(!k)return set;
+  let cur=Q,nxt=Q2;for(let step=0;step<r&&k;step++){let m=0;for(let j=0;j<k;j++){const i=cur[j],x=i%w;
+      if(x>0&&!wall[i-1]){wall[i-1]=1;nxt[m++]=i-1}if(x<w-1&&!wall[i+1]){wall[i+1]=1;nxt[m++]=i+1}if(i>=w&&!wall[i-w]){wall[i-w]=1;nxt[m++]=i-w}if(i<n-w&&!wall[i+w]){wall[i+w]=1;nxt[m++]=i+w}}
+    const t=cur;cur=nxt;nxt=t;k=m}
+  /* start from the tap, or the nearest open spot */
+  let st=si;if(wall[st]||!inS[st]){st=-1;for(let rr=1;rr<=r*4&&st<0;rr++)for(let dy=-rr;dy<=rr&&st<0;dy++)for(let dx=-rr;dx<=rr;dx++){const x=sx0+dx,y=sy0+dy;if(x<0||y<0||x>=w||y>=h)continue;const i=y*w+x;if(!wall[i]&&inS[i]&&same[i]){st=i;break}}}
+  /* tapped right on a thin colored line: recolor just that line */
+  const onLine=st<0;if(onLine)st=si;const pass=onLine?same:null;
+  const inF=new Uint8Array(n);let m=0;inF[st]=1;Q[m++]=st;
+  while(m){const i=Q[--m],x=i%w;
+    const tryp=t=>{if(!inF[t]&&inS[t]&&(onLine?pass[t]:!wall[t])){inF[t]=1;Q[m++]=t}};
+    if(x>0)tryp(i-1);if(x<w-1)tryp(i+1);if(i>=w)tryp(i-w);if(i<n-w)tryp(i+w)}
+  /* grow back out to meet the other color flush, never past the picture's lines */
+  k=0;for(let i=0;i<n;i++)if(inF[i])Q[k++]=i;cur=Q;nxt=Q2;
+  for(let step=0;step<r+2&&k;step++){let mm=0;for(let j=0;j<k;j++){const i=cur[j],x=i%w;
+      if(x>0&&!inF[i-1]&&inS[i-1]){inF[i-1]=1;nxt[mm++]=i-1}if(x<w-1&&!inF[i+1]&&inS[i+1]){inF[i+1]=1;nxt[mm++]=i+1}if(i>=w&&!inF[i-w]&&inS[i-w]){inF[i-w]=1;nxt[mm++]=i-w}if(i<n-w&&!inF[i+w]&&inS[i+w]){inF[i+w]=1;nxt[mm++]=i+w}}
+    const t=cur;cur=nxt;nxt=t;k=mm}
+  const out=new Uint8Array(N);let any=0;for(let y=0;y<h;y++){const o=(y0+y)*W+x0,q=y*w;for(let x=0;x<w;x++)if(inF[q+x]){out[o+x]=1;any=1}}return any?out:null}
+/* the shape at a point, using the same gap closing as smart fill */
+function regionAt(fx,fy){
+  const x=Math.floor(fx),y=Math.floor(fy);if(x<0||y<0||x>=W||y>=H)return null;
   let seed=y*W+x;
   if(mask[seed]){/* tapped on a line: use the nearest open pixel */
     let best=-1;for(let r=1;r<8&&best<0;r++)for(let dy=-r;dy<=r&&best<0;dy++)for(let dx=-r;dx<=r;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H&&!mask[yy*W+xx]){best=yy*W+xx;break}}
-    if(best<0)return;seed=best}
-  const img=px.getImageData(0,0,W,H),d=img.data;
-  const sr=d[seed*4],sg=d[seed*4+1],sb=d[seed*4+2];
+    if(best<0)return null;seed=best}
   const R0=flood(seed,p=>!mask[p]);
   let set=R0.sel;
   if(gap>0&&R0.cnt>50){
@@ -573,11 +662,17 @@ function smartFill(fx,fy,hex){
       set=grow(part,p=>R0.sel[p]&&!R1.sel[p],Math.ceil(r)+1);
     }
   }
+  return{set,bb:R0.bb,seed}}
+function smartFill(fx,fy,hex){
+  const R=regionAt(fx,fy);if(!R)return;let set=R.set;
+  if(SEL){const keep=SEL[R.seed]===1;const t=new Uint8Array(N);let any=0;for(let p=0;p<N;p++)if(set[p]&&(SEL[p]===1)===keep){t[p]=1;any=1}if(!any)return;set=t}
+  const img=px.getImageData(0,0,W,H),d=img.data,R0={bb:R.bb};
+  {const cs=colorLimit(set,R.seed,d,R.bb);if(!cs)return;set=cs}
   const [bx0,by0,bx1,by1]=R0.bb,bb=clampBB([bx0-5,by0-5,bx1-bx0+11,by1-by0+11]);
   pushUndo(false,bb);
   const fo=opa('fill'),orig=fo<1?d.slice():null;
   paintSet(d,set,hex,fillStyle);
-  if(orig){const [X,Y,Wd,Hd]=bb;for(let yy=Y;yy<Y+Hd;yy++)for(let xx=X;xx<X+Wd;xx++){const q=(yy*W+xx)*4;for(let c=0;c<3;c++)d[q+c]=orig[q+c]+(d[q+c]-orig[q+c])*fo}}
+  if(orig){const [X,Y,Wd,Hd]=bb;for(let yy=Y;yy<Y+Hd;yy++)for(let xx=X;xx<X+Wd;xx++){const q=(yy*W+xx)*4,oa=orig[q+3]/255,na=d[q+3]/255,ra=oa+(na-oa)*fo;if(ra<=0)continue;for(let c=0;c<3;c++)d[q+c]=(orig[q+c]*oa+(d[q+c]*na-orig[q+c]*oa)*fo)/ra;d[q+3]=ra*255}}
   px.putImageData(img,0,0,...bb);dirty=true;
 }
 /* textures for styled fills, made once: paper grain, crayon streaks, pencil hatching, watercolor blotches */
@@ -621,7 +716,9 @@ function paintSet(d,set,hex,style){
       if(DEPS[p]===4&&WAXC[p]===mi){/* marker over the same marker gets a little darker */d[q]=(d[q]*R/255+R)/2;d[q+1]=(d[q+1]*G/255+G)/2;d[q+2]=(d[q+2]*B/255+B)/2}
       else{d[q]=R;d[q+1]=G;d[q+2]=B}d[q+3]=255;DEPS[p]=4;WAXC[p]=mi;WAX[p]=0}return}
   const wi=waxIdx(hex),boost=style==='crayon'?.8+.45*penP:1;
-  const sc=Math.max(1,Math.max(W,H)/1100),T=(a,x,y)=>a[((Math.floor(y/sc)%TX+TX)%TX)*TX+((Math.floor(x/sc)%TX+TX)%TX)];
+  /* each fill catches the paper grain a little differently, like a new pass of a real crayon */
+  const ox=Math.random()*TX*8|0,oy=Math.random()*TX*8|0;
+  const sc=Math.max(1,Math.max(W,H)/1100),T=(a,x,y)=>a[((Math.floor((y+oy)/sc)%TX+TX)%TX)*TX+((Math.floor((x+ox)/sc)%TX+TX)%TX)];
   let edge=null;
   if(style==='paint'){/* darker rim where watercolor dries at the edge of the shape */
     let x0=W,y0=H,x1=0,y1=0;for(let p=0;p<N;p++)if(v[p]){const x=p%W,y=(p-x)/W;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
@@ -629,10 +726,10 @@ function paintSet(d,set,hex,style){
     const dd=chamfer(f,bw,bh);edge={x0:x0-1,y0:y0-1,bw,dd,rim:7*sc}}
   for(let p=0;p<N;p++){if(!v[p])continue;const x=p%W,y=(p-x)/W;let a;
     if(style==='crayon'){/* wax already there in this color adds up, like coloring over it again */
-      const fp=crayonFillPressure(x,y,tx,T,sc)*boost,prior=WAXC[p]===wi&&DEPS[p]===1?WAX[p]/100:0,pr=prior>0?Math.min(1.4,prior+.17+.06*(fp-.7)):fp;
+      const fp=crayonFillPressure(x,y,tx,T,sc)*boost,prior=WAXC[p]===wi&&DEPS[p]===1?WAX[p]/100:0,pr=prior>0?Math.min(1.4,prior+.17+.06*(fp-.7)):fp,wasDep=DEPS[p];
       WAX[p]=Math.round(pr*100);WAXC[p]=wi;DEPS[p]=1;
-      const tt=toothAt(tx,x,y,Math.max(1,Math.max(W,H)/1600)),cNew=crayonCover(pr,tt),cOld=prior>0?crayonCover(prior,tt):0;
-      a=prior>0?Math.max(0,(cNew-cOld)/(1-cOld+1e-6)):cNew}
+      const over=wasDep!==0&&!(prior>0),tt=toothAt(tx,x+ox,y+oy,Math.max(1,Math.max(W,H)/1600)),cNew=crayonCover(pr,tt),cOld=prior>0?crayonCover(prior,tt):0;
+      a=prior>0?Math.max(0,(cNew-cOld)/(1-cOld+1e-6)):cNew;if(over)a*=.62}
     else if(style==='pencil'){const lv=DEPS[p]===2&&WAXC[p]===wi?Math.min(9,WAX[p]+1):1;WAX[p]=lv;WAXC[p]=wi;DEPS[p]=2;
       const g=T(tx.grain,x,y);a=lv===1?.85*T(tx.hatch,x,y)*(1-.6*g)+.08:lv===2?.85*T(tx.hatch,TX*4-x,y)*(1-.6*g)+.08:.45*(1-.5*g)+.12}
     else{const dist=edge.dd[(y-edge.y0)*edge.bw+(x-edge.x0)]/3,rim=dist<edge.rim?(1-dist/edge.rim)*.35:0;a=Math.min(.95,.38+.4*T(tx.blot,x,y)+rim)}
@@ -670,7 +767,7 @@ function drawPreviews(){
       a=Math.max(0,Math.min(1,a));const q=(y*128+X)*4;d[q]=255+(R-255)*a;d[q+1]=255+(G-255)*a;d[q+2]=255+(B-255)*a;d[q+3]=255}
     x.putImageData(img,0,0)}
 }
-function setPaintStyle(v){paintStyle=v;pref.paintStyle=v;savePref();for(const b of $('paintStyle').children)b.setAttribute('aria-pressed',b.dataset.ps===v)}
+function setPaintStyle(v){paintStyle=v;pref.paintStyle=v;savePref();for(const b of $('paintStyle').children)b.setAttribute('aria-pressed',b.dataset.ps===v);try{syncSize();syncOpa()}catch{}}
 $('paintStyle').onclick=e=>{const b=e.target.closest('[data-ps]');if(b)setPaintStyle(b.dataset.ps)};
 /* brush styles for the Paint tool; the overlay's opacity gives each its strength */
 const PSOP={water:.7,round:.95,flat:.92,dry:.95,spray:.9};
@@ -692,18 +789,32 @@ function paintSeg(a,b,s=stroke,ctx=sx){
   else if(s.ps==='spray'){ctx.fillStyle=c;const steps=Math.max(1,Math.ceil(len/(w/6))),dots=Math.ceil(w*1.3);
     for(let k=0;k<steps;k++){const t=k/steps,cx=a.x+dx*t,cy=a.y+dy*t;for(let j=0;j<dots;j++){const ang=s.rnd()*6.283,rr=Math.sqrt(s.rnd())*w/2;ctx.globalAlpha=.18+s.rnd()*.3;ctx.beginPath();ctx.arc(cx+Math.cos(ang)*rr,cy+Math.sin(ang)*rr,Math.max(.6,w/110)+s.rnd()*w/90,0,7);ctx.fill()}}ctx.globalAlpha=1}
 }
-function softDab(c,rad){const k=c+'|'+Math.round(rad);if(softDab[k])return softDab[k];const d=document.createElement('canvas'),s=Math.ceil(rad*2);d.width=d.height=s;const x=d.getContext('2d');const g=x.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);g.addColorStop(0,c+'59');g.addColorStop(.6,c+'33');g.addColorStop(1,c+'00');x.fillStyle=g;x.fillRect(0,0,s,s);return softDab[k]=d}
-const opa=t=>((pref.opa||{})[t]??100)/100;
+function softDab(c,rad){const k=c+'|'+Math.round(rad);if(softDab[k])return softDab[k];const d=document.createElement('canvas'),s=Math.ceil(rad*2);d.width=d.height=s;const x=d.getContext('2d');const g=x.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);g.addColorStop(0,c+'80');g.addColorStop(.6,c+'4a');g.addColorStop(1,c+'00');x.fillStyle=g;x.fillRect(0,0,s,s);return softDab[k]=d}
+const tkey=t=>{t=t||tool;return t==='paint'?'paint:'+paintStyle:(editLines&&t!=='fill'&&t!=='fence'?'ink:'+t:t)};
+const opa=t=>((pref.opa||{})[t==='fill'?'fill':tkey(t)]??100)/100;
 function beginStroke(p){
   const st=STY[tool],k=pageK();
-  const w=st.fence?Math.max(2,+$('fenceSize').value*k):Math.max(1,+$('size').value*st.w*k);
-  stroke={st,w,last:p,col:st.white?'#ffffff':st.fence?(fenceMode==='erase'?'#f0603f':'#8a8f98'):color,acc:0,bb:[p.x,p.y,p.x,p.y],ps:tool==='paint'?paintStyle:null,seed:Math.random()*1e9|0};
+  const w=st.fence?Math.max(1,fenceSz()*k):Math.max(.6,brushSize()*st.w*k);
+  const ink=editLines&&!st.fence,inkCol=st.white?'#f0603f':(pref.inkCol||'#1a1a1a');
+  stroke={st,w,ink,tox:Math.random()*TX*8|0,toy:Math.random()*TX*8|0,last:p,col:ink?inkCol:st.white?'#ffffff':st.fence?(fenceMode==='erase'?'#f0603f':'#8a8f98'):color,acc:0,bb:[p.x,p.y,p.x,p.y],ps:!ink&&tool==='paint'?paintStyle:null,seed:Math.random()*1e9|0};
   if(stroke.ps)paintStart(stroke);
-  if(st.crayon){if(!CB||CB.length!==N)CB=new Float32Array(N);stroke.wi=waxIdx(color);stroke.R=parseInt(color.slice(1,3),16);stroke.G=parseInt(color.slice(3,5),16);stroke.B=parseInt(color.slice(5,7),16)}
-  stroke.op=st.fence?st.op:st.op*opa(tool);
-  sc.style.opacity=(st.fence&&fenceMode==='erase')?.55:stroke.op;sc.style.mixBlendMode=strokeBlend()==='normal'?'':'multiply';seg(p,p);
+  if(st.crayon){const cc=ink?inkCol:color;if(!CB||CB.length!==N)CB=new Float32Array(N);stroke.wi=ink?0:waxIdx(color);stroke.R=parseInt(cc.slice(1,3),16);stroke.G=parseInt(cc.slice(3,5),16);stroke.B=parseInt(cc.slice(5,7),16)}
+  stroke.op=st.fence?st.op:opa(tool);
+  sc.style.opacity=(st.fence&&fenceMode==='erase')||(ink&&st.white)?.55:stroke.op;sc.style.mixBlendMode=strokeBlend()==='normal'?'':'multiply';seg(p,p);
 }
 const M=()=>Math.max(W,H);
+/* fence lines (and drawn outlines) can snap into a straight line from where they began */
+const canStraight=()=>!!stroke&&!!stroke.p0;
+/* redraw the stroke as one straight pass with the same brush, so crayon grain and brush texture are kept */
+/* a stroke that comes back to where it began is a shape; otherwise it is a line */
+function isClosed(P){if(P.length<8)return false;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,len=0;for(let i=0;i<P.length;i++){const q=P[i];x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);if(i)len+=Math.hypot(q.x-P[i-1].x,q.y-P[i-1].y)}
+  const diag=Math.hypot(x1-x0,y1-y0),a=P[0],b=P[P.length-1];return diag>0&&Math.hypot(a.x-b.x,a.y-b.y)<diag*.3&&len>diag*1.8}
+function straightTo(p){const s0=stroke.p0;stroke.straight=true;
+  if(stroke.pts&&isClosed(stroke.pts)){const g=geoSnap(stroke.pts);redrawPts(g.concat([g[0],g[1]||g[0]]));stroke.last=p;return}
+  if(stroke.st.crayon)clearCB(false);sx.clearRect(0,0,W,H);
+  stroke.bb=[s0.x,s0.y,s0.x,s0.y];stroke.last=s0;stroke.acc=0;stroke.wx=0;seg(s0,p);clipSeg(s0,p);stroke.last=p}
+let shiftHeld=false;addEventListener('keydown',e=>{if(e.key==='Shift'&&!shiftHeld){shiftHeld=true;if(act&&act.t==='draw'&&canStraight())straightTo(stroke.last);if(act&&act.t==='lasso')lassoSnap(true)}});
+addEventListener('keyup',e=>{if(e.key==='Shift'){shiftHeld=false;if(act&&act.t==='draw'&&act.anchor==null)unStraight();if(act&&act.t==='lasso'&&act.anchor==null)lassoSnap(false)}});
 function seg(a,b){
   const {st,w,col}=stroke;
   if(st.crayon){crayonSeg(a,b)}
@@ -712,7 +823,7 @@ function seg(a,b){
     if(a===b)sx.drawImage(dab,b.x-w/2,b.y-w/2);
     for(;t<=len;t+=step){const f=len?t/len:0;sx.drawImage(dab,a.x+(b.x-a.x)*f-w/2,a.y+(b.y-a.y)*f-w/2)}stroke.acc=t-len}
   else{const tw=w*(1+1.6*tiltK());if(tw>(stroke.wx||0))stroke.wx=tw;sx.strokeStyle=col;sx.lineWidth=tw;sx.lineCap=sx.lineJoin='round';sx.beginPath();sx.moveTo(a.x,a.y);sx.lineTo(b.x+(a===b?.01:0),b.y);sx.stroke()}
-  if(st.grain){const gw=Math.max(w,stroke.wx||0),x0=Math.min(a.x,b.x)-gw,y0=Math.min(a.y,b.y)-gw;sx.save();sx.globalCompositeOperation='destination-out';sx.fillStyle=grainFor(st.grain);sx.fillRect(x0,y0,Math.abs(b.x-a.x)+gw*2,Math.abs(b.y-a.y)+gw*2);sx.restore()}
+  if(st.grain){const gw=Math.max(w,stroke.wx||0),x0=Math.min(a.x,b.x)-gw,y0=Math.min(a.y,b.y)-gw;sx.save();sx.globalCompositeOperation='destination-out';const gp=grainFor(st.grain);try{gp.setTransform(new DOMMatrix([1,0,0,1,stroke.tox%128,stroke.toy%128]))}catch{}sx.fillStyle=gp;sx.fillRect(x0,y0,Math.abs(b.x-a.x)+gw*2,Math.abs(b.y-a.y)+gw*2);sx.restore()}
   stroke.last=b;const q=stroke.bb;if(b.x<q[0])q[0]=b.x;if(b.y<q[1])q[1]=b.y;if(b.x>q[2])q[2]=b.x;if(b.y>q[3])q[3]=b.y;
 }
 let CB=null,penP=.6,penTilt=0,penDown=false,penSeen=!!pref.penSeen;
@@ -727,7 +838,8 @@ function crayonSeg(a,b){
     for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const d2=((x-cx)**2+(y-cy)**2)/(r*r);if(d2>1)continue;const i=y*W+x;CB[i]=Math.min(1.3,CB[i]+amt*(1-d2))}};
   let t=s.acc;if(a===b)dab(b.x,b.y);for(;t<=len;t+=step){const f=len?t/len:0;dab(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f)}s.acc=t-len;
   const tx=TEX||makeTex(),sc=Math.max(1,M()/1600),w=x1-x0+1,h=y1-y0+1,img=sx.getImageData(x0,y0,w,h),d=img.data;
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*W+x,p0=CB[i];if(p0<=0)continue;const prior=WAXC[i]===s.wi&&DEPS[i]===1?WAX[i]/100:0,p=p0+prior;const tt=tx.tooth[((Math.floor(y/sc)%TX)*TX)+(Math.floor(x/sc)%TX)],c=Math.max(0,crayonCover(p,tt)-(prior>0?crayonCover(prior,tt):0));
+  const ox=s.tox||0,oy=s.toy||0;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*W+x,p0=CB[i];if(p0<=0)continue;const prior=WAXC[i]===s.wi&&DEPS[i]===1?WAX[i]/100:0,p=p0+prior;const tt=tx.tooth[((Math.floor((y+oy)/sc)%TX)*TX)+(Math.floor((x+ox)/sc)%TX)];let c=Math.max(0,crayonCover(p,tt)-(prior>0?crayonCover(prior,tt):0));if(DEPS[i]!==0&&!(prior>0))c*=.62;
     const q=((y-y0)*w+(x-x0))*4;d[q]=s.R;d[q+1]=s.G;d[q+2]=s.B;d[q+3]=Math.round(c*255)}
   sx.putImageData(img,x0,y0);
 }
@@ -736,14 +848,19 @@ function clearCB(keep){if(!CB||!stroke)return;const q=stroke.bb,r=Math.max(strok
 /* marker darkens where it overlaps; pencil and watercolor multiply; thick paint and crayon cover */
 function strokeBlend(){if(!stroke)return'normal';if(tool==='marker')return'marker';if(tool==='pencil'||(tool==='paint'&&(stroke.ps||'water')==='water'))return'multiply';return'normal'}
 function clearDeposits(bb){const [x,y,w,h]=clampBB(bb),d=sx.getImageData(x,y,w,h).data;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>20){const p=(y+j)*W+x+i;DEPS[p]=0;WAX[p]=0}}
+/* bring the strongest part of the stroke up to full strength, so 100% opacity gives the full color and lower settings scale from there; the brush's own texture is kept */
+function normStroke(bb){const [x,y,w,h]=clampBB(bb);if(w<1||h<1)return;const img=sx.getImageData(x,y,w,h),d=img.data;let mx=0;for(let i=3;i<d.length;i+=4)if(d[i]>mx)mx=d[i];
+  if(!mx||mx>=250)return;const k=255/mx;for(let i=3;i<d.length;i+=4)if(d[i])d[i]=Math.min(255,d[i]*k);sx.putImageData(img,x,y)}
 function commitStroke(){
   if(!stroke)return;const st=stroke.st,q=stroke.bb,pad=Math.max(stroke.w,stroke.wx||0)+4,bb=[q[0]-pad,q[1]-pad,q[2]-q[0]+pad*2,q[3]-q[1]+pad*2];
+  if(stroke.ink){pushUndo(true,bb);normStroke(bb);lx.save();if(st.white)lx.globalCompositeOperation='destination-out';else lx.globalAlpha=stroke.op??1;lx.drawImage(sc,0,0);lx.restore();
+    maskFromLines();linesDirty=true;sc.style.mixBlendMode='';clearCB(false);sx.clearRect(0,0,W,H);stroke=null;dirty=true;try{renderLayers()}catch{}return}
   if(st.fence){pushUndo(false,bb,true);fx.save();if(fenceMode==='erase')fx.globalCompositeOperation='destination-out';fx.drawImage(sc,0,0);fx.restore();maskFromLines();fenceDirty=true}
   else{pushUndo(false,bb);const mode=strokeBlend();
-    const o=stroke.op??st.op;
-    if(mode==='marker'){const m=o/st.op;px.globalCompositeOperation='multiply';px.globalAlpha=m;px.drawImage(sc,0,0);px.globalCompositeOperation='source-over';px.globalAlpha=.5*m;px.drawImage(sc,0,0)}
+    const o=stroke.op??st.op;if(stroke.clip)clipArea(...bb);normStroke(bb);
+    if(mode==='marker'){const m=o;px.globalCompositeOperation='multiply';px.globalAlpha=m;px.drawImage(sc,0,0);px.globalCompositeOperation='source-over';px.globalAlpha=.5*m;px.drawImage(sc,0,0)}
     else if(mode==='multiply'){px.globalCompositeOperation='multiply';px.globalAlpha=o;px.drawImage(sc,0,0)}
-    else{px.globalAlpha=o;px.drawImage(sc,0,0)}
+    else{if(st.white&&!LAYERS[actL].base)px.globalCompositeOperation='destination-out';px.globalAlpha=o;px.drawImage(sc,0,0)}
     px.globalAlpha=1;px.globalCompositeOperation='source-over';
     if(st.white)clearDeposits(bb)}
   sc.style.mixBlendMode='';
@@ -756,17 +873,22 @@ function setFillStyle(f){fillStyle=f;pref.fillStyle=f;savePref();for(const b of 
 $('fillStyle').onclick=e=>{const b=e.target.closest('[data-fs]');if(b)setFillStyle(b.dataset.fs)};
 /* ---------- smudge: drags color along like a finger ---------- */
 let smud=null;
-function smudgeBegin(p,mode){const k=pageK();smud={mode:mode||'smudge',start:px.getImageData(0,0,W,H),r:Math.max(3,Math.round(+$('size').value*k/2)),buf:null,last:p,bb:[p.x,p.y,p.x,p.y],acc:0};(smud.mode==='blend'?blendDab:smudgeDab)(p)}
+function smudgeBegin(p,mode){const k=pageK();smud={mode:mode||'smudge',start:px.getImageData(0,0,W,H),r:Math.max(2,Math.round(brushSize()*k/2)),buf:null,last:p,bb:[p.x,p.y,p.x,p.y],acc:0};(smud.mode==='blend'?blendDab:smudgeDab)(p)}
+/* smudge: picks up the pigment under the finger and drags it along; only real pigment is carried, never the empty space past the edge of the page or of a see-through layer */
 function smudgeDab(c){
   const r=smud.r,sz=2*r+1,cx=Math.round(c.x),cy=Math.round(c.y),x0=Math.max(0,cx-r),y0=Math.max(0,cy-r),x1=Math.min(W-1,cx+r),y1=Math.min(H-1,cy+r);
   if(x1<x0||y1<y0)return;const w=x1-x0+1,h=y1-y0+1,img=px.getImageData(x0,y0,w,h),d=img.data;
-  if(!smud.buf){smud.buf=new Float32Array(sz*sz*3);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const bi=((y0+j-cy+r)*sz+(x0+i-cx+r))*3,q=(j*w+i)*4;smud.buf[bi]=d[q];smud.buf[bi+1]=d[q+1];smud.buf[bi+2]=d[q+2]}return}
-  const b=smud.buf;
+  /* the carried pigment, premultiplied by how much of it there is; ok marks spots that have picked any up */
+  if(!smud.buf){smud.buf=new Float32Array(sz*sz*4);smud.ok=new Uint8Array(sz*sz)}
+  const b=smud.buf,ok=smud.ok,first=!smud.started;smud.started=true;
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const dx=x0+i-cx,dy=y0+j-cy,dist=Math.hypot(dx,dy)/r;if(dist>1)continue;
-    const f=.55*(1-dist*dist),bi=((dy+r)*sz+(dx+r))*3,q=(j*w+i)*4;
-    const o0=d[q],o1=d[q+1],o2=d[q+2];
-    d[q]=o0+(b[bi]-o0)*f;d[q+1]=o1+(b[bi+1]-o1)*f;d[q+2]=o2+(b[bi+2]-o2)*f;
-    b[bi]+= (o0-b[bi])*.22;b[bi+1]+=(o1-b[bi+1])*.22;b[bi+2]+=(o2-b[bi+2])*.22}
+    const bi=(dy+r)*sz+(dx+r),B=bi*4,q=(j*w+i)*4,al=d[q+3]/255;
+    const o0=d[q]*al,o1=d[q+1]*al,o2=d[q+2]*al,o3=al;
+    if(first||!ok[bi]){b[B]=o0;b[B+1]=o1;b[B+2]=o2;b[B+3]=o3;ok[bi]=1;continue}
+    const f=.55*(1-dist*dist);
+    let n0=o0+(b[B]-o0)*f,n1=o1+(b[B+1]-o1)*f,n2=o2+(b[B+2]-o2)*f,n3=o3+(b[B+3]-o3)*f;
+    if(n3>.002){d[q]=n0/n3;d[q+1]=n1/n3;d[q+2]=n2/n3;d[q+3]=Math.round(n3*255)}else d[q+3]=0;
+    b[B]+=(o0-b[B])*.22;b[B+1]+=(o1-b[B+1])*.22;b[B+2]+=(o2-b[B+2])*.22;b[B+3]+=(o3-b[B+3])*.22}
   px.putImageData(img,x0,y0);
 }
 /* blend: mixes the colors around each spot in place, so edges melt together without being dragged along */
@@ -774,14 +896,21 @@ function blendDab(c){
   const r=smud.r,kr=Math.max(2,Math.round(r/3)),cx=Math.round(c.x),cy=Math.round(c.y),m=r+kr;
   const x0=Math.max(0,cx-m),y0=Math.max(0,cy-m),x1=Math.min(W-1,cx+m),y1=Math.min(H-1,cy+m);if(x1<x0||y1<y0)return;
   const w=x1-x0+1,h=y1-y0+1,img=px.getImageData(x0,y0,w,h),d=img.data,n=w*h,win=2*kr+1;
-  const a=new Float32Array(n*3),b=new Float32Array(n*3);
-  for(let i=0;i<n;i++){a[i*3]=d[i*4];a[i*3+1]=d[i*4+1];a[i*3+2]=d[i*4+2]}
+  /* premultiplied, so empty see-through pixels add no color */
+  const a=new Float32Array(n*4),b=new Float32Array(n*4);
+  for(let i=0;i<n;i++){const al=d[i*4+3]/255;a[i*4]=d[i*4]*al;a[i*4+1]=d[i*4+1]*al;a[i*4+2]=d[i*4+2]*al;a[i*4+3]=al}
+  const cl=(v,hi)=>v<0?0:v>hi?hi:v;
   for(let pass=0;pass<2;pass++){
-    for(let y=0;y<h;y++)for(let ch=0;ch<3;ch++){let acc=0;for(let x=-kr;x<w;x++){acc+=a[(y*w+Math.min(w-1,x+kr))*3+ch];if(x-kr-1>=0)acc-=a[(y*w+x-kr-1)*3+ch];else acc-=a[(y*w)*3+ch]*0;if(x>=0)b[(y*w+x)*3+ch]=acc/win}}
-    for(let x=0;x<w;x++)for(let ch=0;ch<3;ch++){let acc=0;for(let y=-kr;y<h;y++){acc+=b[(Math.min(h-1,y+kr)*w+x)*3+ch];if(y-kr-1>=0)acc-=b[((y-kr-1)*w+x)*3+ch];if(y>=0)a[(y*w+x)*3+ch]=acc/win}}
+    /* the window stops at the page edge: it repeats the edge pixel instead of counting empty space as black */
+    for(let y=0;y<h;y++)for(let ch=0;ch<4;ch++){let acc=0;for(let t=-kr;t<=kr;t++)acc+=a[(y*w+cl(t,w-1))*4+ch];
+      for(let x=0;x<w;x++){b[(y*w+x)*4+ch]=acc/win;acc+=a[(y*w+cl(x+kr+1,w-1))*4+ch]-a[(y*w+cl(x-kr,w-1))*4+ch]}}
+    for(let x=0;x<w;x++)for(let ch=0;ch<4;ch++){let acc=0;for(let t=-kr;t<=kr;t++)acc+=b[(cl(t,h-1)*w+x)*4+ch];
+      for(let y=0;y<h;y++){a[(y*w+x)*4+ch]=acc/win;acc+=b[(cl(y+kr+1,h-1)*w+x)*4+ch]-b[(cl(y-kr,h-1)*w+x)*4+ch]}}
   }
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const dx=x0+i-cx,dy=y0+j-cy,dist=Math.hypot(dx,dy)/r;if(dist>1)continue;
-    const f=.5*(1-dist*dist),q=(j*w+i)*4,k=(j*w+i)*3;d[q]+=(a[k]-d[q])*f;d[q+1]+=(a[k+1]-d[q+1])*f;d[q+2]+=(a[k+2]-d[q+2])*f}
+    const f=.5*(1-dist*dist),q=(j*w+i)*4,k=(j*w+i)*4,al=d[q+3]/255;
+    const n0=d[q]*al+(a[k]-d[q]*al)*f,n1=d[q+1]*al+(a[k+1]-d[q+1]*al)*f,n2=d[q+2]*al+(a[k+2]-d[q+2]*al)*f,n3=al+(a[k+3]-al)*f;
+    if(n3>.002){d[q]=n0/n3;d[q+1]=n1/n3;d[q+2]=n2/n3;d[q+3]=Math.round(n3*255)}else d[q+3]=0}
   px.putImageData(img,x0,y0);
 }
 function smudgeSeg(a,b){const bl=smud.mode==='blend',len=Math.hypot(b.x-a.x,b.y-a.y),step=Math.max(1,smud.r/(bl?3:4));let t=smud.acc;
@@ -794,19 +923,19 @@ function smudgeEnd(keep){if(!smud)return;const q=smud.bb,r=smud.r+2,bb=clampBB([
 let fenceMode='draw';
 function setFenceMode(m){fenceMode=m;for(const b of $('fenceMode').children)b.setAttribute('aria-pressed',b.dataset.fm===m)}
 $('fenceMode').onclick=e=>{const b=e.target.closest('[data-fm]');if(b)setFenceMode(b.dataset.fm)};
-$('fenceSize').value=pref.fenceSize||5;$('fenceSizeOut').textContent=$('fenceSize').value;
-$('fenceSize').addEventListener('input',e=>{$('fenceSizeOut').textContent=e.target.value;pref.fenceSize=+e.target.value;savePref();flashSize()});
+$('fenceSize').value=toPos(SZF,pref.fenceSize||5);$('fenceSizeOut').textContent=fmtSz(fenceSz());
+$('fenceSize').addEventListener('input',()=>{const v=fenceSz();$('fenceSizeOut').textContent=fmtSz(v);pref.fenceSize=v;savePref();flashSize()});
 const showFences=v=>{fc.style.opacity=v?1:0;$('fenceShow').checked=v;pref.fenceShow=v;savePref()};
 $('fenceShow').onchange=e=>showFences(e.target.checked);
 $('fenceClear').onclick=()=>{const b=$('fenceClear');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to remove all';b.classList.add('pri');setTimeout(()=>{b.dataset.arm='';b.textContent='Remove all fences';b.classList.remove('pri')},4000);return}
   b.dataset.arm='';b.textContent='Remove all fences';b.classList.remove('pri');pushUndo(false,[0,0,W,H],true);fx.clearRect(0,0,W,H);maskFromLines();fenceDirty=true;dirty=true};
 /* ---------- seeing the tool's size ---------- */
 const SIZED=['marker','crayon','pencil','paint','erase','smudge','blend','fence'];
-function toolDiam(){if(tool==='fence')return +$('fenceSize').value;if(tool==='smudge'||tool==='blend')return +$('size').value;const st=STY[tool];return st?+$('size').value*st.w:0}
+function toolDiam(){if(tool==='fence')return fenceSz();if(tool==='smudge'||tool==='blend')return brushSize();const st=STY[tool];return st?brushSize()*st.w:0}
 function updateSizeDots(){const dz=$('szDot'),d=Math.max(2,toolDiam()),er=tool==='erase';
   const zs=Math.max(.05,V.s||1),dd=Math.min(72,d*zs);
   Object.assign(dz.style,{opacity:er||tool==='smudge'||tool==='blend'?1:opa(tool),width:dd+'px',height:dd+'px',background:er?'#fff':(tool==='smudge'||tool==='blend')?'transparent':color,boxShadow:er||tool==='smudge'||tool==='blend'?'inset 0 0 0 2px #6a6d75':'none'});
-  const f=+$('fenceSize').value;Object.assign($('fzDot').style,{width:Math.min(72,f*zs)+'px',height:Math.min(72,f*zs)+'px',background:'#8a8f98'});
+  const f=fenceSz();Object.assign($('fzDot').style,{width:Math.min(72,f*zs)+'px',height:Math.min(72,f*zs)+'px',background:'#8a8f98'});
   const c=$('bcur');c.style.width=c.style.height=Math.max(4,toolDiam()*zs)+'px'}
 let curT=0;
 function showCursorAt(x,y){const c=$('bcur');if(!SIZED.includes(tool)){c.style.display='none';return}c.style.left=x+'px';c.style.top=y+'px';c.style.display='block'}
@@ -842,25 +971,27 @@ const setColor=(c,keep)=>{color=c;try{drawPreviews();updateSizeDots()}catch{}$('
 $('pal').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)setColor(b.dataset.c)});
 $('custom').addEventListener('change',e=>pushRecent(e.target.value));
 $('custom').addEventListener('input',e=>setColor(e.target.value,true));
-function setTool(t){tool=t;try{syncOpa()}catch{}try{updateSizeDots()}catch{}for(const b of document.querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===t);
+function setTool(t){tool=t;try{syncSize()}catch{}try{syncOpa()}catch{}try{updateSizeDots()}catch{}for(const b of document.querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===t);
   const tb=document.querySelector(`[data-tool=${t}]`);$('bt-ico').innerHTML=tb.querySelector('svg').outerHTML;$('bt-lbl').textContent=tb.textContent.trim();
-  $('optFill').hidden=t!=='fill';$('optBrush').hidden=!['marker','crayon','pencil','paint','erase','smudge','blend'].includes(t);$('optFence').hidden=t!=='fence';$('optPaint').hidden=t!=='paint';$('optMove').hidden=t!=='move';
-  const dk=$('desk');dk.classList.toggle('pan',t==='move');dk.classList.toggle('fill',t==='fill');dk.classList.toggle('draw',!['move','fill'].includes(t))}
+  $('optFill').hidden=t!=='fill';$('optBrush').hidden=!['marker','crayon','pencil','paint','erase','smudge','blend'].includes(t);$('optFence').hidden=t!=='fence';$('optSelect').hidden=t!=='select';$('optPaint').hidden=t!=='paint';$('optMove').hidden=t!=='move';
+  const dk=$('desk');dk.classList.toggle('pan',t==='move');dk.classList.toggle('fill',t==='fill'||t==='select');dk.classList.toggle('draw',!['move','fill','select'].includes(t))}
 for(const b of document.querySelectorAll('[data-tool]'))b.addEventListener('click',()=>setTool(b.dataset.tool));
-$('size').addEventListener('input',e=>{$('sizeOut').textContent=e.target.value;flashSize()});
+const SZDEF={marker:18,crayon:18,pencil:12,paint:24,erase:24,smudge:30,blend:30};
+function syncSize(){const v=((pref.sizes||{})[tkey()])??((pref.sizes||{})[tool])??SZDEF[tool]??18;$('size').value=toPos(SZB,v);$('sizeOut').textContent=fmtSz(brushSize())}
+$('size').addEventListener('input',()=>{const v=brushSize();$('sizeOut').textContent=fmtSz(v);if(SZDEF[tool]!=null){(pref.sizes||(pref.sizes={}))[tkey()]=Math.round(v*10)/10;savePref()}flashSize()});
 function syncOpa(){const b=Math.round(opa(tool)*100),f=Math.round(opa('fill')*100);$('opB').value=b;$('opBOut').textContent=b+'%';$('opF').value=f;$('opFOut').textContent=f+'%';$('opRowB').hidden=tool==='smudge'||tool==='blend';try{updateSizeDots()}catch{}}
-const setOpa=(t,v)=>{(pref.opa||(pref.opa={}))[t]=+v;savePref();syncOpa()};
+const setOpa=(t,v)=>{(pref.opa||(pref.opa={}))[t==='fill'?'fill':tkey(t)]=+v;savePref();syncOpa()};
 $('opB').addEventListener('input',e=>setOpa(tool,e.target.value));$('opF').addEventListener('input',e=>setOpa('fill',e.target.value));
 
 
 /* ---------- movable buttons and their panels ---------- */
-const PN=['tools','colors','smart'],BS=64,BM=12;
-const BDEF={tools:{side:'left',t:.5},colors:{side:'right',t:.38},smart:{side:'right',t:.62}};
+const PN=['tools','colors','smart','layers'],BS=64,BM=12;
+const BDEF={tools:{side:'left',t:.5},colors:{side:'right',t:.38},smart:{side:'right',t:.62},layers:{side:'left',t:.75}};
 pref.btn=Object.assign({},BDEF,pref.btn||{});
 let openP=null;
 function placeButtons(){
   const r=$('desk').getBoundingClientRect();if(!r.width)return;
-  const bySide={};for(const k of PN)(bySide[pref.btn[k].side]||(bySide[pref.btn[k].side]=[])).push(k);
+  const bySide={};for(const k of PN.filter(k=>getComputedStyle($('b-'+k)).display!=='none'))(bySide[pref.btn[k].side]||(bySide[pref.btn[k].side]=[])).push(k);
   for(const sd in bySide){const along=sd==='left'||sd==='right'?r.height:r.width,span=Math.max(0,along-2*BM-BS);
     const pos=bySide[sd].map(k=>({k,p:BM+pref.btn[k].t*span})).sort((a,b)=>a.p-b.p);
     for(let i=1;i<pos.length;i++)if(pos[i].p<pos[i-1].p+BS+8)pos[i].p=pos[i-1].p+BS+8;
@@ -876,7 +1007,7 @@ function placePanel(k){
   if(sd==='left'||sd==='right'){const ph=p.offsetHeight,cy=br.top-r.top+br.height/2;p.style.top=Math.max(12,Math.min(r.height-ph-12,cy-ph/2))+'px'}
   else{const pw=p.offsetWidth,cx=br.left-r.left+br.width/2;p.style.left=Math.max(12,Math.min(r.width-pw-12,cx-pw/2))+'px'}
 }
-function openPanel(k){closePanel();openP=k;$('p-'+k).hidden=false;$('b-'+k).setAttribute('aria-expanded','true');placePanel(k)}
+function openPanel(k){closePanel();openP=k;$('p-'+k).hidden=false;$('b-'+k).setAttribute('aria-expanded','true');if(k==='layers')renderLayers();placePanel(k)}
 function closePanel(){if(!openP)return;$('p-'+openP).hidden=true;$('b-'+openP).setAttribute('aria-expanded','false');openP=null}
 const togglePanel=k=>openP===k?closePanel():openPanel(k);
 for(const k of PN){
@@ -938,7 +1069,7 @@ const onPaper=p=>p.x>=0&&p.y>=0&&p.x<W&&p.y<H;
 function startPinch(){const [a,b]=[...ptrs.values()],r=desk.getBoundingClientRect();
   pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,a:Math.atan2(b.y-a.y,b.x-a.x),mx:(a.x+b.x)/2-r.left,my:(a.y+b.y)/2-r.top,s:V.s,tx:V.tx,ty:V.ty,r:V.r,t:Date.now(),moved:false,turning:false}}
 desk.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.zbar,.dbtn,.pnl'))return;
+  if(e.target.closest('.zbar,.dbtn,.pnl,.selchip'))return;
   closePanel();
   const touch=e.pointerType==='touch';
   if(e.pointerType==='pen'){penDown=true;
@@ -947,15 +1078,38 @@ desk.addEventListener('pointerdown',e=>{
     for(const [id,v] of [...ptrs])if(v.touch)ptrs.delete(id);pinch=null;lock=false;
     if(act&&act.touch){if(act.t==='draw')cancelStroke();if(act.t==='smudge')smudgeEnd(false);act=null}}
   else if(touch&&penDown)return;
-  desk.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,touch});penP=e.pointerType==='pen'&&e.pressure>0?Math.min(1,.15+e.pressure*1.1):.6;readTilt(e);
+  /* the first finger of a new touch means no other finger is really down: forget any the app missed lifting */
+  if(e.isPrimary&&ptrs.size){ptrs.clear();pinch=null;lock=false;if(act){if(act.t==='draw')cancelStroke();if(act.t==='smudge')smudgeEnd(true);act=null}}
+  try{desk.setPointerCapture(e.pointerId)}catch{}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,touch});penP=e.pointerType==='pen'&&e.pressure>0?Math.min(1,.15+e.pressure*1.1):.6;readTilt(e);
+  if(ptrs.size===2&&touch&&act&&act.t==='draw'&&act.id!==e.pointerId&&canStraight()&&Date.now()-act.t0>280&&act.dist>14){act.anchor=e.pointerId;straightTo(stroke.last);return}
+  if(ptrs.size===2&&touch&&act&&act.t==='lasso'&&act.id!==e.pointerId&&act.pts.length>8){act.anchor=e.pointerId;lassoSnap(true);return}
+  if(act&&act.anchor!=null)return;
   if(ptrs.size===2){cancelStroke();smudgeEnd(false);act=null;startPinch();return}
   if(ptrs.size>2||lock)return;
   const p=toPage(e);
   if(tool==='move'||space||e.button===1||!onPaper(p)||(touch&&!fingersDraw())){act={t:'pan',x:e.clientX,y:e.clientY,tx:V.tx,ty:V.ty,touch};desk.classList.add('down');return}
+  if(editLines&&['fill','smudge','blend'].includes(tool)&&!(touch&&!fingersDraw())){say('That tool works on color layers. Pick a color layer in Layers, or use pencil, marker or the eraser to change lines.',5000);return}
   if(tool==='fill'){act={t:'tap',x:e.clientX,y:e.clientY,p,tx:V.tx,ty:V.ty,touch};return}
   if(tool==='smudge'||tool==='blend'){act={t:'smudge',touch};smudgeBegin(p,tool);return}
-  act={t:'draw',touch};beginStroke(p);
+  if(tool==='select'){if(selHow==='lasso'){act={t:'lasso',pts:[p],touch,id:e.pointerId,still:{x:e.clientX,y:e.clientY}};armLassoStill();return}act={t:'seltap',x:e.clientX,y:e.clientY,p,tx:V.tx,ty:V.ty,touch};return}
+  act={t:'draw',touch,id:e.pointerId,t0:Date.now(),dist:0,sx:e.clientX,sy:e.clientY};beginStroke(p);stroke.p0=p;stroke.pts=[p];
+  if(!stroke.ink&&!stroke.st.fence){const c=strokeClip(p);if(c==='none'){cancelStroke();act=null;return}stroke.clip=!!c;if(c)clipArea(0,0,W,H)}act.still={x:e.clientX,y:e.clientY};armStill();
 });
+/* holding still for a moment while drawing a fence line straightens it */
+let stillT=0;function armStill(){clearTimeout(stillT);stillT=setTimeout(()=>{if(!act||act.t!=='draw'||!stroke||stroke.straight||!stroke.pts||stroke.pts.length<6)return;const p=stroke.last,s0=stroke.p0;if(Math.hypot(p.x-s0.x,p.y-s0.y)/pageK()<24)return;smoothStroke();say('Smoothed',1000)},550)}
+/* even out wobbles: resample the path, average each point with its neighbours, keep both ends where they are */
+function smoothPts(src){const k=pageK(),sp=Math.max(1.5,k*2);const R=[src[0]];let carry=0;
+  for(let i=1;i<src.length;i++){const a=src[i-1],b=src[i],L=Math.hypot(b.x-a.x,b.y-a.y);let t=sp-carry;while(t<=L){R.push({x:a.x+(b.x-a.x)*t/L,y:a.y+(b.y-a.y)*t/L});t+=sp}carry=L-(t-sp)}
+  const last=src[src.length-1];R.push(last);if(R.length<4)return src;
+  const win=Math.max(2,Math.round(26*k/sp));let P=R;
+  for(let pass=0;pass<4;pass++){const Q=P.map((q,i)=>{const h=Math.min(win,i,P.length-1-i);if(h<1)return q;let sx2=0,sy2=0;for(let j=i-h;j<=i+h;j++){sx2+=P[j].x;sy2+=P[j].y}return{x:sx2/(2*h+1),y:sy2/(2*h+1)}});P=Q}
+  return P}
+function redrawPts(P){if(stroke.st.crayon)clearCB(false);sx.clearRect(0,0,W,H);const s0=P[0];stroke.bb=[s0.x,s0.y,s0.x,s0.y];stroke.last=s0;stroke.acc=0;stroke.wx=0;
+  for(let i=1;i<P.length;i++){seg(P[i-1],P[i]);clipSeg(P[i-1],P[i])}stroke.last=P[P.length-1]}
+function unStraight(){if(!stroke||!stroke.straight)return;stroke.straight=false;redrawPts(stroke.pts)}
+function smoothStroke(){const P=smoothPts(stroke.pts);if(P===stroke.pts)return;
+  if(stroke.st.crayon)clearCB(false);sx.clearRect(0,0,W,H);const s0=P[0];stroke.bb=[s0.x,s0.y,s0.x,s0.y];stroke.last=s0;stroke.acc=0;stroke.wx=0;
+  for(let i=1;i<P.length;i++){seg(P[i-1],P[i]);clipSeg(P[i-1],P[i])}stroke.last=P[P.length-1];stroke.pts=P}
 desk.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,touch:e.pointerType==='touch'});penP=e.pointerType==='pen'&&e.pressure>0?Math.min(1,.15+e.pressure*1.1):.6;readTilt(e);
   if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],r=desk.getBoundingClientRect();
@@ -968,19 +1122,34 @@ desk.addEventListener('pointermove',e=>{
     const k=ns/pinch.s,c=Math.cos(dr),sn=Math.sin(dr),ox=pinch.tx-pinch.mx,oy=pinch.ty-pinch.my;
     V.s=ns;V.r=nr;V.tx=mx+k*(c*ox-sn*oy);V.ty=my+k*(sn*ox+c*oy);clampView();applyView();return}
   if(!act)return;
-  if(act.t==='tap'&&Math.hypot(e.clientX-act.x,e.clientY-act.y)>10)act.t='pan';
+  if((act.t==='tap'||act.t==='seltap')&&Math.hypot(e.clientX-act.x,e.clientY-act.y)>10)act.t='pan';
+  if(act.t==='lasso'){if(e.pointerId!==act.id)return;act.pts.push(toPage(e));
+    if(Math.hypot(e.clientX-act.still.x,e.clientY-act.still.y)>4){act.still={x:e.clientX,y:e.clientY};armLassoStill()}
+    if(act.snap){clearTimeout(act.snapT);act.snapT=setTimeout(()=>{if(act&&act.t==='lasso'&&act.snap)lassoSnap(true)},180)}else lassoPreview(act.pts);return}
   if(act.t==='pan'){V.tx=act.tx+e.clientX-act.x;V.ty=act.ty+e.clientY-act.y;clampView();applyView()}
   else if(act.t==='smudge'&&smud){for(const ev of (e.getCoalescedEvents?e.getCoalescedEvents():[e]))smudgeSeg(smud.last,toPage(ev))}
-  else if(act.t==='draw'&&stroke){for(const ev of (e.getCoalescedEvents?e.getCoalescedEvents():[e]))seg(stroke.last,toPage(ev))}
+  else if(act.t==='draw'&&stroke){if(act.id!=null&&e.pointerId!==act.id)return;
+    act.dist=Math.max(act.dist,Math.hypot(e.clientX-act.sx,e.clientY-act.sy));
+    if(Math.hypot(e.clientX-act.still.x,e.clientY-act.still.y)>4){act.still={x:e.clientX,y:e.clientY};if(!stroke.straight)armStill()}
+    if(canStraight()&&(shiftHeld||act.anchor!=null)){const q=toPage(e);stroke.pts.push(q);straightTo(q);return}
+    for(const ev of (e.getCoalescedEvents?e.getCoalescedEvents():[e])){const a=stroke.last,b=toPage(ev);seg(a,b);clipSeg(a,b);stroke.pts.push(b)}}
 });
 function up(e){
   if(e.pointerType==='pen')penDown=false;
   if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);desk.classList.remove('down');
+  if(act&&act.t==='draw'&&act.id!=null&&e.pointerId!==act.id){if(e.pointerId===act.anchor){act.anchor=null;if(!shiftHeld)unStraight()}return}
+  if(act&&act.t==='lasso'&&e.pointerId!==act.id){if(e.pointerId===act.anchor){act.anchor=null;if(!shiftHeld)lassoSnap(false)}return}
+  if(act&&act.t==='draw')clearTimeout(stillT);
   if(pinch){if(ptrs.size<2){/* a quick two-finger tap undoes */if(!pinch.moved&&Date.now()-pinch.t<320&&e.type==='pointerup'){V.s=pinch.s;V.tx=pinch.tx;V.ty=pinch.ty;V.r=pinch.r;applyView();$('undo').click();say('Undone',1200)}pinch=null;lock=ptrs.size>0}}
-  else if(act){if(act.t==='tap'&&e.type==='pointerup')smartFill(act.p.x,act.p.y,color);if(act.t==='draw'){if(e.type==='pointerup')commitStroke();else cancelStroke()}if(act.t==='smudge')smudgeEnd(e.type==='pointerup');act=null}
+  else if(act){if(act.t==='seltap'&&e.type==='pointerup')selTap(act.p);if(act.t==='lasso'){clearTimeout(lassoStillT);sx.clearRect(0,0,W,H);if(act.snap&&act.snap.sel)drawSel();if(e.type==='pointerup'){if(act.snap&&act.snap.sel)applySnapSel(act.snap.sel);else selLasso(act.snap?act.snap.pts:act.pts)}}
+    if(act.t==='tap'&&e.type==='pointerup')smartFill(act.p.x,act.p.y,color);if(act.t==='draw'){if(e.type==='pointerup')commitStroke();else cancelStroke()}if(act.t==='smudge')smudgeEnd(e.type==='pointerup');act=null}
   if(!ptrs.size)lock=false;
 }
 desk.addEventListener('pointerup',up);desk.addEventListener('pointercancel',up);
+/* a touch the app lost track of (a notification, a swipe to another app) ends as a cancel, never as a finger left down */
+desk.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))up({pointerId:e.pointerId,pointerType:e.pointerType,type:'pointercancel',clientX:e.clientX,clientY:e.clientY})});
+const resetTouches=()=>{if(act&&act.t==='draw'&&stroke)commitStroke();if(act&&act.t==='smudge')smudgeEnd(true);act=null;ptrs.clear();pinch=null;lock=false;penDown=false;desk.classList.remove('down')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetTouches()});addEventListener('blur',resetTouches);
 
 /* ---------- sample page ---------- */
 function drawSample(){
@@ -1009,9 +1178,9 @@ const Store={mode:'memory',mem:new Map(),
     try{this.idb=await new Promise((res,rej)=>{const q=indexedDB.open('color-in',1);q.onupgradeneeded=()=>q.result.createObjectStore('pages',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});this.mode='local'}catch{}},
   tx(m){return this.idb.transaction('pages',m).objectStore('pages')},
   req(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
-  async list(){if(this.mode==='local'){const all=await this.req(this.tx('readonly').getAll());return all.map(v=>{for(const k of BLOBK){const d=v[k+'Data'];if(d){v[k]=new Blob([d],{type:k==='thumbBlob'?'image/jpeg':'image/png'});delete v[k+'Data']}}return{...v,thumbUrl:v.thumbBlob?URL.createObjectURL(v.thumbBlob):''}})}return[...this.mem.values()]},
-  async rec(p){const {thumbUrl,...r}=p;for(const k of BLOBK)if(r[k]instanceof Blob){r[k+'Data']=await r[k].arrayBuffer();delete r[k]}return r},
-  async save(p,b){if(b.lines)p.linesBlob=b.lines;if(b.fence)p.fenceBlob=b.fence;p.paintBlob=b.paint;p.thumbBlob=b.thumb;
+  async list(){if(this.mode==='local'){const all=await this.req(this.tx('readonly').getAll());return all.map(v=>{for(const k of BLOBK){const d=v[k+'Data'];if(d){v[k]=new Blob([d],{type:k==='thumbBlob'?'image/jpeg':'image/png'});delete v[k+'Data']}}if(v.layers)v.layers=v.layers.map(l=>{if(l.data){const {data,...o}=l;o.blob=new Blob([data],{type:'image/png'});return o}return l});return{...v,thumbUrl:v.thumbBlob?URL.createObjectURL(v.thumbBlob):''}})}return[...this.mem.values()]},
+  async rec(p){const {thumbUrl,...r}=p;for(const k of BLOBK)if(r[k]instanceof Blob){r[k+'Data']=await r[k].arrayBuffer();delete r[k]}if(r.layers)r.layers=await Promise.all(r.layers.map(async l=>{const {blob,...o}=l;if(blob instanceof Blob)o.data=await blob.arrayBuffer();return o}));return r},
+  async save(p,b){if(b.layers!==undefined)p.layers=b.layers;if(b.lines)p.linesBlob=b.lines;if(b.fence)p.fenceBlob=b.fence;p.paintBlob=b.paint;p.thumbBlob=b.thumb;
     if(this.mode==='local'){const rec=await this.rec(p);await this.req(this.tx('readwrite').put(rec))}else this.mem.set(p.id,p)},
   urls(p){return{lines:URL.createObjectURL(p.linesBlob),paint:URL.createObjectURL(p.paintBlob),fence:p.fenceBlob?URL.createObjectURL(p.fenceBlob):null}},
   async rename(p){if(this.mode==='local'){const rec=await this.rec(p);await this.req(this.tx('readwrite').put(rec))}else this.mem.set(p.id,p)},
@@ -1173,10 +1342,14 @@ addEventListener('keydown',e=>{if($('gallery').hidden||!flipCtx||!document.query
 $('bmode').onclick=e=>{const b=e.target.closest('[data-bm]');if(!b)return;bmode=b.dataset.bm;pref.bmode=bmode;savePref();renderGallery()};
 function show(v){closePanel();document.body.classList.toggle('coloring',v==='color');$('tip').hidden=$('tipring').hidden=true;tipRun=null;setTimeout(()=>maybeTips(v==='color'?'color':'gallery'),700);$('gallery').hidden=v!=='gallery';$('color').hidden=v!=='color';const el=$(v);el.classList.remove('fadein');void el.offsetWidth;el.classList.add('fadein');if(v==='color'){V.r=0;lastW=0;requestAnimationFrame(()=>{fitView();placeButtons()})}scrollTo(0,0)}
 const THC=document.createElement('canvas');
-async function makeThumb(){const t=THC,k=Math.min(1,520/Math.max(W,H));t.width=Math.round(W*k);t.height=Math.round(H*k);const x=t.getContext('2d');x.drawImage(pc,0,0,t.width,t.height);x.drawImage(lc,0,0,t.width,t.height);return toBlob(t,'image/jpeg',.85)}
+async function makeThumb(){const t=THC,k=Math.min(1,520/Math.max(W,H));t.width=Math.round(W*k);t.height=Math.round(H*k);const x=t.getContext('2d');compositeTo(x,t.width,t.height,true);return toBlob(t,'image/jpeg',.85)}
 async function openPage(p){
   try{if(p.sample&&!p.linesBlob)drawSample();
-    else{const u=Store.urls(p);const [li,pi,fi]=await Promise.all([loadImg(u.lines),loadImg(u.paint),u.fence?loadImg(u.fence):null]).finally(()=>{for(const v of Object.values(u))if(v)URL.revokeObjectURL(v)});setSize(p.w,p.h);lx.drawImage(li,0,0);px.drawImage(pi,0,0);if(fi)fx.drawImage(fi,0,0);maskFromLines()}}
+    else{const u=Store.urls(p);const [li,pi,fi]=await Promise.all([loadImg(u.lines),loadImg(u.paint),u.fence?loadImg(u.fence):null]).finally(()=>{for(const v of Object.values(u))if(v)URL.revokeObjectURL(v)});setSize(p.w,p.h);lx.drawImage(li,0,0);if(fi)fx.drawImage(fi,0,0);
+      if(p.layers&&p.layers.length){const ims=await Promise.all(p.layers.map(l=>{const u2=URL.createObjectURL(l.blob);return loadImg(u2).finally(()=>URL.revokeObjectURL(u2))}));
+        p.layers.forEach((l,i)=>{let L;if(i===0){L=BASE;L.x.clearRect(0,0,W,H)}else{addLayer(l.name,i);L=LAYERS[i]}L.id=l.id||L.id;L.name=l.name;L.vis=l.vis!==false;L.op=l.op??1;L.x.drawImage(ims[i],0,0);applyLayerLook(L)});
+        actL=0;pc=BASE.c;px=BASE.x;placeStrokeCanvas();syncLayerBtn()}
+      else px.drawImage(pi,0,0);maskFromLines()}}
   catch{say('This page could not be opened.');return}
   cur=p;dirty=false;setPname();show('color');
 }
@@ -1184,7 +1357,10 @@ let chain=Promise.resolve();
 const saveCur=()=>(chain=chain.then(doSave,doSave));
 async function doSave(){
   if(!cur||!dirty)return;const p=cur;dirty=false;p.updated=Date.now();p.w=W;p.h=H;
-  const b={paint:await toBlob(pc,'image/png'),thumb:await makeThumb()};
+  let flat=BASE.c;if(layered()){flat=document.createElement('canvas');flat.width=W;flat.height=H;compositeTo(flat.getContext('2d'),W,H,false)}
+  const b={paint:await toBlob(flat,'image/png'),thumb:await makeThumb()};
+  if(layered()){b.layers=[];for(const L of LAYERS)b.layers.push({id:L.id,name:L.name,vis:L.vis,op:L.op,blob:await toBlob(L.c,'image/png')})}else b.layers=null;
+  if(flat!==BASE.c)flat.width=flat.height=0;
   if(!p.linesBlob||linesDirty){b.lines=await toBlob(lc,'image/png');linesDirty=false}
   if(fenceDirty){b.fence=await toBlob(fc,'image/png');fenceDirty=false}
   {const old=p.thumbUrl;p.thumbUrl=URL.createObjectURL(b.thumb);if(old)setTimeout(()=>URL.revokeObjectURL(old),3000)}if(!pages.includes(p))pages.push(p);
@@ -1420,6 +1596,134 @@ $('ln-use').onclick=async()=>{
 };
 
 
+
+
+/* ---------- selection and staying inside a shape ---------- */
+let SEL=null,selHow=pref.selHow==='lasso'?'lasso':'tap';
+const selc=$('selc'),selx=selc.getContext('2d');let CLIPC=null;
+function shapeAt(fx,fy){const R=regionAt(fx,fy);if(!R)return null;/* reach under the lines so color meets them with no gap */return grow(R.set,p=>mask[p]===1,Math.max(2,Math.round(Math.max(W,H)/500)))}
+function drawSel(){if(selc.width!==W||selc.height!==H){selc.width=W;selc.height=H}selx.clearRect(0,0,W,H);
+  const has=SEL&&SEL.some(v=>v);if(!has)SEL=null;
+  $('selChip').hidden=!SEL;
+  if(!SEL)return;const img=selx.createImageData(W,H),d=img.data,th=Math.max(2,Math.round(Math.max(W,H)/500)),dash=Math.max(6,th*4);
+  /* only an outline, so the colors underneath look exactly as they are: dashes of blue and white show on any color */
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x,v=SEL[p];let edge=false;
+    for(let k=1;k<=th&&!edge;k++)if((x>=k&&SEL[p-k]!==v)||(x<W-k&&SEL[p+k]!==v)||(y>=k&&SEL[p-k*W]!==v)||(y<H-k&&SEL[p+k*W]!==v))edge=true;
+    if(!edge)continue;const blue=((x+y)/dash|0)%2===0,o=p*4;if(blue){d[o]=47;d[o+1]=124;d[o+2]=246}else{d[o]=255;d[o+1]=255;d[o+2]=255}d[o+3]=255}
+  selx.putImageData(img,0,0)}
+function setSelHow(v){selHow=v;pref.selHow=v;savePref();for(const b of document.querySelectorAll('#selHow button'))b.setAttribute('aria-pressed',b.dataset.sh===v)}
+function clearSel(){SEL=null;drawSel()}
+$('selHow').onclick=e=>{const b=e.target.closest('[data-sh]');if(b)setSelHow(b.dataset.sh)};
+$('selClear').onclick=clearSel;$('selChipX').onclick=clearSel;
+setSelHow(selHow);
+function selTap(p){const sh=shapeAt(p.x,p.y);if(!sh)return;if(!SEL)SEL=new Uint8Array(N);
+  const x=Math.floor(p.x),y=Math.floor(p.y),hit=SEL[y*W+x]===1||(()=>{let c=0,t=0;for(let q=0;q<N;q+=97)if(sh[q]){t++;if(SEL[q])c++}return t&&c/t>.5})();
+  for(let q=0;q<N;q++)if(sh[q])SEL[q]=hit?0:1;drawSel()}
+function selLasso(pts){if(pts.length<3)return;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#000';x.beginPath();x.moveTo(pts[0].x,pts[0].y);for(const q of pts)x.lineTo(q.x,q.y);x.closePath();x.fill();
+  const d=x.getImageData(0,0,W,H).data;if(!SEL)SEL=new Uint8Array(N);for(let p=0;p<N;p++)if(d[p*4+3]>127)SEL[p]=1;c.width=c.height=0;drawSel()}
+function lassoPreview(pts){sx.clearRect(0,0,W,H);if(pts.length<2)return;const k=pageK();sx.save();sx.lineWidth=2.5*k;sx.setLineDash([8*k,6*k]);sx.strokeStyle='#2f7cf6';sx.beginPath();sx.moveTo(pts[0].x,pts[0].y);for(const q of pts)sx.lineTo(q.x,q.y);sx.stroke();sx.restore()}
+/* the area a stroke may color: the shape it starts in (when that option is on), within the selection */
+$('zoneOn').checked=!!pref.zone;$('zoneOn').onchange=e=>{pref.zone=e.target.checked;savePref()};
+function strokeClip(p){const zone=pref.zone?shapeAt(p.x,p.y):null;if(!zone&&!SEL)return false;
+  if(!CLIPC||CLIPC.width!==W||CLIPC.height!==H){CLIPC=document.createElement('canvas');CLIPC.width=W;CLIPC.height=H}
+  const cx=CLIPC.getContext('2d'),img=cx.createImageData(W,H),d=img.data,sx0=Math.max(0,Math.min(W-1,Math.floor(p.x))),sy0=Math.max(0,Math.min(H-1,Math.floor(p.y))),keep=SEL?SEL[sy0*W+sx0]===1:true;let any=false;
+  for(let q=0;q<N;q++){let ok=zone?zone[q]===1:true;if(ok&&SEL)ok=(SEL[q]===1)===keep;if(ok){d[q*4+3]=255;any=true}}
+  cx.putImageData(img,0,0);return any?true:'none'}
+function clipArea(x,y,w,h){if(!stroke||!stroke.clip)return;sx.save();sx.beginPath();sx.rect(x,y,w,h);sx.clip();sx.globalCompositeOperation='destination-in';sx.drawImage(CLIPC,0,0);sx.restore()}
+function clipSeg(a,b){if(!stroke||!stroke.clip)return;const r=Math.max(stroke.w,stroke.wx||0)+6;clipArea(Math.min(a.x,b.x)-r,Math.min(a.y,b.y)-r,Math.abs(a.x-b.x)+2*r,Math.abs(a.y-b.y)+2*r)}
+
+/* ---------- the selection loop: smoothing, and snapping to the nearest shape ---------- */
+let lassoStillT=0;
+function armLassoStill(){clearTimeout(lassoStillT);lassoStillT=setTimeout(()=>{if(!act||act.t!=='lasso'||act.snap||act.pts.length<8)return;act.pts=smoothPts(act.pts);lassoPreview(act.pts);say('Smoothed',1000)},550)}
+function polyMask(pts){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#000';x.beginPath();x.moveTo(pts[0].x,pts[0].y);for(const q of pts)x.lineTo(q.x,q.y);x.closePath();x.fill();
+  const d=x.getImageData(0,0,W,H).data,m=new Uint8Array(N);for(let p=0;p<N;p++)if(d[p*4+3]>127)m[p]=1;c.width=c.height=0;return m}
+/* the page's own shapes that the loop surrounds, if the loop follows them closely */
+function pictureSnap(pts){const L=polyMask(pts);let xs=pts.map(q=>q.x),ys=pts.map(q=>q.y);const x0=Math.max(0,Math.min(...xs)|0),x1=Math.min(W-1,Math.max(...xs)|0),y0=Math.max(0,Math.min(...ys)|0),y1=Math.min(H-1,Math.max(...ys)|0);
+  const U=new Uint8Array(N),seen=new Uint8Array(N);let regions=0;const G=12;
+  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=Math.round(x0+(x1-x0)*(i+.5)/G),y=Math.round(y0+(y1-y0)*(j+.5)/G),p=y*W+x;if(!L[p]||mask[p]||seen[p])continue;
+    const R=regionAt(x,y);if(!R)continue;let tot=0,inn=0;for(let q=0;q<N;q++)if(R.set[q]){seen[q]=1;tot++;if(L[q])inn++}
+    if(tot&&inn/tot>=.6){for(let q=0;q<N;q++)if(R.set[q])U[q]=1;regions++}if(regions>14)break}
+  if(!regions)return null;const Ug=grow(U,p=>mask[p]===1,Math.max(2,Math.round(Math.max(W,H)/500)));
+  let I=0,Un=0;for(let p=0;p<N;p++){const a=Ug[p],b=L[p];if(a&&b)I++;if(a||b)Un++}
+  return Un&&I/Un>=.55?Ug:null}
+/* the nearest clean geometric shape: oval, or a polygon with straight sides */
+function geoSnap(pts){const n=pts.length;let mx=0,my=0;for(const q of pts){mx+=q.x;my+=q.y}mx/=n;my/=n;
+  let sxx=0,syy=0,sxy=0;for(const q of pts){const dx=q.x-mx,dy=q.y-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}sxx/=n;syy/=n;sxy/=n;
+  const tr=sxx+syy,det=sxx*syy-sxy*sxy,l1=tr/2+Math.sqrt(Math.max(0,tr*tr/4-det)),l2=tr/2-Math.sqrt(Math.max(0,tr*tr/4-det)),ang=.5*Math.atan2(2*sxy,sxx-syy);
+  const a=Math.sqrt(2*l1),b=Math.sqrt(2*Math.max(l2,1)),ca=Math.cos(ang),sa=Math.sin(ang);
+  /* an oval that is almost round becomes a circle */
+  const rr=Math.abs(a-b)/Math.max(a,b)<.12?(a+b)/2:null,A=rr||a,B=rr||b;
+  let eErr=0;for(const q of pts){const dx=q.x-mx,dy=q.y-my,u=dx*ca+dy*sa,v=-dx*sa+dy*ca;eErr+=Math.abs(Math.hypot(u/A,v/B)-1)*(A+B)/2}eErr/=n;
+  const ell=[];for(let i=0;i<72;i++){const t=i/72*Math.PI*2,u=A*Math.cos(t),v=B*Math.sin(t);ell.push({x:mx+u*ca-v*sa,y:my+u*sa+v*ca})}
+  /* corners of the loop */
+  const diag=Math.hypot(Math.max(...pts.map(q=>q.x))-Math.min(...pts.map(q=>q.x)),Math.max(...pts.map(q=>q.y))-Math.min(...pts.map(q=>q.y)));
+  const rdp=(P,eps)=>{if(P.length<3)return P;let dm=0,id=0;const A0=P[0],B0=P[P.length-1],L=Math.hypot(B0.x-A0.x,B0.y-A0.y)||1;for(let i=1;i<P.length-1;i++){const d=Math.abs((B0.x-A0.x)*(A0.y-P[i].y)-(A0.x-P[i].x)*(B0.y-A0.y))/L;if(d>dm){dm=d;id=i}}return dm>eps?rdp(P.slice(0,id+1),eps).slice(0,-1).concat(rdp(P.slice(id),eps)):[A0,B0]};
+  let far=0,fi=0;for(let i=0;i<n;i++){const d=Math.hypot(pts[i].x-pts[0].x,pts[i].y-pts[0].y);if(d>far){far=d;fi=i}}
+  let poly=rdp(pts.slice(0,fi+1),diag*.07).slice(0,-1).concat(rdp(pts.slice(fi).concat([pts[0]]),diag*.07).slice(0,-1));
+  /* merge corners that are nearly in a line */
+  for(let changed=true;changed&&poly.length>3;){changed=false;for(let i=0;i<poly.length;i++){const p0=poly[(i+poly.length-1)%poly.length],p1=poly[i],p2=poly[(i+1)%poly.length];
+    const a1=Math.atan2(p1.y-p0.y,p1.x-p0.x),a2=Math.atan2(p2.y-p1.y,p2.x-p1.x);let da=Math.abs(Math.atan2(Math.sin(a2-a1),Math.cos(a2-a1)));if(da<.35){poly.splice(i,1);changed=true;break}}}
+  /* four corners close to square become a true rectangle */
+  if(poly.length===4){const ang4=[0,1,2,3].map(i=>{const p0=poly[(i+3)%4],p1=poly[i],p2=poly[(i+1)%4];const v1x=p0.x-p1.x,v1y=p0.y-p1.y,v2x=p2.x-p1.x,v2y=p2.y-p1.y;return Math.acos(Math.max(-1,Math.min(1,(v1x*v2x+v1y*v2y)/(Math.hypot(v1x,v1y)*Math.hypot(v2x,v2y)||1))))});
+    if(ang4.every(t=>Math.abs(t-Math.PI/2)<.3)){let hw=0,hh=0;for(const q of pts){const dx=q.x-mx,dy=q.y-my,u=Math.abs(dx*ca+dy*sa),v=Math.abs(-dx*sa+dy*ca);hw+=u;hh+=v}
+      const e1=poly[1],e0=poly[0];let ra=Math.atan2(e1.y-e0.y,e1.x-e0.x);{const q=Math.round(ra/(Math.PI/2))*(Math.PI/2);if(Math.abs(ra-q)<.16)ra=q}const cr=Math.cos(ra),sr=Math.sin(ra);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const q of pts){const u=(q.x-mx)*cr+(q.y-my)*sr,v=-(q.x-mx)*sr+(q.y-my)*cr;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
+      /* use the middle of the drawn edges, not the outermost wobble */
+      const sh=(u1-u0)*.04,sv=(v1-v0)*.04;u0+=sh;u1-=sh;v0+=sv;v1-=sv;poly=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>({x:mx+u*cr-v*sr,y:my+u*sr+v*cr}))}}
+  const segD=(q,a,b)=>{const vx=b.x-a.x,vy=b.y-a.y,L2=vx*vx+vy*vy||1;let t=((q.x-a.x)*vx+(q.y-a.y)*vy)/L2;t=Math.max(0,Math.min(1,t));return Math.hypot(q.x-a.x-t*vx,q.y-a.y-t*vy)};
+  let pErr=1e9;if(poly.length>=3&&poly.length<=8){pErr=0;for(const q of pts){let m=1e9;for(let i=0;i<poly.length;i++)m=Math.min(m,segD(q,poly[i],poly[(i+1)%poly.length]));pErr+=m}pErr/=n}
+  return pErr<eErr*1.15?poly:ell}
+function lassoSnap(on){if(!act||act.t!=='lasso')return;if(!on){if(act.snap&&act.snap.sel)drawSel();act.snap=null;lassoPreview(act.pts);return}if(act.snap&&act.snap.sel)drawSel();
+  const pts=act.pts.length>8?act.pts:null;if(!pts)return;let sel=null;try{sel=pictureSnap(pts)}catch{}
+  if(sel){act.snap={sel};previewSel(sel)}else{const g=geoSnap(pts);act.snap={pts:g};lassoPreview(g.concat([g[0]]))}}
+function previewSel(m){sx.clearRect(0,0,W,H);drawSel();if(selc.width!==W)return;const img=selx.getImageData(0,0,W,H),d=img.data,th=Math.max(2,Math.round(Math.max(W,H)/500));
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=y*W+x;if(!m[p])continue;let edge=false;for(let k=1;k<=th&&!edge;k++)if((x>=k&&!m[p-k])||(x<W-k&&!m[p+k])||(y>=k&&!m[p-k*W])||(y<H-k&&!m[p+k*W]))edge=true;
+    if(edge){const blue=((x+y)/(th*4)|0)%2===0;d[p*4]=blue?47:255;d[p*4+1]=blue?124:255;d[p*4+2]=blue?246:255;d[p*4+3]=255}}selx.putImageData(img,0,0)}
+function applySnapSel(m){if(!SEL)SEL=new Uint8Array(N);for(let p=0;p<N;p++)if(m[p])SEL[p]=1;drawSel()}
+/* ---------- layers ---------- */
+const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4.1M6.6 6.6A17 17 0 002 12s3.6 7 10 7a10 10 0 005.4-1.6"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/></svg>';
+function saveWax(){const L=LAYERS[actL];if(L)L.wax={WAX,WAXC,DEPS,WAXPAL}}
+function loadWax(){const L=LAYERS[actL];if(L.wax){({WAX,WAXC,DEPS,WAXPAL}=L.wax)}else{WAX=new Uint8Array(N);WAXC=new Uint8Array(N);DEPS=new Uint8Array(N);WAXPAL=[]}}
+function placeStrokeCanvas(){const paper=$('paper');if(editLines)paper.insertBefore(sc,lc.nextSibling);else paper.insertBefore(sc,LAYERS[actL].c.nextSibling)}
+function resetLayers(){for(const L of LAYERS)if(!L.base)L.c.remove();LAYERS=[BASE];BASE.vis=true;BASE.op=1;BASE.name='Color 1';BASE.wax=null;BASE.c.style.opacity='';BASE.c.style.visibility='';actL=0;pc=BASE.c;px=BASE.x;editLines=false;linesVis=true;lc.style.visibility='';placeStrokeCanvas();try{syncLayerBtn()}catch{}}
+function useLayer(i){if(stroke)commitStroke();saveWax();actL=i;editLines=false;try{syncSize();syncOpa()}catch{}const L=LAYERS[actL];pc=L.c;px=L.x;loadWax();placeStrokeCanvas();renderLayers();syncLayerBtn()}
+function useLines(){if(stroke)commitStroke();editLines=true;try{syncSize();syncOpa()}catch{}if(['fill','smudge','blend','fence','move'].includes(tool))setTool('pencil');placeStrokeCanvas();renderLayers();syncLayerBtn()}
+function newLayerCanvas(){const c=document.createElement('canvas');c.width=W;c.height=H;return c}
+function addLayer(name,at){const c=newLayerCanvas(),L={id:'L'+uid(),name:name||'Color '+(LAYERS.length+1),c,x:c.getContext('2d',{willReadFrequently:true}),vis:true,op:1};
+  const i=at==null?actL+1:at;LAYERS.splice(i,0,L);const before=(LAYERS[i+1]||{}).c||fc;$('paper').insertBefore(c,before.parentNode?before:fc);dirty=true;return i}
+function applyLayerLook(L){L.c.style.opacity=L.op<1?L.op:'';L.c.style.visibility=L.vis?'':'hidden'}
+function orderCanvases(){const paper=$('paper');for(const L of LAYERS)paper.insertBefore(L.c,fc);placeStrokeCanvas()}
+function moveLayer(i,d){const j=i+d;if(j<0||j>=LAYERS.length)return;[LAYERS[i],LAYERS[j]]=[LAYERS[j],LAYERS[i]];if(actL===i)actL=j;else if(actL===j)actL=i;
+  for(const L of LAYERS)L.base=false;LAYERS[0].base=true;orderCanvases();dirty=true;renderLayers()}
+async function deleteLayer(i){if(LAYERS.length<2)return;const L=LAYERS[i];if(!(await grownUp('Delete the layer “'+L.name+'” and everything on it?')))return;
+  L.c.remove();LAYERS.splice(i,1);LAYERS[0].base=true;undo=undo.filter(e=>e.ly!==L);redo=redo.filter(e=>e.ly!==L);actL=Math.min(actL,LAYERS.length-1);
+  if(actL===i||actL>=LAYERS.length)actL=Math.max(0,Math.min(i,LAYERS.length-1));const A=LAYERS[actL];pc=A.c;px=A.x;loadWax();placeStrokeCanvas();dirty=true;renderLayers();syncLayerBtn()}
+function syncLayerBtn(){const b=$('b-layers');if(!b)return;b.classList.toggle('lines',editLines);$('bl-lbl').textContent=editLines?'Lines':LAYERS.length>1?LAYERS[actL].name:'Layers'}
+function thumbOf(c,src,white){const x=c.getContext('2d');c.width=88;c.height=66;x.clearRect(0,0,88,66);if(white){x.fillStyle='#fff';x.fillRect(0,0,88,66)}const k=Math.min(88/W,66/H),w=W*k,h=H*k;x.drawImage(src,(88-w)/2,(66-h)/2,w,h)}
+function renderLayers(){const list=$('lyList');if(!list||$('p-layers').hidden)return;list.textContent='';
+  const row=(opts)=>{const r=el('div',{class:'lyrow'+(opts.cls?' '+opts.cls:'')+(opts.vis?'':' off'),role:'option','aria-selected':String(!!opts.sel)});
+    const eye=el('button',{class:'eye',type:'button','aria-label':(opts.vis?'Hide ':'Show ')+opts.name});eye.innerHTML=opts.vis?EYE:EYEOFF;eye.onclick=e=>{e.stopPropagation();opts.toggle()};
+    const cv=el('canvas');thumbOf(cv,opts.src,opts.white);const nm=el('div',{class:'lyname'},opts.name,opts.sub?el('small',{text:opts.sub}):null);
+    r.append(eye,cv,nm);r.onclick=()=>{if(!opts.sel)opts.pick()};if(opts.sel&&opts.acts)r.append(opts.acts);list.append(r);return r};
+  row({name:'Lines',sub:editLines?'Editing the drawing':'The drawing’s outlines',cls:'linesrow',vis:linesVis,sel:editLines,src:lc,white:true,
+    toggle:()=>{linesVis=!linesVis;lc.style.visibility=linesVis?'':'hidden';renderLayers()},pick:useLines,
+    acts:el('div',{class:'lyacts'},el('button',{class:'btn',type:'button',text:'Black ink',onclick:()=>{pref.inkCol='#1a1a1a';savePref();say('Lines draw in black.')}}),el('button',{class:'btn',type:'button',text:'Use my color',onclick:()=>{pref.inkCol=color;savePref();say('Lines draw in the chosen color.')}}))});
+  for(let i=LAYERS.length-1;i>=0;i--){const L=LAYERS[i],sel=!editLines&&i===actL;let acts=null;
+    if(sel){const op=el('input',{type:'range',min:'0',max:'100',step:'5',value:String(Math.round(L.op*100)),'aria-label':'Layer opacity'}),out=el('output',{text:Math.round(L.op*100)+'%'});
+      op.oninput=()=>{L.op=+op.value/100;out.textContent=op.value+'%';applyLayerLook(L);dirty=true};op.onchange=()=>renderLayers();
+      acts=el('div',{class:'lyacts'},el('div',{class:'rng'},el('label',{text:'Opacity'}),op,out),
+        el('button',{class:'btn',type:'button',text:'↑ Up','aria-label':'Move layer up',...(i===LAYERS.length-1?{disabled:''}:{}),onclick:e=>{e.stopPropagation();moveLayer(i,1)}}),
+        el('button',{class:'btn',type:'button',text:'↓ Down','aria-label':'Move layer down',...(i===0?{disabled:''}:{}),onclick:e=>{e.stopPropagation();moveLayer(i,-1)}}),
+        el('button',{class:'btn',type:'button',text:'Rename',onclick:e=>{e.stopPropagation();const r=e.target.closest('.lyrow'),nm=r.querySelector('.lyname');const inp=el('input',{class:'lyedit',value:L.name,maxlength:'30','aria-label':'Layer name'});nm.replaceWith(inp);inp.focus();inp.select();
+          const fin=()=>{const v=inp.value.trim();if(v){L.name=v;dirty=true}renderLayers();syncLayerBtn()};inp.onblur=fin;inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter')inp.blur()};inp.onclick=ev=>ev.stopPropagation()}}),
+        LAYERS.length>1?el('button',{class:'btn',type:'button',text:'Delete',onclick:e=>{e.stopPropagation();deleteLayer(i)}}):null)}
+    row({name:L.name,sub:L.base?'Bottom layer (paper)':(L.op<1?Math.round(L.op*100)+'% opacity':''),vis:L.vis,sel,src:L.c,white:L.base,acts,
+      toggle:()=>{L.vis=!L.vis;applyLayerLook(L);dirty=true;renderLayers()},pick:()=>useLayer(i)})}
+  requestAnimationFrame(()=>{if(openP==='layers')placePanel('layers')});
+  $('lyHint').textContent=editLines?'You’re changing the drawing: pencil, marker, crayon and paint add lines; the eraser removes them. Fills follow the new lines.':LAYERS.length>1?'Fills, brushes and the eraser work on the selected layer.':''}
+$('lyAdd').onclick=()=>{const i=addLayer();useLayer(i)};
+/* everything visible, flattened, for thumbnails and the saved picture */
+function compositeTo(ctx,w,h,withLines){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);for(const L of LAYERS){if(!L.vis)continue;ctx.globalAlpha=L.op;ctx.drawImage(L.c,0,0,w,h)}ctx.globalAlpha=1;if(withLines)ctx.drawImage(lc,0,0,w,h)}
+const layered=()=>LAYERS.length>1||LAYERS.some(L=>!L.vis||L.op<1||L.name!=='Color 1');
 /* ---------- sheets: settings, grown-up check, cover, copy ---------- */
 let arranging=false;
 function sheet(build){const d=$('sheet'),body=$('sheetBody');body.textContent='';return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;try{d.close()}catch{}res(v)};
@@ -1455,7 +1759,7 @@ async function duplicatePage(p,blank){
   try{const np={...p,id:uid(),name:copyName(p.name),updated:Date.now(),sample:false};delete np.thumbUrl;
     if(p.book){for(const q of pages)if(q.book===p.book&&q!==p&&(q.bookOrder||0)>(p.bookOrder||0)){q.bookOrder=(q.bookOrder||0)+1;try{await Store.rename(q)}catch{}}np.bookOrder=(p.bookOrder||0)+1}
     const b={lines:p.linesBlob,fence:p.fenceBlob||undefined,paint:p.paintBlob,thumb:p.thumbBlob};
-    if(blank){const li=await loadImg(URL.createObjectURL(p.linesBlob));const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);b.paint=await toBlob(c,'image/png');
+    if(blank){delete np.layers;b.layers=null;const li=await loadImg(URL.createObjectURL(p.linesBlob));const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);b.paint=await toBlob(c,'image/png');
       const k=Math.min(1,520/Math.max(p.w,p.h));c.width=Math.round(p.w*k);c.height=Math.round(p.h*k);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(li,0,0,c.width,c.height);b.thumb=await toBlob(c,'image/jpeg',.85);URL.revokeObjectURL(li.src);c.width=c.height=0}
     await Store.save(np,b);np.thumbUrl=URL.createObjectURL(np.thumbBlob);pages.push(np);renderGallery();say('Copied as “'+np.name+'”.')}
   catch{say('That page could not be copied. Try again.')}}
@@ -1474,11 +1778,18 @@ function dragTile(w,e){if(!arranging||e.button>0)return;e.preventDefault();const
     for(const c of g.querySelectorAll('.cardw')){const pn=c.querySelector('.pn'),p=byId.get(c.dataset.pid);if(pn&&p)pn.textContent=p.bookOrder}};
   w.addEventListener('pointermove',mv);w.addEventListener('pointerup',end);w.addEventListener('pointercancel',end);follow(e)}
 /* ---------- settings ---------- */
-function applyMode(){const simple=pref.mode==='simple';document.body.classList.toggle('simple',simple);
+function applyMode(){if(pref.mode==='expert'&&!pref.dev)pref.mode='full';const simple=pref.mode==='simple';document.body.classList.toggle('simple',simple);document.body.classList.toggle('expert',pref.mode==='expert');if(pref.mode!=='expert'&&editLines)try{useLayer(actL)}catch{}
   if(simple&&['smudge','blend','fence','move'].includes(tool))setTool('fill');try{placeButtons()}catch{}}
 $('gset').onclick=()=>sheet((body,fin)=>{
-  body.append(el('h2',{text:'Settings'}),
-    el('div',{class:'row'},el('b',{text:'How much to show'}),segOf([['simple','Simple'],['full','Full']],pref.mode==='simple'?'simple':'full',v=>{pref.mode=v;savePref();applyMode()}),el('small',{text:'Simple has bigger buttons and just the main tools: fill, marker, crayon, pencil, paint and eraser. Full has everything.'})),
+  const modeRow=el('div',{class:'row'});
+  const drawMode=()=>{const dev=!!pref.dev,opts=[['simple','Simple'],['full','Full']];if(dev)opts.push(['expert','Expert']);
+    modeRow.textContent='';modeRow.append(el('b',{text:'How much to show'}),segOf(opts,pref.mode==='simple'?'simple':pref.mode==='expert'&&dev?'expert':'full',v=>{pref.mode=v;savePref();applyMode()}),
+      el('small',{text:'Simple has bigger buttons and just the main tools. Full has every tool.'+(dev?' Expert adds layers, and lets you change the drawing’s lines.':'')}))};
+  drawMode();
+  const ttl=el('h2',{text:'Settings'});let taps=[];
+  ttl.addEventListener('pointerdown',()=>{const n=Date.now();taps=taps.filter(t=>n-t<2500);taps.push(n);if(taps.length<7)return;taps=[];
+    pref.dev=!pref.dev;if(!pref.dev&&pref.mode==='expert'){pref.mode='full';applyMode()}savePref();drawMode();say(pref.dev?'Expert mode unlocked.':'Expert mode hidden.')});
+  body.append(ttl,modeRow,
     el('div',{class:'row'},el('b',{text:'Coloring with fingers'}),segOf([['auto','Automatic'],['on','Always'],['off','Never']],pref.fingers||'auto',v=>{pref.fingers=v==='auto'?undefined:v;savePref()}),el('small',{text:'Automatic: fingers color until an Apple Pencil is used, then fingers only move and zoom the page so a resting hand won’t make marks. Tilt the pencil to shade with crayon or pencil. Tap with two fingers to undo.'})),
     el('div',{class:'row'},el('b',{text:'Turning the page'}),segOf([['on','Twist with two fingers'],['off','Buttons only']],pref.rotate===false?'off':'on',v=>{pref.rotate=v==='on';savePref()}),el('small',{text:'Twist two fingers to turn the page, or use the turn buttons beside the zoom. It clicks into place when straight. Tap the angle to straighten it.'})),
     el('div',{class:'row'},el('b',{text:'Lock deleting'}),segOf([['on','On'],['off','Off']],pref.lock===false?'off':'on',async v=>{if(v==='off'&&pref.lock!==false){fin();const ok=await grownUp('Turn off the lock on deleting pages and books?');if(ok){pref.lock=false;savePref();say('Deleting is unlocked.')}else say('Deleting is still locked.');return}pref.lock=v==='on';savePref()}),el('small',{text:'When on, a grown-up answers a quick sum before a page or book is deleted.'})),
@@ -1486,7 +1797,7 @@ $('gset').onclick=()=>sheet((body,fin)=>{
     el('div',{class:'end'},el('button',{class:'btn pri',type:'button',text:'Done',onclick:()=>fin()})))});
 /* ---------- first-time tips ---------- */
 const TIPS={gallery:[['#addTop','Add a page from a photo of a coloring page. Take one with the camera, or choose several photos at once.'],['#newBook','Make books to keep pages together.'],['#grid','Hold a page or a book for more: rename it, copy it, move it into a book, or change a book’s cover.'],['#gset','Settings: Simple or Full mode, Apple Pencil, and the lock on deleting.']],
-  color:[['#b-tools','Tools: fill, marker, crayon, pencil, paint, eraser and more. Drag this button to any edge.'],['#b-colors','Colors: choose a palette, use recent colors, or save your own.'],['#paper','Pinch with two fingers to zoom and move, or twist them to turn the page. Tap with two fingers to undo.']]};
+  color:[['#b-tools','Tools: fill, marker, crayon, pencil, paint, eraser and more. Drag this button to any edge.'],['#b-colors','Colors: choose a palette, use recent colors, or save your own.'],['#paper','Pinch with two fingers to zoom and move, or twist them to turn the page. Tap with two fingers to undo.'],['#paper','For a straight line, rest a second finger on the screen while you draw. To smooth out a wobbly line, hold still for a moment before lifting.']]};
 let tipRun=null;
 function maybeTips(v){const seen=pref.tips||(pref.tips={});if(seen[v]||!TIPS[v]||tipRun)return;const list=TIPS[v].filter(([q])=>{const n=document.querySelector(q);return n&&n.offsetParent!==null&&!n.hidden});if(!list.length)return;let i=0;tipRun=v;
   const fin=()=>{seen[v]=1;savePref();$('tip').hidden=$('tipring').hidden=true;tipRun=null;removeEventListener('resize',place)};

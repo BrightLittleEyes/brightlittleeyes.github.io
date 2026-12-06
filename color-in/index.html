@@ -173,7 +173,7 @@ body.coloring{overflow:hidden;height:100%}
 .grid.arranging .cardw.dragging{animation:none;z-index:10;cursor:grabbing;opacity:.92;transition:none}
 .grid.arranging .cardw.dragging .card img{box-shadow:0 24px 40px -18px #0009}
 .grid.arranging .cacts,.grid.arranging .x{display:none!important}
-.msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;max-width:calc(100% - 32px);text-align:center;z-index:30}
+.msg{pointer-events:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;max-width:calc(100% - 32px);text-align:center;z-index:30}
 .msg:empty{display:none}
 </style>
 <section id="gallery">
@@ -185,6 +185,7 @@ body.coloring{overflow:hidden;height:100%}
     <button class="btn" id="newBook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5"/></svg>New book</button>
     <button class="btn pri" id="addTop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a page</button>
     </div>
+    <button class="btn" id="parentBtn" aria-pressed="false" title="Parent mode"></button>
     <button class="btn ghost ibtn" id="gset" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
     <div class="addmenu" id="addMenu" hidden role="menu"><button id="addCam" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take a photo</button><button id="addPick" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>Choose photos<small>Pick one or several</small></button></div>
   </header>
@@ -245,6 +246,8 @@ body.simple [data-tool=select]{display:none!important}
 .zbar svg{width:20px;height:20px}
 .zsep{width:1px;height:22px;background:var(--line);margin:0 2px}
 #rAng{font-size:13px;font-variant-numeric:tabular-nums;color:var(--acc)}
+.fvis{justify-self:start;min-height:44px}.fvis svg{width:20px;height:20px}.fvis[aria-pressed=false]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+#zFence.off{color:var(--acc)}
 .zbar output{min-width:4.2ch;text-align:center;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
 .dock{position:absolute;z-index:4;display:flex;gap:8px}
 .dock:empty{display:none}
@@ -358,7 +361,7 @@ body.simple [data-tool=select]{display:none!important}
       <div class="opt" id="optFence" hidden>
         <div class="seg" id="fenceMode" role="group" aria-label="Fence"><button data-fm="draw">Draw fence</button><button data-fm="erase">Erase fence</button></div>
         <div class="szrow"><div class="szprev" aria-hidden="true"><i id="fzDot"></i></div><div class="rng"><label for="fenceSize">Thickness</label><input type="range" id="fenceSize" min="0" max="1000" step="1" value="500"><output id="fenceSizeOut">5</output></div></div>
-        <label class="pick" style="color:var(--ink)"><input type="checkbox" id="fenceShow" checked style="width:22px;height:22px;accent-color:var(--acc)">Show fences</label>
+        <button class="btn fvis" id="fenceShow" type="button" aria-pressed="true"></button>
         <button class="btn" id="fenceClear" style="justify-self:start">Remove all fences</button>
         <p>Fences stop fills at gaps in the drawing. They aren’t part of the picture. Hidden fences still work.</p>
       </div>
@@ -382,6 +385,7 @@ body.simple [data-tool=select]{display:none!important}
       <output id="zPct">100%</output>
       <button id="zIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <span class="zsep"></span><button id="rL" aria-label="Turn the page left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 108-8H8"/><path d="M10 1L7 4l3 3"/></svg></button><button id="rAng" hidden aria-label="Straighten the page">0°</button><button id="rR" aria-label="Turn the page right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 11-8-8h4"/><path d="M14 1l3 3-3 3"/></svg></button><span class="zsep"></span>
+      <span class="zsep" id="fvSep" hidden></span><button id="zFence" hidden></button>
       <button id="zFit">Fit</button>
     </div>
   </div>
@@ -391,6 +395,20 @@ body.simple [data-tool=select]{display:none!important}
 dialog{border:0;border-radius:18px;padding:0;background:var(--panel);color:var(--ink);width:min(720px,94vw);max-height:92vh}
 dialog::backdrop{background:#0008}
 #sheet{width:min(520px,94vw)}
+#parentBtn svg{width:20px;height:20px}#parentBtn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+#pinDlg{width:min(340px,94vw);border-radius:22px}#pinDlg.anch{position:fixed;margin:0}
+.pinbox{padding:20px;display:grid;gap:10px;justify-items:center;text-align:center}
+.pinbox h2{margin:0;font-size:21px;font-weight:800}.pinbox p{margin:0;color:var(--mute);font-size:15px;line-height:1.35}
+.pindots{display:flex;gap:16px;margin:8px 0 0}.pindots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink)}.pindots i.on{background:var(--ink)}
+.pindots.shake{animation:pshake .35s}@keyframes pshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pinq{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:6px}
+.pinerr{min-height:20px;color:var(--acc)!important;font-weight:700}
+.pinpad{display:grid;grid-template-columns:repeat(3,72px);gap:10px}
+.pinpad button{height:60px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:24px;font-weight:700;color:var(--ink);cursor:pointer}
+.pinpad button:active{background:var(--line)}.pinpad .pdel{background:none;border-color:transparent;font-size:22px}
+.pinfoot{display:flex;flex-wrap:wrap;gap:6px;width:100%;align-items:center;margin-top:4px}.pinfoot .sp{flex:1}.pinfoot .btn{min-height:40px;padding:6px 10px;font-size:14px}
+body.parent .cardw .cacts{display:flex}body.parent .cardw:not(.show) .cacts>:not(.x){display:none}body.parent .cardw .x{display:inline-flex}
+@media (max-width:600px){#parentBtn span{display:none}}
 .sheet{padding:22px 22px 18px;display:grid;gap:16px}
 .sheet h2{margin:0;font-size:22px;font-weight:800}
 .sheet p{margin:0;color:var(--mute);font-weight:700}
@@ -460,7 +478,7 @@ dialog::backdrop{background:#0008}
 .lpv{position:relative}
 .pvtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:none}
 .pvtop .seg{flex:1 1 320px}
-.pvtop .oplab{flex:0 1 200px}
+.pvtop .oplab{flex:0 1 200px}#pv-zoom span{display:none}
 .ibtn svg,.tbar svg,.chips svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pvtop .ibtn[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .pvs{position:relative}
@@ -476,8 +494,8 @@ dialog::backdrop{background:#0008}
 .tside .btn{min-height:44px;padding:6px 12px;font-size:14px}
 .mkbar .oplab{grid-column:1/-1}
 .mkhint{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute);font-weight:600}
-.card{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--bg) 45%,var(--panel))}
-.card>.ftop{font-size:16px}
+.lcard{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--bg) 45%,var(--panel))}
+.lcard>.ftop{font-size:16px}
 .manual{display:grid;gap:14px;padding-top:4px}.manual[hidden]{display:none}
 .cstat{margin:0!important;font-size:14px!important;font-weight:700;color:var(--mute)}.cstat:empty{display:none}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -493,6 +511,7 @@ dialog::backdrop{background:#0008}
 .crstage canvas,.crstage svg{position:absolute;left:0;top:0;width:100%;height:100%}
 #crLoupe{width:120px;height:120px;left:10px;top:10px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 10px #0006;pointer-events:none}
 #crLoupe[hidden]{display:none}
+.crst{flex:1 1 260px;order:-1}.crst input{accent-color:var(--acc)}.crst output{min-width:4ch;text-align:right;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
 .crbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:none}.crbar .sp{flex:1}
 @media (max-width:820px),(orientation:portrait) and (max-width:1100px){.lgrid{grid-template-columns:minmax(0,1fr)}.tbar button{min-height:50px}}
 @media (max-width:820px),(orientation:portrait) and (max-width:1100px){.lgrid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,3fr) minmax(0,2fr);gap:12px;padding:12px}}
@@ -504,7 +523,7 @@ dialog::backdrop{background:#0008}
     <div class="pvtop">
       <div class="seg" id="pv-mode" role="group" aria-label="Preview"><button data-m="over">Photo behind</button><button data-m="lines">Lines only</button><button data-m="side">Side by side</button></div>
       <label class="oplab" id="pv-oplab"><span>Photo</span><input type="range" id="pv-op" min="10" max="90" aria-label="How much of the photo shows"></label>
-      <button class="btn ibtn" id="pv-zoom" aria-pressed="false" title="Full size"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg><span>Full size</span></button>
+      <button class="btn ibtn" id="pv-rl" title="Turn left" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button><button class="btn ibtn" id="pv-rr" title="Turn right" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button><button class="btn ibtn" id="pv-zoom" aria-pressed="false" title="Full size" aria-label="Full size"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg><span>Full size</span></button>
     </div>
     <div class="pvs" id="pvs">
       <div class="pvw" id="pvw"><canvas class="prev" id="ln-prev" aria-label="Lines preview"></canvas><span class="pvtag" id="tag1">Lines</span></div>
@@ -523,17 +542,17 @@ dialog::backdrop{background:#0008}
     <div class="cropper" id="cropper" hidden>
       <div class="crstage" id="crStage"><canvas id="crCan"></canvas><svg id="crSvg"></svg><canvas id="crLoupe" width="240" height="240" hidden></canvas></div>
       <div class="crbar">
-        <button class="btn" id="crFound">Found page</button><button class="btn" id="crWhole">Whole photo</button><button class="btn ibtn" id="crRot"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>Turn</span></button>
+        <button class="btn" id="crFound">Found page</button><button class="btn" id="crWhole">Whole photo</button><label class="oplab crst"><span>Straighten</span><input type="range" id="crTilt" min="-45" max="45" step="0.5" value="0" aria-label="Straighten"><output id="crTiltO">0°</output></label><button class="btn ibtn" id="crRot"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>Turn</span></button>
         <span class="sp"></span><button class="btn" id="crCancel">Cancel</button><button class="btn pri" id="crDone">Done</button>
       </div>
-      <p class="mkhint">Drag the corners or sides to fit the page. It will be straightened. Drag inside to move the frame.</p>
+      <p class="mkhint">Drag the corners or sides to fit the page, or use Straighten to tilt the frame to match it. Drag inside to move the frame.</p>
     </div>
   </div>
   <div class="lctl">
     <h2>Check the lines <span class="qn" id="qn"></span></h2>
     <p class="autonote" id="autoNote" hidden><span id="autoTxt">Found the page and straightened it.</span><button class="btn" id="autoToggle" type="button">Adjust</button></p>
     <div class="field"><label for="nameIn" class="ftop">Page name</label><input id="nameIn" maxlength="60"></div>
-    <section class="card">
+    <section class="lcard">
       <div class="ftop"><span>Lines</span></div>
       <div class="seg" id="ts-auto" role="group" aria-label="Line settings"><button data-a="1">Automatic</button><button data-a="0">Adjust myself</button></div>
       <p class="cstat" id="o-auto"></p>
@@ -547,7 +566,7 @@ dialog::backdrop{background:#0008}
         <button class="btn ghost" id="ts-reset" style="justify-self:start">Back to automatic</button>
       </div>
     </section>
-    <section class="card">
+    <section class="lcard">
       <div class="ftop"><span>Clean up</span></div>
       <div class="chips" id="ts-clean" role="group" aria-label="Clean up"><button data-c="border"><svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"/></svg>Remove border</button><button data-c="words"><svg class="ck" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"/></svg>Remove words</button></div>
       <p class="cstat" id="o-clean"></p>
@@ -558,6 +577,7 @@ dialog::backdrop{background:#0008}
 </div></dialog>
 <input type="file" id="file" accept="image/*,.heic,.heif" multiple hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<dialog id="pinDlg" aria-label="Parent passcode"><div class="pinbox" id="pinBody"></div></dialog>
 <dialog id="sheet"><div class="sheet" id="sheetBody"></div></dialog>
 <div class="tipring" id="tipring" hidden></div><div class="tip" id="tip" hidden role="status"><p id="tipText"></p><div class="tipbar"><span id="tipStep"></span><button class="btn ghost" id="tipSkip">Skip</button><button class="btn pri" id="tipNext">Next</button></div></div>
 <div class="msg" id="msg" aria-live="polite"></div>
@@ -566,7 +586,8 @@ dialog::backdrop{background:#0008}
 {
 const $=id=>document.getElementById(id);
 const COLORS=['#e53935','#f4511e','#fb8c00','#fdd835','#c0ca33','#43a047','#00897b','#00acc1','#1e88e5','#3949ab','#8e24aa','#d81b60','#f48fb1','#ffcc80','#8d6e63','#5d4037','#9e9e9e','#212121'];
-const say=(t,ms=4000)=>{$('msg').textContent=t;clearTimeout(say.t);if(t)say.t=setTimeout(()=>$('msg').textContent='',ms)};
+/* messages show on top of any open window (a message left behind a window is never seen) */
+const say=(t,ms=4000)=>{const m=$('msg'),dl=[...document.querySelectorAll('dialog[open]')].pop()||document.body;if(t&&m.parentNode!==dl)dl.append(m);m.textContent=t;clearTimeout(say.t);if(t)say.t=setTimeout(()=>$('msg').textContent='',ms)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u});
 const toBlob=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
@@ -594,11 +615,11 @@ const fc=$('fence'),fx=fc.getContext('2d',{willReadFrequently:true});
 let fenceDirty=false;
 let tool='fill',color=COLORS[3],undo=[],redo=[],dirty=false,linesDirty=false,cur=null,gap=pref.gap??1;
 function setSize(w,h){resetLayers();SEL=null;try{$('selChip').hidden=true;selc.width=selc.height=1}catch{}W=w;H=h;N=w*h;for(const c of [pc,sc,fc,lc]){c.width=w;c.height=h}fenceDirty=false;WAX=new Uint8Array(w*h);WAXC=new Uint8Array(w*h);DEPS=new Uint8Array(w*h);WAXPAL=[];px.fillStyle='#fff';px.fillRect(0,0,w,h);lx.clearRect(0,0,w,h);STK=new Int32Array(N);BUF=new Int32Array(N);undo=[];redo=[];linesDirty=false;fitView()}
-function maskFromLines(){const d=lx.getImageData(0,0,W,H).data,f=fx.getImageData(0,0,W,H).data;mask=new Uint8Array(N);for(let i=0;i<N;i++)mask[i]=d[i*4+3]>110||f[i*4+3]>40?1:0;distL=null}
+function maskFromLines(){const d=lx.getImageData(0,0,W,H).data,f=fx.getImageData(0,0,W,H).data;mask=new Uint8Array(N);for(let i=0;i<N;i++)mask[i]=d[i*4+3]>110||f[i*4+3]>40?1:0;distL=null;clearTimeout(maskFromLines.t);maskFromLines.t=setTimeout(()=>{if(!distL&&N>1&&!$('color').hidden)try{lineDist()}catch{}},600)}
 /* undo keeps only the part of the page that changed, so it stays light on iPads */
 function clampBB(b){const x=Math.max(0,Math.floor(b[0])),y=Math.max(0,Math.floor(b[1]));return[x,y,Math.max(1,Math.min(W,Math.ceil(b[0]+b[2]))-x),Math.max(1,Math.min(H,Math.ceil(b[1]+b[3]))-y)]}
 function snap(withLines,bb,withFence,ly){ly=ly||LAYERS[actL];bb=clampBB(bb||[0,0,W,H]);return{bb,ly,p:ly.x.getImageData(...bb),l:withLines?lx.getImageData(...bb):null,f:withFence?fx.getImageData(...bb):null}}
-function pushUndo(withLines,bb,withFence){undo.push(snap(withLines,bb,withFence));let px2=0;for(const e of undo)px2+=e.bb[2]*e.bb[3]*(e.l?2:1);while(undo.length>1&&(undo.length>25||px2>36e6)){const e=undo.shift();px2-=e.bb[2]*e.bb[3]*(e.l?2:1)}redo=[]}
+function pushUndo(withLines,bb,withFence){undo.push(snap(withLines,bb,withFence));let px2=0;for(const e of undo)px2+=e.bb[2]*e.bb[3]*(e.l?2:1);while(undo.length>1&&(undo.length>20||px2>14e6)){const e=undo.shift();px2-=e.bb[2]*e.bb[3]*(e.l?2:1)}redo=[]}
 function restore(e){(e.ly?e.ly.x:px).putImageData(e.p,e.bb[0],e.bb[1]);if(e.ly&&e.ly!==LAYERS[actL])try{renderLayers()}catch{}if(e.l){lx.putImageData(e.l,e.bb[0],e.bb[1]);linesDirty=true}if(e.f){fx.putImageData(e.f,e.bb[0],e.bb[1]);fenceDirty=true}if(e.l||e.f)maskFromLines()}
 $('undo').onclick=()=>{if(!undo.length)return;const e=undo.pop();redo.push(snap(!!e.l,e.bb,!!e.f,e.ly));restore(e);dirty=true};
 $('redo').onclick=()=>{if(!redo.length)return;const e=redo.pop();undo.push(snap(!!e.l,e.bb,!!e.f,e.ly));restore(e);dirty=true};
@@ -616,11 +637,22 @@ function flood(seed,ok){const sel=new Uint8Array(N);let n=0,cnt=0,x0=W,x1=0,y0=H
     if(y>0&&!sel[p-W]&&ok(p-W)){sel[p-W]=1;STK[n++]=p-W}if(y<H-1&&!sel[p+W]&&ok(p+W)){sel[p+W]=1;STK[n++]=p+W}}
   return{sel,cnt,bb:[x0,y0,x1,y1]}}
 /* grow a selection outward by up to `depth` pixels through allowed pixels */
-function grow(sel,allow,depth){const out=sel.slice();let n=0;for(let p=0;p<N;p++)if(out[p])STK[n++]=p;
-  for(let d=0;d<depth&&n;d++){let m=0;for(let k=0;k<n;k++){const p=STK[k],x=p%W;
-      for(const q of [x>0?p-1:-1,x<W-1?p+1:-1,p-W,p+W])if(q>=0&&q<N&&!out[q]&&allow(q)){out[q]=1;BUF[m++]=q}}
+function grow(sel,allow,depth,bb){const out=sel.slice();let n=0;const pa=bb?Math.max(0,bb[1])*W:0,pb=bb?Math.min(H,bb[3]+1)*W:N;for(let p=pa;p<pb;p++)if(out[p])STK[n++]=p;
+  for(let d=0;d<depth&&n;d++){let m=0;for(let k=0;k<n;k++){const p=STK[k],x=p%W;let q;
+      if(x>0){q=p-1;if(!out[q]&&allow(q)){out[q]=1;BUF[m++]=q}}
+      if(x<W-1){q=p+1;if(!out[q]&&allow(q)){out[q]=1;BUF[m++]=q}}
+      if(p>=W){q=p-W;if(!out[q]&&allow(q)){out[q]=1;BUF[m++]=q}}
+      if(p<N-W){q=p+W;if(!out[q]&&allow(q)){out[q]=1;BUF[m++]=q}}}
     STK.set(BUF.subarray(0,m));n=m}
   return out}
+/* flood through everything that isn't a line, or through open[] pixels: written out so it runs fast */
+function floodArr(seed,A,inv){const sel=new Uint8Array(N);let n=0,cnt=0,x0=W,x1=0,y0=H,y1=0;if(inv?A[seed]:!A[seed])return{sel,cnt};sel[seed]=1;STK[n++]=seed;
+  while(n){const p=STK[--n];cnt++;const x=p%W,y=(p-x)/W;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;let q;
+    if(x>0){q=p-1;if(!sel[q]&&(inv?!A[q]:A[q])){sel[q]=1;STK[n++]=q}}
+    if(x<W-1){q=p+1;if(!sel[q]&&(inv?!A[q]:A[q])){sel[q]=1;STK[n++]=q}}
+    if(y>0){q=p-W;if(!sel[q]&&(inv?!A[q]:A[q])){sel[q]=1;STK[n++]=q}}
+    if(y<H-1){q=p+W;if(!sel[q]&&(inv?!A[q]:A[q])){sel[q]=1;STK[n++]=q}}}
+  return{sel,cnt,bb:[x0,y0,x1,y1]}}
 
 /* ---------- smart fill ---------- */
 /* fill only the color that was tapped: other colors already on the page (a loop you drew, a colored part) stop it,
@@ -677,7 +709,7 @@ function regionAt(fx,fy){
   if(mask[seed]){/* tapped on a line: use the nearest open pixel */
     let best=-1;for(let r=1;r<8&&best<0;r++)for(let dy=-r;dy<=r&&best<0;dy++)for(let dx=-r;dx<=r;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H&&!mask[yy*W+xx]){best=yy*W+xx;break}}
     if(best<0)return null;seed=best}
-  const R0=flood(seed,p=>!mask[p]);
+  const R0=floodArr(seed,mask,true);
   let set=R0.sel;
   if(gap>0&&R0.cnt>50){
     const M=Math.max(W,H),r=Math.max(2,Math.round(M/350))*(gap===2?2.5:1),thr=r*3,dl=lineDist();
@@ -686,20 +718,21 @@ function regionAt(fx,fy){
     if(open(seed))s1=seed;else{
       for(let rr=1;rr<=r*3&&s1<0;rr++)for(let dy=-rr;dy<=rr&&s1<0;dy++)for(let dx=-rr;dx<=rr;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W&&yy<H&&open(yy*W+xx)){s1=yy*W+xx;break}}}
     if(s1>=0){
-      const R1=flood(s1,open);
+      const OP=new Uint8Array(N);{const [a0,b0,a1,b1]=R0.bb;for(let yy=b0;yy<=b1;yy++)for(let xx=a0,q=yy*W+a0;xx<=a1;xx++,q++)if(R0.sel[q]&&dl[q]>thr)OP[q]=1}
+      const R1=floodArr(s1,OP,false);
       let part=R1.sel;
       const n=Math.max(5,Math.round(M/150))*(gap===2?1.6:1);
       if(R1.cnt>n*n*8){
         const [bx0,by0,bx1,by1]=R1.bb,ox=Math.max(0,bx0-1),oy=Math.max(0,by0-1),bw=Math.min(W-1,bx1+1)-ox+1,bh=Math.min(H-1,by1+1)-oy+1;
         const feat=new Uint8Array(bw*bh);for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const X=ox+i,Y=oy+j;feat[j*bw+i]=(X===0||Y===0||X===W-1||Y===H-1||!R1.sel[Y*W+X])?1:0}
         const dr=chamfer(feat,bw,bh),core=n*3;
-        const lab=new Int32Array(bw*bh),sizes=[0];let L=0;
+        const lab=new Int32Array(bw*bh),sizes=[0],NL=new Int32Array(4);let L=0;
         for(let i=0;i<bw*bh;i++)if(dr[i]>core&&!lab[i]){L++;let c=0,m=0;lab[i]=L;BUF[m++]=i;
-          while(m){const q=BUF[--m];c++;const qx=q%bw;for(const t of [qx>0?q-1:-1,qx<bw-1?q+1:-1,q-bw,q+bw])if(t>=0&&t<bw*bh&&!lab[t]&&dr[t]>core){lab[t]=L;BUF[m++]=t}}
+          while(m){const q=BUF[--m];c++;const qx=q%bw;NL[0]=qx>0?q-1:-1;NL[1]=qx<bw-1?q+1:-1;NL[2]=q-bw;NL[3]=q+bw;for(let j=0;j<4;j++){const t=NL[j];if(t>=0&&t<bw*bh&&!lab[t]&&dr[t]>core){lab[t]=L;BUF[m++]=t}}}
           sizes.push(c)}
         const min=Math.max(n*n*2,R1.cnt*.03),big=sizes.map((c,i)=>i&&c>=min);
         if(big.filter(Boolean).length>=2){
-          const T=bw*bh,nb=q=>{const qx=q%bw;return[qx>0?q-1:-1,qx<bw-1?q+1:-1,q-bw,q+bw]};
+          const T=bw*bh,NB=new Int32Array(4),nb=q=>{const qx=q%bw;NB[0]=qx>0?q-1:-1;NB[1]=qx<bw-1?q+1:-1;NB[2]=q-bw;NB[3]=q+bw;return NB};
           /* rooms: the solid parts of the region, each grown out from its core */
           const own=new Int32Array(T);let m=0;
           for(let i=0;i<T;i++)if(lab[i]&&big[lab[i]]){own[i]=lab[i];STK[m++]=i}
@@ -719,16 +752,17 @@ function regionAt(fx,fy){
           const groups=new Set();for(let i=1;i<sizes.length;i++)if(big[i])groups.add(find(i));
           if(groups.size>=2&&mineL){
             const mine=find(mineL);part=new Uint8Array(N);const gapPx=new Uint8Array(N);
+            const tailMine=touch.map(r=>!!r&&(!r.size||[...r].every(x=>find(x)===mine)));
             for(let jj=0;jj<bh;jj++)for(let ii=0;ii<bw;ii++){const q=jj*bw+ii,P=(oy+jj)*W+ox+ii;if(feat[q])continue;
               if(own[q]){if(find(own[q])===mine)part[P]=1}
-              else{const t=tl[q],r=touch[t];if(isGap[t])gapPx[P]=1;else if(!r.size||[...r].every(x=>find(x)===mine))part[P]=1}}
+              else{const t=tl[q];if(isGap[t])gapPx[P]=1;else if(tailMine[t])part[P]=1}}
             /* fill our side of a gap opening, up to the other room */
-            part=grow(part,p=>gapPx[p]===1,n*2);
+            part=grow(part,p=>gapPx[p]===1,n*2,R0.bb);
           }
         }
       }
       /* grow back into the strip beside the lines, never into the rest of the region */
-      set=grow(part,p=>R0.sel[p]&&!R1.sel[p],Math.ceil(r)+1);
+      set=grow(part,p=>R0.sel[p]&&!R1.sel[p],Math.ceil(r)+1,R0.bb);
     }
   }
   return{set,bb:R0.bb,seed}}
@@ -740,7 +774,7 @@ function smartFill(fx,fy,hex){
   const [bx0,by0,bx1,by1]=R0.bb,bb=clampBB([bx0-5,by0-5,bx1-bx0+11,by1-by0+11]);
   pushUndo(false,bb);
   const fo=opa('fill'),orig=fo<1?d.slice():null;
-  paintSet(d,set,hex,fillStyle);
+  paintSet(d,set,hex,fillStyle,bb);
   if(orig){const [X,Y,Wd,Hd]=bb;for(let yy=Y;yy<Y+Hd;yy++)for(let xx=X;xx<X+Wd;xx++){const q=(yy*W+xx)*4,oa=orig[q+3]/255,na=d[q+3]/255,ra=oa+(na-oa)*fo;if(ra<=0)continue;for(let c=0;c<3;c++)d[q+c]=(orig[q+c]*oa+(d[q+c]*na-orig[q+c]*oa)*fo)/ra;d[q+3]=ra*255}}
   px.putImageData(img,0,0,...bb);dirty=true;
 }
@@ -772,28 +806,29 @@ function makeTex(){
   return TEX={grain,streak,hatch,blot,tooth};
 }
 /* how much wax sticks: color lands where the paper's bumps rise above (1 - pressure) */
-const toothAt=(tx,x,y,ts)=>tx.tooth[((Math.floor(y/ts)%TX+TX)%TX)*TX+((Math.floor(x/ts)%TX+TX)%TX)];
+const toothAt=(tx,x,y,ts)=>tx.tooth[(Math.floor(y/ts)&255)*TX+(Math.floor(x/ts)&255)];
 const crayonCover=(p,t)=>{const v=(p-(1-t))/.14+.5;const c=v<=0?0:v>=1?1:v*v*(3-2*v);return c*(.84+.16*t)};
 /* hand-colored pressure for a crayon fill: gentle back-and-forth strokes on a slant */
 const crayonFillPressure=(x,y,tx,T,sc)=>{const per=11*sc,ph=(x*.83+y*.56)/per*6.283+T(tx.blot,x*.5,y*.5)*7;return .71+.12*Math.sin(ph)+.08*(T(tx.blot,x,y)-.5)};
-function paintSet(d,set,hex,style){
+function paintSet(d,set,hex,style,box){
   style=style||'marker';const tx=TEX||makeTex();
   const R=parseInt(hex.slice(1,3),16),G=parseInt(hex.slice(3,5),16),B=parseInt(hex.slice(5,7),16);
   /* colour slips under the lines so no white edge shows; the lines stay on top */
-  let v=set.slice();for(let pass=0;pass<3;pass++){const add=[];for(let p=W;p<N-W;p++)if(mask[p]&&!v[p]&&(v[p-1]||v[p+1]||v[p-W]||v[p+W]))add.push(p);for(const p of add)v[p]=1}
-  if(style==='marker'){const mi=waxIdx(hex);for(let p=0;p<N;p++)if(v[p]){const q=p*4;
+  const pA=box?Math.max(W,box[1]*W):W,pB=box?Math.min(N-W,(box[1]+box[3])*W):N-W;
+  let v=set.slice();for(let pass=0;pass<3;pass++){const add=[];for(let p=pA;p<pB;p++)if(mask[p]&&!v[p]&&(v[p-1]||v[p+1]||v[p-W]||v[p+W]))add.push(p);for(const p of add)v[p]=1}
+  if(style==='marker'){const mi=waxIdx(hex);for(let p=pA-W;p<pB+W;p++)if(v[p]){const q=p*4;
       if(DEPS[p]===4&&WAXC[p]===mi){/* marker over the same marker gets a little darker */d[q]=(d[q]*R/255+R)/2;d[q+1]=(d[q+1]*G/255+G)/2;d[q+2]=(d[q+2]*B/255+B)/2}
       else{d[q]=R;d[q+1]=G;d[q+2]=B}d[q+3]=255;DEPS[p]=4;WAXC[p]=mi;WAX[p]=0}return}
   const wi=waxIdx(hex),boost=style==='crayon'?.8+.45*penP:1;
   /* each fill catches the paper grain a little differently, like a new pass of a real crayon */
   const ox=Math.random()*TX*8|0,oy=Math.random()*TX*8|0;
-  const sc=Math.max(1,Math.max(W,H)/1100),T=(a,x,y)=>a[((Math.floor((y+oy)/sc)%TX+TX)%TX)*TX+((Math.floor((x+ox)/sc)%TX+TX)%TX)];
+  const sc=Math.max(1,Math.max(W,H)/1100),T=(a,x,y)=>a[(Math.floor((y+oy)/sc)&255)*TX+(Math.floor((x+ox)/sc)&255)];
   let edge=null;
   if(style==='paint'){/* darker rim where watercolor dries at the edge of the shape */
-    let x0=W,y0=H,x1=0,y1=0;for(let p=0;p<N;p++)if(v[p]){const x=p%W,y=(p-x)/W;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    let x0=W,y0=H,x1=0,y1=0;for(let p=pA-W;p<pB+W;p++)if(v[p]){const x=p%W,y=(p-x)/W;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
     const bw=x1-x0+3,bh=y1-y0+3,f=new Uint8Array(bw*bh);for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const X=x0-1+i,Y=y0-1+j;f[j*bw+i]=(X<0||Y<0||X>=W||Y>=H||!v[Y*W+X])?1:0}
     const dd=chamfer(f,bw,bh);edge={x0:x0-1,y0:y0-1,bw,dd,rim:7*sc}}
-  for(let p=0;p<N;p++){if(!v[p])continue;const x=p%W,y=(p-x)/W;let a;
+  for(let p=pA-W;p<pB+W;p++){if(!v[p])continue;const x=p%W,y=(p-x)/W;let a;
     if(style==='crayon'){/* wax already there in this color adds up, like coloring over it again */
       const fp=crayonFillPressure(x,y,tx,T,sc)*boost,prior=WAXC[p]===wi&&DEPS[p]===1?WAX[p]/100:0,pr=prior>0?Math.min(1.4,prior+.17+.06*(fp-.7)):fp,wasDep=DEPS[p];
       WAX[p]=Math.round(pr*100);WAXC[p]=wi;DEPS[p]=1;
@@ -828,7 +863,7 @@ function drawPreviews(){
     x.globalAlpha=PSOP[ps];x.drawImage(tmp,0,0);x.globalAlpha=1}
   const tex=TEX||makeTex(),R=parseInt(color.slice(1,3),16),G=parseInt(color.slice(3,5),16),B=parseInt(color.slice(5,7),16);
   for(const b of $('fillStyle').children){const c=b.querySelector('canvas'),x=c.getContext('2d'),fs=b.dataset.fs,img=x.createImageData(128,64),d=img.data,sc=1.6;
-    const T=(a,px2,py)=>a[((Math.floor(py/sc)%TX+TX)%TX)*TX+((Math.floor(px2/sc)%TX+TX)%TX)];
+    const T=(a,px2,py)=>a[(Math.floor(py/sc)&255)*TX+(Math.floor(px2/sc)&255)];
     for(let y=0;y<64;y++)for(let X=0;X<128;X++){let a=1;
       if(fs==='crayon')a=crayonCover(crayonFillPressure(X,y,tex,T,sc),toothAt(tex,X,y,1));
       else if(fs==='pencil')a=.85*T(tex.hatch,X,y)*(1-.6*T(tex.grain,X,y))+.08;
@@ -863,6 +898,7 @@ const tkey=t=>{t=t||tool;return t==='paint'?'paint:'+paintStyle:(editLines&&t!==
 const opa=t=>((pref.opa||{})[t==='fill'?'fill':tkey(t)]??100)/100;
 function beginStroke(p){
   const st=STY[tool],k=pageK();
+  if(st.fence&&!fencesShown){showFences(true);say('Fences shown so you can see them.',2200)}
   const w=st.fence?Math.max(1,fenceSz()*k):Math.max(.6,brushSize()*st.w*k);
   const ink=editLines&&!st.fence,inkCol=st.white?'#f0603f':(pref.inkCol||'#1a1a1a');
   stroke={st,w,ink,tox:Math.random()*TX*8|0,toy:Math.random()*TX*8|0,last:p,col:ink?inkCol:st.white?'#ffffff':st.fence?(fenceMode==='erase'?'#f0603f':'#8a8f98'):color,acc:0,bb:[p.x,p.y,p.x,p.y],ps:!ink&&tool==='paint'?paintStyle:null,seed:Math.random()*1e9|0};
@@ -994,8 +1030,13 @@ function setFenceMode(m){fenceMode=m;for(const b of $('fenceMode').children)b.se
 $('fenceMode').onclick=e=>{const b=e.target.closest('[data-fm]');if(b)setFenceMode(b.dataset.fm)};
 $('fenceSize').value=toPos(SZF,pref.fenceSize||5);$('fenceSizeOut').textContent=fmtSz(fenceSz());
 $('fenceSize').addEventListener('input',()=>{const v=fenceSz();$('fenceSizeOut').textContent=fmtSz(v);pref.fenceSize=v;savePref();flashSize()});
-const showFences=v=>{fc.style.opacity=v?1:0;$('fenceShow').checked=v;pref.fenceShow=v;savePref()};
-$('fenceShow').onchange=e=>showFences(e.target.checked);
+/* every fence is shown or every fence is hidden; hidden fences still stop fills */
+let fencesShown=true;
+const showFences=v=>{fencesShown=v;fc.style.opacity=v?1:0;pref.fenceShow=v;savePref();
+  const fb=$('fenceShow');fb.setAttribute('aria-pressed',String(v));fb.innerHTML=(v?EYE:EYEOFF)+(v?'Fences shown':'Fences hidden');
+  const zb=$('zFence');zb.innerHTML=v?EYE:EYEOFF;zb.setAttribute('aria-label',v?'Hide fences':'Show fences');zb.title=zb.getAttribute('aria-label');zb.classList.toggle('off',!v);syncFenceBtn()};
+function syncFenceBtn(){const on=tool==='fence'||!fencesShown;$('zFence').hidden=!on;$('fvSep').hidden=!on}
+$('fenceShow').onclick=()=>showFences(!fencesShown);$('zFence').onclick=()=>{showFences(!fencesShown);say(fencesShown?'Fences shown.':'Fences hidden. They still stop fills.',2200)};
 $('fenceClear').onclick=()=>{const b=$('fenceClear');if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to remove all';b.classList.add('pri');setTimeout(()=>{b.dataset.arm='';b.textContent='Remove all fences';b.classList.remove('pri')},4000);return}
   b.dataset.arm='';b.textContent='Remove all fences';b.classList.remove('pri');pushUndo(false,[0,0,W,H],true);fx.clearRect(0,0,W,H);maskFromLines();fenceDirty=true;dirty=true};
 /* ---------- seeing the tool's size ---------- */
@@ -1042,7 +1083,7 @@ $('custom').addEventListener('change',e=>pushRecent(e.target.value));
 $('custom').addEventListener('input',e=>setColor(e.target.value,true));
 function setTool(t){tool=t;try{syncSize()}catch{}try{syncOpa()}catch{}try{updateSizeDots()}catch{}for(const b of document.querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===t);
   const tb=document.querySelector(`[data-tool=${t}]`);$('bt-ico').innerHTML=tb.querySelector('svg').outerHTML;$('bt-lbl').textContent=tb.textContent.trim();
-  $('optFill').hidden=t!=='fill';$('optBrush').hidden=!['marker','crayon','pencil','paint','erase','smudge','blend'].includes(t);$('optFence').hidden=t!=='fence';$('optSelect').hidden=t!=='select';$('optPaint').hidden=t!=='paint';$('optMove').hidden=t!=='move';
+  $('optFill').hidden=t!=='fill';$('optBrush').hidden=!['marker','crayon','pencil','paint','erase','smudge','blend'].includes(t);$('optFence').hidden=t!=='fence';try{syncFenceBtn()}catch{}$('optSelect').hidden=t!=='select';$('optPaint').hidden=t!=='paint';$('optMove').hidden=t!=='move';
   const dk=$('desk');dk.classList.toggle('pan',t==='move');dk.classList.toggle('fill',t==='fill'||t==='select');dk.classList.toggle('draw',!['move','fill','select'].includes(t))}
 for(const b of document.querySelectorAll('[data-tool]'))b.addEventListener('click',()=>setTool(b.dataset.tool));
 const SZDEF={marker:18,crayon:18,pencil:12,paint:24,erase:24,smudge:30,blend:30};
@@ -1303,7 +1344,8 @@ function hideDelete(){for(const c of document.querySelectorAll('.cardw.show,.boo
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('.cardw.show,.bookw.show'))hideDelete()});
 /* home: books and a pile of loose pages in one grid; inside a book or the pile: its pages */
 const seedRot=(id,k)=>{let h=0;for(const c of String(id)+k)h=(h*31+c.charCodeAt(0))|0;return((h>>>0)%1000)/1000};
-function renderGallery(){
+let galleryStale=false;
+function renderGallery(){if($('gallery').hidden&&!$('color').hidden){galleryStale=true;return}galleryStale=false;
   pages.sort((a,b)=>b.updated-a.updated);
   const g=$('grid');g.textContent='';
   if(view!=='home'&&view!=='loose'&&!bookOf(view))view='home';
@@ -1330,7 +1372,7 @@ function renderGallery(){
       const acts=document.createElement('div');acts.className='bacts';
       const rnb=document.createElement('button');rnb.textContent='Rename';rnb.onclick=e=>{e.stopPropagation();hideDelete();editName(w,bkk.name,v=>{if(v){bkk.name=v.slice(0,40);saveBooks()}renderGallery()})};
       const cvb=document.createElement('button');cvb.textContent='Cover';cvb.onclick=e=>{e.stopPropagation();hideDelete();coverSheet(bkk)};
-      const del=document.createElement('button');del.textContent='Delete book';del.onclick=async e=>{e.stopPropagation();if(pref.lock===false&&!del.classList.contains('arm')){del.classList.add('arm');del.textContent='Tap again (pages are kept)';return}if(!(await grownUp('Delete the book “'+bkk.name+'”? Its pages are kept.')))return;
+      const del=document.createElement('button');del.textContent='Delete book';del.onclick=async e=>{e.stopPropagation();if(parentOn&&!del.classList.contains('arm')){del.classList.add('arm');del.textContent='Tap again (pages are kept)';return}if(!(await grownUp('Delete the book “'+bkk.name+'”? Its pages are kept.')))return;
         books=books.filter(b2=>b2!==bkk);saveBooks();for(const p of pages.filter(p=>p.book===bkk.id)){p.book=null;try{if(p.linesBlob)await Store.rename(p)}catch{}}renderGallery()};
       acts.append(rnb,cvb,del);w.append(b,acts);holdable(b,w);g.append(w)});
     return}
@@ -1351,7 +1393,7 @@ function renderGallery(){
     b.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(ht);if(!held)showDelete(w)});
     b.onclick=e=>{if(arranging){e.preventDefault();return}if(held){held=false;e.preventDefault();return}if(w.classList.contains('show')){hideDelete();return}openPage(p)};
     const x=document.createElement('button');x.className='x';x.innerHTML=TRASH;x.setAttribute('aria-label','Delete '+p.name);
-    x.onclick=async()=>{if(pref.lock!==false){if(await grownUp('Delete “'+p.name+'”? This can’t be undone.'))try{await Store.remove(p);pages=pages.filter(q=>q!==p);renderGallery()}catch{say('That page could not be deleted. Try again.')}return}
+    x.onclick=async e=>{e.stopPropagation();if(!parentOn){if(await grownUp('Delete “'+p.name+'”? This can’t be undone.'))try{await Store.remove(p);pages=pages.filter(q=>q!==p);renderGallery()}catch{say('That page could not be deleted. Try again.')}return}
       if(!x.classList.contains('arm')){x.classList.add('arm');x.append(' Delete');setTimeout(()=>{x.classList.remove('arm');x.innerHTML=TRASH},4000);return}
       if(!(await grownUp('Delete “'+p.name+'”? This can’t be undone.')))return;
       try{await Store.remove(p);pages=pages.filter(q=>q!==p);renderGallery()}catch{say('That page could not be deleted. Try again.')}};
@@ -1409,7 +1451,7 @@ function renderFlip(bk,list){
 }
 addEventListener('keydown',e=>{if($('gallery').hidden||!flipCtx||!document.querySelector('.flip')||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')flipCtx.turn(1);if(e.key==='ArrowLeft')flipCtx.turn(-1)});
 $('bmode').onclick=e=>{const b=e.target.closest('[data-bm]');if(!b)return;bmode=b.dataset.bm;pref.bmode=bmode;savePref();renderGallery()};
-function show(v){closePanel();document.body.classList.toggle('coloring',v==='color');$('tip').hidden=$('tipring').hidden=true;tipRun=null;setTimeout(()=>maybeTips(v==='color'?'color':'gallery'),700);$('gallery').hidden=v!=='gallery';$('color').hidden=v!=='color';const el=$(v);el.classList.remove('fadein');void el.offsetWidth;el.classList.add('fadein');if(v==='color'){V.r=0;lastW=0;requestAnimationFrame(()=>{fitView();placeButtons()})}scrollTo(0,0)}
+function show(v){closePanel();document.body.classList.toggle('coloring',v==='color');if(tipStop)tipStop();clearTimeout(show.tt);show.tt=setTimeout(()=>maybeTips(v==='color'?'color':'gallery'),700);$('gallery').hidden=v!=='gallery';$('color').hidden=v!=='color';if(v==='gallery'&&galleryStale)renderGallery();const el=$(v);el.classList.remove('fadein');void el.offsetWidth;el.classList.add('fadein');if(v==='color'){V.r=0;lastW=0;requestAnimationFrame(()=>{fitView();placeButtons()})}scrollTo(0,0)}
 const THC=document.createElement('canvas');
 async function makeThumb(){const t=THC,k=Math.min(1,520/Math.max(W,H));t.width=Math.round(W*k);t.height=Math.round(H*k);const x=t.getContext('2d');compositeTo(x,t.width,t.height,true);return toBlob(t,'image/jpeg',.85)}
 async function openPage(p){
@@ -1438,7 +1480,9 @@ async function doSave(){
 }
 const startTopRename=()=>{if(!cur||$('pname').querySelector('input'))return;const el=$('pname');el.textContent='';editName(el,cur.name,v=>{if(v)renamePage(cur,v);setPname()})};
 $('pname').onclick=startTopRename;$('pname').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();startTopRename()}};
-$('back').onclick=async()=>{commitStroke();await saveCur();show('gallery')};
+$('back').onclick=async()=>{commitStroke();await saveCur();show('gallery');setTimeout(releasePage,400)};
+/* let go of the big canvases and buffers while the gallery shows, so the iPad has memory to spare */
+function releasePage(){if(!$('color').hidden||dirty)return;undo=[];redo=[];try{resetLayers()}catch{}for(const c of [pc,sc,fc,lc,selc])c.width=c.height=1;W=H=N=1;WAX=new Uint8Array(1);WAXC=new Uint8Array(1);DEPS=new Uint8Array(1);STK=new Int32Array(1);BUF=new Int32Array(1);mask=new Uint8Array(1);distL=null;SEL=null;cur=null}
 let lastTouch=0,lastSave=0;addEventListener('pointerdown',()=>lastTouch=Date.now(),true);addEventListener('pointerup',()=>lastTouch=Date.now(),true);
 setInterval(()=>{const n=Date.now();if(dirty&&!stroke&&!$('color').hidden&&n-lastTouch>2500&&n-lastSave>12000){lastSave=n;saveCur()}},1000);
 addEventListener('visibilitychange',()=>{if(document.hidden)saveCur()});
@@ -1475,11 +1519,13 @@ async function head(f,n){try{return new Uint8Array(await f.slice(0,n).arrayBuffe
 async function isHeic(f){if(/hei[cf]/i.test(f.type)||/\.hei[cf]$/i.test(f.name||''))return true;
   const b=await head(f,16);if(b.length<12)return false;const t=String.fromCharCode(...b.subarray(4,12));
   return /^ftyp(heic|heix|hevc|hevx|heim|heis|hevm|hevs|mif1|mif2|msf1|MiHE|MiHA|MiHB)/.test(t)}
-const fromUrl=u=>loadImg(u);
+/* big camera photos are shrunk right away (the page never needs more than this), which keeps iPad memory free */
+const fitBig=im=>{const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,M=3200;if(Math.max(w,h)<=M)return im;const k=M/Math.max(w,h),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);if(im.close)try{im.close()}catch{}if(im instanceof HTMLCanvasElement){im.width=im.height=1}return c};
+const fromUrl=async u=>{try{return fitBig(await loadImg(u))}finally{if(u.startsWith('blob:'))URL.revokeObjectURL(u)}};
 async function decodeAny(blob){
   /* try the browser's normal ways of reading a picture, one after another */
   try{return await fromUrl(URL.createObjectURL(blob))}catch{}
-  try{if(window.createImageBitmap){const bm=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);bm.close&&bm.close();return c}}catch{}
+  try{if(window.createImageBitmap){const bm=await createImageBitmap(blob);const r=fitBig(bm);if(r!==bm)return r;const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);bm.close&&bm.close();return c}}catch{}
   try{const u=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob)});return await fromUrl(u)}catch{}
   return null;
 }
@@ -1547,6 +1593,8 @@ function darkness(){
 }
 /* ---------- clean up: take away a border or words from the traced lines ---------- */
 let cleanInfo=null,ovs=[],hist=[],LSTK=null;
+/* the line check holds several page-sized buffers; drop them once it closes */
+function lineDlgFree(){cleanInfo=null;LSTK=null;ovs=[];hist=[];exStack=[];tcache=null;traced=null;try{closeCropper()}catch{}}
 function labelMask(mask,w,h){
   const n=w*h,lab=new Int32Array(n);if(!LSTK||LSTK.length<n)LSTK=new Int32Array(n);const st=LSTK,C=[null];let nl=0;
   for(let i=0;i<n;i++)if(mask[i]&&!lab[i]){nl++;let sp=0,x0=w,x1=-1,y0=h,y1=-1,c=0;lab[i]=nl;st[sp++]=i;
@@ -1779,7 +1827,7 @@ function cleanStatus(){const r=cleanInfo,o=[];
   if(TS.border)o.push(r&&r.border?'Border removed':'No border found');
   if(TS.words)o.push(r&&r.words?(r.words===1?'1 line of words removed':r.words+' lines of words removed'):'No words found');
   if(r&&r.grp)o.push('Removed parts show in red. Tap one to keep it.');
-  $('o-clean').textContent=o.join('. ').replace(/\.\./g,'.')}
+  const t=o.join('. ').replace(/\.\./g,'.');$('o-clean').textContent=t&&!t.endsWith('.')?t+'.':t}
 let tt;
 const retrace=()=>{pref.trace=TS;savePref();syncTrace();clearTimeout(tt);tt=setTimeout(trace,120)};
 for(const k of ['faint','dark','thick','speck','smooth'])$('ts-'+k).addEventListener('input',e=>{TS[k]=+e.target.value;TS.auto=false;retrace()});
@@ -1787,7 +1835,7 @@ $('ts-size').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;TS.si
 $('ts-auto').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;TS.auto=b.dataset.a==='1';pref.trace=TS;savePref();syncTrace();if(TS.auto)trace(true)};
 $('ts-clean').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;TS[b.dataset.c]=!TS[b.dataset.c];retrace()};
 $('ts-reset').onclick=()=>{TS=Object.assign({},TDEF,{v:2,border:TS.border,words:TS.words,auto:true});pref.trace=TS;savePref();syncTrace();trace(true)};
-$('pv-zoom').onclick=()=>{const z=$('pvw').classList.toggle('zoom');$('pvw2').classList.toggle('zoom',z);$('pv-zoom').setAttribute('aria-pressed',z);$('pv-zoom').textContent=z?'Fit':'Full size';drawPreview()};
+$('pv-zoom').onclick=()=>{const z=$('pvw').classList.toggle('zoom');$('pvw2').classList.toggle('zoom',z);$('pv-zoom').setAttribute('aria-pressed',z);$('pv-zoom').title=z?'Fit to screen':'Full size';$('pv-zoom').setAttribute('aria-label',$('pv-zoom').title);drawPreview()};
 let markEnd=0;
 /* tap a line to take it away, or tap something shown in red to keep it */
 function pickAt(c,e){if(mk!=='off'||!traced||Date.now()-markEnd<400)return;const p=prevPos(c,e),w=traced.w,h=traced.h;if(p.x<0||p.y<0||p.x>=w||p.y>=h)return;
@@ -1797,14 +1845,14 @@ function pickAt(c,e){if(mk!=='off'||!traced||Date.now()-markEnd<400)return;const
   ovs.push({x:p.x/w,y:p.y/h,keep:red});hist.push({t:'ov'});trace()}
 $('ln-prev').onclick=e=>pickAt($('ln-prev'),e);$('ln-photo').onclick=e=>pickAt($('ln-photo'),e);
 syncTrace();
-$('ln-cancel').onclick=()=>{queue=[];qTotal=0;$('lineDlg').classList.remove('showall');$('lineDlg').close();src=null;traced=null;tcache=null;const pv=$('ln-prev');pv.width=pv.height=1};
+$('ln-cancel').onclick=()=>{queue=[];qTotal=0;$('lineDlg').classList.remove('showall');$('lineDlg').close();lineDlgFree();src=null;traced=null;tcache=null;const pv=$('ln-prev');pv.width=pv.height=1};
 $('ln-more').onclick=()=>$('lineDlg').classList.add('showall');
 $('ln-all').onclick=async()=>{
   const btn=$('ln-all');btn.disabled=true;let n=0,bad=0;
   try{await savePageQuietly($('nameIn').value.trim());n++}catch{bad++}
   while(queue.length){const f=queue.shift();btn.textContent=`Adding… ${n+bad+1} of ${qTotal}`;await new Promise(r=>setTimeout(r,30));
     try{const im=await openPicture(f);src=autoFrame(im)||im;tcache=null;crop=null;EXC.width=EXC.height=1;excA=null;exStack=[];ovs=[];hist=[];traced=null;if(TS.auto){try{autoTune()}catch{}}traceInner();await savePageQuietly(fileName(f));n++}catch{bad++}}
-  btn.disabled=false;queue=[];qTotal=0;src=null;traced=null;tcache=null;$('lineDlg').classList.remove('showall');$('lineDlg').close();{const pv=$('ln-prev');pv.width=pv.height=1}
+  btn.disabled=false;queue=[];qTotal=0;src=null;traced=null;tcache=null;$('lineDlg').classList.remove('showall');$('lineDlg').close();lineDlgFree();{const pv=$('ln-prev');pv.width=pv.height=1}
   renderGallery();say(`Added ${n} page${n===1?'':'s'}.`+(bad?` ${bad} photo${bad===1?'':'s'} could not be opened.`:''),6000)};
 $('ln-use').onclick=async()=>{
   if(queue.length){const btn=$('ln-use');btn.disabled=true;try{await savePageQuietly($('nameIn').value.trim())}catch{say('That photo could not be added.',5000)}btn.disabled=false;renderGallery();takePhoto(queue.shift());return}
@@ -1814,7 +1862,7 @@ $('ln-use').onclick=async()=>{
   try{await saveCur()}catch{}
   setSize(traced.w,traced.h);lx.putImageData(traced.o,0,0);maskFromLines();
   cur={id:uid(),name:$('nameIn').value.trim()||'New page',updated:Date.now(),w:W,h:H,book:bookOf(view)?view:null};if(cur.book)cur.bookOrder=nextOrder(cur.book);
-  src=null;traced=null;tcache=null;$('lineDlg').close();{const pv=$('ln-prev');pv.width=pv.height=1}dirty=true;setPname();show('color');saveCur();
+  src=null;traced=null;tcache=null;$('lineDlg').close();lineDlgFree();{const pv=$('ln-prev');pv.width=pv.height=1}dirty=true;setPname();show('color');saveCur();
 };
 
 
@@ -1825,21 +1873,28 @@ $('ln-use').onclick=async()=>{
    Each picture is stored as a list of the colors it uses (most common first) and, for every pixel,
    which color it is, packed and compressed. Nothing is lost; crayon-heavy pages take about half the space of PNG. */
 const PACK=typeof CompressionStream!=='undefined'&&typeof DecompressionStream!=='undefined';
+/* the packing itself; it runs in a background worker so coloring never stalls while a page saves */
+async function packPixels(w,h,px32){const n=w*h;
+  let cap=1<<16,keys=new Uint32Array(cap),cnt=new Uint32Array(cap),used=new Uint8Array(cap),size=0;
+  const find=k=>{let h2=Math.imul(k,0x9E3779B1)>>>(32-Math.log2(cap));while(used[h2]&&keys[h2]!==k)h2=(h2+1)&(cap-1);return h2};
+  const grow=()=>{const ok=keys,oc=cnt,ou=used;cap<<=1;keys=new Uint32Array(cap);cnt=new Uint32Array(cap);used=new Uint8Array(cap);for(let i=0;i<ok.length;i++)if(ou[i]){const t=find(ok[i]);keys[t]=ok[i];cnt[t]=oc[i];used[t]=1}};
+  for(let i=0;i<n;i++){const k=px32[i];let t=find(k);if(!used[t]){if(size*2>=cap){grow();t=find(k)}used[t]=1;keys[t]=k;size++}cnt[t]++}
+  if(size>16777215)return null;
+  const order=[];for(let i=0;i<cap;i++)if(used[i])order.push(i);order.sort((a,b)=>cnt[b]-cnt[a]);
+  const rank=cnt;const pal=new Uint32Array(order.length);order.forEach((t,r)=>{pal[r]=keys[t];rank[t]=r});
+  const out=new Uint8Array(n*2+16);let o=0,buf=out;const room=k=>{if(o+k>buf.length){const nb=new Uint8Array(Math.max(buf.length*2,o+k));nb.set(buf.subarray(0,o));buf=nb}};
+  for(let i=0;i<n;i++){const r=rank[find(px32[i])];if(r<255){if(o>=buf.length)room(1);buf[o++]=r}else{room(4);buf[o++]=255;buf[o++]=r&255;buf[o++]=(r>>8)&255;buf[o++]=r>>16}}
+  const z=await new Response(new Blob([buf.subarray(0,o)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+  return new Blob([new Uint32Array([0x31504943,w,h,pal.length]),pal,z],{type:'application/x-colorin-picture'})}
+let PACKW=null,packSeq=0;const packWaits=new Map();
+try{if(PACK&&typeof Worker!=='undefined'){const src=packPixels.toString()+'\nself.onmessage=async e=>{const {id,w,h,buf}=e.data;let blob=null,ok=true;try{blob=await packPixels(w,h,new Uint32Array(buf))}catch(err){ok=false}self.postMessage({id,ok,blob})};';
+  PACKW=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  PACKW.onmessage=e=>{const f=packWaits.get(e.data.id);if(f){packWaits.delete(e.data.id);f(e.data)}};PACKW.onerror=()=>{PACKW=null;for(const f of packWaits.values())f({ok:false});packWaits.clear()}}}catch{PACKW=null}
 async function packCanvas(c){if(!PACK)return toBlob(c,'image/png');
-  try{const w=c.width,h=c.height,n=w*h,id=c.getContext('2d').getImageData(0,0,w,h),px32=new Uint32Array(id.data.buffer);
-    /* count colors with a small open-addressing table */
-    let cap=1<<16,keys=new Uint32Array(cap),cnt=new Uint32Array(cap),used=new Uint8Array(cap),size=0;const slot=new Int32Array(n);
-    const find=k=>{let h2=Math.imul(k,0x9E3779B1)>>>(32-Math.log2(cap));while(used[h2]&&keys[h2]!==k)h2=(h2+1)&(cap-1);return h2};
-    const grow=()=>{const ok=keys,oc=cnt,ou=used;cap<<=1;keys=new Uint32Array(cap);cnt=new Uint32Array(cap);used=new Uint8Array(cap);for(let i=0;i<ok.length;i++)if(ou[i]){const t=find(ok[i]);keys[t]=ok[i];cnt[t]=oc[i];used[t]=1}};
-    for(let i=0;i<n;i++){const k=px32[i];let t=find(k);if(!used[t]){if(size*2>=cap){grow();t=find(k)}used[t]=1;keys[t]=k;size++}cnt[t]++}
-    if(size>16777215)return toBlob(c,'image/png');
-    const order=[];for(let i=0;i<cap;i++)if(used[i])order.push(i);order.sort((a,b)=>cnt[b]-cnt[a]);
-    const rank=new Uint32Array(cap);order.forEach((t,r)=>rank[t]=r);
-    const pal=new Uint32Array(order.length);order.forEach((t,r)=>pal[r]=keys[t]);
-    const out=new Uint8Array(n*4);let o=0;for(let i=0;i<n;i++){const r=rank[find(px32[i])];if(r<255)out[o++]=r;else{out[o++]=255;out[o++]=r&255;out[o++]=(r>>8)&255;out[o++]=r>>16}}
-    const z=await new Response(new Blob([out.subarray(0,o)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
-    const head=new Uint32Array([0x31504943,w,h,pal.length]);/* 'CIP1' */
-    return new Blob([head,pal,z],{type:'application/x-colorin-picture'})}
+  const w=c.width,h=c.height,read=()=>c.getContext('2d').getImageData(0,0,w,h);
+  try{if(PACKW){const id=read(),r=await new Promise(res=>{const k=++packSeq,to=setTimeout(()=>{if(packWaits.delete(k)){PACKW=null;res({ok:false})}},20000);packWaits.set(k,v=>{clearTimeout(to);res(v)});PACKW.postMessage({id:k,w,h,buf:id.data.buffer},[id.data.buffer])});
+      if(r.ok)return r.blob||toBlob(c,'image/png')}
+    const b=await packPixels(w,h,new Uint32Array(read().data.buffer));return b||toBlob(c,'image/png')}
   catch{return toBlob(c,'image/png')}}
 /* a saved picture, ready to draw: compact pictures are unpacked, older PNG pictures load as before */
 async function loadPic(blob){const head=new Uint32Array(await blob.slice(0,16).arrayBuffer());
@@ -1903,9 +1958,14 @@ function flattenPage(im,Q){const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
     for(let ch=0;ch<3;ch++)o[q+ch]=(sd[a+ch]*(1-fx)+sd[b+ch]*fx)*(1-fy)+(sd[c+ch]*(1-fx)+sd[d+ch]*fx)*fy;o[q+3]=255}
   ox.putImageData(od,0,0);return oc}
 function autoFrame(im){try{const Q=findPage(im);if(!Q)return null;const c=flattenPage(im,Q);return c.width>40&&c.height>40?c:null}catch{return null}}
-function noteFrame(){const q=src&&src.Q;$('autoNote').hidden=!src;$('autoTxt').textContent=q&&src.foundQ&&q===src.foundQ?'Found the page and straightened it.':q?'Cropped and straightened.':'Using the whole photo.';$('autoToggle').textContent=q?'Adjust':'Crop'}
+function isWholeQ(q){const o=src.orig,W=wholeQ(o);return q.every(p=>W.some(w=>Math.hypot(p[0]-w[0],p[1]-w[1])<2))}
+function noteFrame(){const q=src&&src.Q;$('autoNote').hidden=!src;$('autoTxt').textContent=q&&src.foundQ&&q===src.foundQ?'Found the page and straightened it.':q&&isWholeQ(q)?'Using the whole photo, turned.':q?'Cropped and straightened.':'Using the whole photo.';$('autoToggle').textContent=q?'Adjust':'Crop'}
+/* a quarter turn keeps the same crop: the corners just swap which one is the top */
+function turnPage(dir){if(!src||!src.orig)return;const Q=src.Q||wholeQ(src.orig),T=dir>0?[Q[3],Q[0],Q[1],Q[2]]:[Q[1],Q[2],Q[3],Q[0]];
+  const back=src.foundQ&&T.every((p,i)=>p===src.foundQ[i]);useQuad(back?src.foundQ:T.map(p=>p.slice()))}
+$('pv-rl').onclick=()=>turnPage(-1);$('pv-rr').onclick=()=>turnPage(1);
 /* change which part of the photo is used; the corners are in the original photo */
-function useQuad(Q){const o=src.orig,nm=src.nm,found=src.foundQ;let next=o;
+function useQuad(Q){const o=src.orig,nm=src.nm,found=src.foundQ;let next=o;if(Q&&Q!==found){const W=wholeQ(o);if(Q.every((p,i)=>Math.hypot(p[0]-W[i][0],p[1]-W[i][1])<2))Q=null}
   if(Q){try{next=flattenPage(o,Q)}catch{next=o;Q=null}}
   src=next;src.orig=o;src.nm=nm;src.foundQ=found;src.Q=Q;noteFrame();
   tcache=null;crop=null;EXC.width=EXC.height=1;excA=null;exStack=[];ovs=[];hist=[];traced=null;try{trace(true)}catch{}}
@@ -1913,7 +1973,8 @@ $('autoToggle').onclick=()=>openCropper();
 /* ---------- crop editor: four corners you can drag anywhere, so a tilted page comes out straight ---------- */
 const CR={Q:null,f:1,ox:0,oy:0,drag:null};
 function wholeQ(o){return[[0,0],[o.width,0],[o.width,o.height],[0,o.height]]}
-function openCropper(){if(!src||!src.orig)return;const o=src.orig;CR.Q=(src.Q||wholeQ(o)).map(p=>p.slice());$('crFound').hidden=!src.foundQ;$('cropper').hidden=false;requestAnimationFrame(drawCropper)}
+function crBase(){CR.base=CR.Q.map(p=>p.slice());$('crTilt').value=0;$('crTiltO').textContent='0°'}
+function openCropper(){if(!src||!src.orig)return;const o=src.orig;CR.Q=(src.Q||wholeQ(o)).map(p=>p.slice());crBase();$('crFound').hidden=!src.foundQ;$('cropper').hidden=false;requestAnimationFrame(drawCropper)}
 function closeCropper(){$('cropper').hidden=true;const c=$('crCan');c.width=c.height=1}
 function drawCropper(){if($('cropper').hidden)return;const o=src.orig,st=$('crStage'),r=st.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=r.width,H=r.height,pad=26;
   const f=Math.min((W-2*pad)/o.width,(H-2*pad)/o.height);CR.f=f;CR.ox=(W-o.width*f)/2;CR.oy=(H-o.height*f)/2;
@@ -1942,12 +2003,16 @@ function crLoupe(p){const lp=$('crLoupe'),o=src.orig,x=lp.getContext('2d'),st=$(
     const idx=d.t==='c'?[d.i]:d.t==='e'?[d.i,(d.i+1)%4]:[0,1,2,3];
     for(const i of idx)CR.Q[i]=[cl(d.Q0[i][0]+dx,o.width),cl(d.Q0[i][1]+dy,o.height)];
     if(d.t==='c')crLoupe(CR.Q[d.i]);drawCropper()});
-  const up=e=>{if(CR.drag&&CR.drag.id===e.pointerId){CR.drag=null;$('crLoupe').hidden=true}};
+  const up=e=>{if(CR.drag&&CR.drag.id===e.pointerId){CR.drag=null;$('crLoupe').hidden=true;crBase()}};
   st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
   new ResizeObserver(()=>drawCropper()).observe(st)}
-$('crWhole').onclick=()=>{CR.Q=wholeQ(src.orig);drawCropper()};
-$('crFound').onclick=()=>{if(src.foundQ){CR.Q=src.foundQ.map(p=>p.slice());drawCropper()}};
-$('crRot').onclick=()=>{const Q=CR.Q;CR.Q=[Q[3],Q[0],Q[1],Q[2]];drawCropper()};
+$('crWhole').onclick=()=>{CR.Q=wholeQ(src.orig);crBase();drawCropper()};
+$('crTilt').addEventListener('input',e=>{const a=+e.target.value*Math.PI/180,o=src.orig,B=CR.base,cx=B.reduce((s0,p)=>s0+p[0],0)/4,cy=B.reduce((s0,p)=>s0+p[1],0)/4,c=Math.cos(a),sn=Math.sin(a);
+  let P=B.map(([x,y])=>[cx+(x-cx)*c-(y-cy)*sn,cy+(x-cx)*sn+(y-cy)*c]),k=1;
+  for(const [x,y] of P){if(x<0)k=Math.min(k,cx/(cx-x));if(x>o.width)k=Math.min(k,(o.width-cx)/(x-cx));if(y<0)k=Math.min(k,cy/(cy-y));if(y>o.height)k=Math.min(k,(o.height-cy)/(y-cy))}
+  CR.Q=P.map(([x,y])=>[cx+(x-cx)*k,cy+(y-cy)*k]);$('crTiltO').textContent=(+e.target.value).toFixed(1).replace('.0','')+'°';drawCropper()});
+$('crFound').onclick=()=>{if(src.foundQ){CR.Q=src.foundQ.map(p=>p.slice());crBase();drawCropper()}};
+$('crRot').onclick=()=>{const Q=CR.Q;CR.Q=[Q[3],Q[0],Q[1],Q[2]];crBase();drawCropper()};
 $('crCancel').onclick=closeCropper;
 $('crDone').onclick=()=>{const o=src.orig,Q=CR.Q,W=wholeQ(o),same=Q.every((p,i)=>Math.hypot(p[0]-W[i][0],p[1]-W[i][1])<2);
   /* the corners must make a proper four-sided shape */
@@ -2145,15 +2210,51 @@ function sheet(build){const d=$('sheet'),body=$('sheetBody');body.textContent=''
   d.onclose=()=>fin(undefined);d.onclick=e=>{if(e.target===d)fin(undefined)};build(body,fin);try{d.showModal()}catch{d.setAttribute('open','')}})}
 const el=(tag,props={},...kids)=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='class')n.className=v;else if(k.startsWith('on'))n[k]=v;else if(k==='text')n.textContent=v;else n.setAttribute(k,v)}for(const c of kids)if(c!=null)n.append(c);return n};
 const segOf=(opts,cur,onPick)=>{const g=el('div',{class:'seg',role:'group'});for(const [v,l] of opts){const b=el('button',{type:'button','aria-pressed':String(v===cur),text:l});b.onclick=()=>{for(const x of g.children)x.setAttribute('aria-pressed',String(x===b));onPick(v)};g.append(b)}return g};
-/* a grown-up answers a sum before anything is deleted, while the lock is on */
-function grownUp(what){if(pref.lock===false)return Promise.resolve(true);
-  const a=3+Math.floor(Math.random()*7),b=3+Math.floor(Math.random()*7);
-  return sheet((body,fin)=>{const inp=el('input',{class:'num',inputmode:'numeric',pattern:'[0-9]*','aria-label':'Answer'}),err=el('p',{text:''});
-    const ok=()=>{if(+inp.value===a*b)fin(true);else{err.textContent='Not quite. Ask a grown-up to help.';inp.value='';inp.focus()}};
-    inp.onkeydown=e=>{if(e.key==='Enter')ok()};
-    body.append(el('h2',{text:'Ask a grown-up'}),el('p',{text:what}),el('div',{class:'big',text:`${a} × ${b} = ?`}),inp,err,
-      el('div',{class:'end'},el('button',{class:'btn',type:'button',text:'Cancel',onclick:()=>fin(false)}),el('button',{class:'btn pri',type:'button',text:'Delete',onclick:ok})));
-    setTimeout(()=>inp.focus(),50)}).then(v=>!!v)}
+/* ---------- parent mode: a passcode lets a grown-up delete freely until they lock it again ---------- */
+let parentOn=false;
+const LOCKI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  OPENI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>';
+const pinHash=s=>{let h=2166136261;for(const c of 'color-in/pin:'+s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
+function setParent(on,quiet){parentOn=on;document.body.classList.toggle('parent',on);const b=$('parentBtn');b.setAttribute('aria-pressed',String(on));
+  b.innerHTML=(on?OPENI:LOCKI)+'<span>'+(on?'Parent mode on':'Parent')+'</span>';b.title=on?'Tap to lock parent mode':'Parent mode';
+  if(quiet)return;hideDelete();if(!$('gallery').hidden)renderGallery()}
+setParent(false,true);
+$('parentBtn').onclick=async()=>{if(parentOn){setParent(false);say('Parent mode is locked.',2500);return}
+  if(await askPin('',$('parentBtn'))){setParent(true);say('Parent mode is on. Tap the button again to lock it.',4000)}};
+function askPin(msg,anchor){return new Promise(res=>{
+  const d=$('pinDlg'),body=$('pinBody');let mode=pref.pin?'enter':'make',entry='',first='',err='',done=false,qa=0,qb=0;
+  const fin=v=>{if(done)return;done=true;document.removeEventListener('keydown',key,true);try{d.close()}catch{d.removeAttribute('open')}res(v)};
+  d.onclose=()=>fin(false);d.onclick=e=>{if(e.target===d)fin(false)};
+  const T={enter:['Parent mode',msg||'Enter the parent passcode.'],make:['Make a parent passcode',(msg?msg+' ':'')+'Choose 4 numbers. You’ll need them to turn on parent mode.'],again:['Enter it again','Type the same 4 numbers to check.'],old:['Change the passcode','Enter the passcode you have now.'],forgot:['Forgot the passcode?','A grown-up answers this to make a new one.']};
+  const submit=()=>{
+    if(mode==='enter'){if(pinHash(entry)===pref.pin)return fin(true);err='That’s not it. Try again.';entry='';return draw(true)}
+    if(mode==='old'){if(pinHash(entry)===pref.pin){mode='make';entry='';err='';return draw()}err='That’s not it. Try again.';entry='';return draw(true)}
+    if(mode==='make'){first=entry;entry='';err='';mode='again';return draw()}
+    if(mode==='again'){if(entry===first){pref.pin=pinHash(entry);savePref();return fin(true)}err='Those didn’t match. Start again.';mode='make';entry='';first='';return draw(true)}
+    if(mode==='forgot'){if(+entry===qa*qb){mode='make';entry='';err='';return draw()}err='Not quite. Try again.';entry='';return draw(true)}};
+  const press=k=>{if(k==='del')entry=entry.slice(0,-1);else if(entry.length<4)entry+=k;err='';draw();if(mode!=='forgot'&&entry.length===4)setTimeout(()=>{if(!done&&entry.length===4)submit()},140)};
+  const key=e=>{if(/^[0-9]$/.test(e.key)){press(e.key);e.preventDefault()}else if(e.key==='Backspace'){press('del');e.preventDefault()}else if(e.key==='Enter'&&mode==='forgot'){submit();e.preventDefault()}};
+  document.addEventListener('keydown',key,true);
+  const draw=shake=>{body.textContent='';const [t,p]=T[mode];
+    body.append(el('h2',{text:t}),el('p',{text:p}));
+    if(mode==='forgot')body.append(el('div',{class:'pinq',text:`${qa} × ${qb} = ${entry||'?'}`}));
+    else{const dots=el('div',{class:'pindots'+(shake?' shake':''),'aria-label':entry.length+' of 4 numbers'});for(let i=0;i<4;i++)dots.append(el('i',{class:i<entry.length?'on':''}));body.append(dots)}
+    body.append(el('p',{class:'pinerr',role:'alert',text:err}));
+    const pad=el('div',{class:'pinpad'});for(const k of ['1','2','3','4','5','6','7','8','9','','0','del']){if(!k){pad.append(el('span'));continue}
+      pad.append(el('button',{type:'button',class:k==='del'?'pdel':'','aria-label':k==='del'?'Delete last number':k,text:k==='del'?'⌫':k,onclick:()=>press(k)}))}
+    body.append(pad);
+    const foot=el('div',{class:'pinfoot'});
+    if(mode==='enter')foot.append(el('button',{class:'btn ghost',type:'button',text:'Forgot?',onclick:()=>{qa=12+Math.floor(Math.random()*17);qb=3+Math.floor(Math.random()*7);mode='forgot';entry='';err='';draw()}}),el('button',{class:'btn ghost',type:'button',text:'Change passcode',onclick:()=>{mode='old';entry='';err='';draw()}}));
+    foot.append(el('span',{class:'sp'}));if(mode==='forgot')foot.append(el('button',{class:'btn pri',type:'button',text:'Check',onclick:submit}));
+    foot.append(el('button',{class:'btn',type:'button',text:'Cancel',onclick:()=>fin(false)}));body.append(foot)};
+  draw();
+  d.classList.toggle('anch',!!anchor);d.style.top=d.style.right='';
+  try{d.showModal()}catch{d.setAttribute('open','')}
+  if(anchor){const r=anchor.getBoundingClientRect(),pw=d.offsetWidth;d.style.top=Math.min(window.innerHeight-d.offsetHeight-8,r.bottom+8)+'px';d.style.left=Math.max(8,Math.min(window.innerWidth-pw-8,r.right-pw))+'px'}
+  else d.style.left='';
+})}
+/* deleting: free in parent mode; otherwise the passcode turns parent mode on first */
+async function grownUp(what){if(parentOn)return true;const ok=await askPin(what+' Enter the parent passcode.');if(ok)setParent(true);return ok}
 const COVCOL=['#e5534b','#f08c2e','#e0b32a','#3fa35b','#1f9a92','#3b82d6','#5b5bd6','#9b4fd1','#d9468f','#8a6a4f','#2f3a4a','#c9a27e','#7fb7d9','#f2a7b5','#9ccf8f','#6b6f78'];
 const COVST=[['frame','Framed'],['label','Label'],['bold','Bold'],['script','Storybook'],['plain','Simple'],['dots','Dots']];
 function coverSheet(bk){const orig={color:bk.color,style:bk.style};
@@ -2207,17 +2308,19 @@ $('gset').onclick=()=>sheet((body,fin)=>{
   body.append(ttl,modeRow,
     el('div',{class:'row'},el('b',{text:'Coloring with fingers'}),segOf([['auto','Automatic'],['on','Always'],['off','Never']],pref.fingers||'auto',v=>{pref.fingers=v==='auto'?undefined:v;savePref()}),el('small',{text:'Automatic: fingers color until an Apple Pencil is used, then fingers only move and zoom the page so a resting hand won’t make marks. Tilt the pencil to shade with crayon or pencil. Tap with two fingers to undo.'})),
     el('div',{class:'row'},el('b',{text:'Turning the page'}),segOf([['on','Twist with two fingers'],['off','Buttons only']],pref.rotate===false?'off':'on',v=>{pref.rotate=v==='on';savePref()}),el('small',{text:'Twist two fingers to turn the page, or use the turn buttons beside the zoom. It clicks into place when straight. Tap the angle to straighten it.'})),
-    el('div',{class:'row'},el('b',{text:'Lock deleting'}),segOf([['on','On'],['off','Off']],pref.lock===false?'off':'on',async v=>{if(v==='off'&&pref.lock!==false){fin();const ok=await grownUp('Turn off the lock on deleting pages and books?');if(ok){pref.lock=false;savePref();say('Deleting is unlocked.')}else say('Deleting is still locked.');return}pref.lock=v==='on';savePref()}),el('small',{text:'When on, a grown-up answers a quick sum before a page or book is deleted.'})),
     (()=>{const sl=el('small',{text:'Checking storage…'});storageLine(sl);return el('div',{class:'row'},el('b',{text:'Your pages'}),sl,el('div',{class:'end',style:'justify-content:flex-start'},el('button',{class:'btn',type:'button',text:'Back up all pages',onclick:()=>{fin();shareBackup()}}),el('button',{class:'btn',type:'button',text:'Restore from a backup',onclick:()=>{fin();restoreIn.click()}})),el('small',{text:'A backup is one file with every page and book. Keep it in Files or iCloud Drive, and restore it here or on another iPad.'}))})(),
     el('div',{class:'row'},el('b',{text:'Tips'}),el('button',{class:'btn',type:'button',text:'Show the tips again',onclick:()=>{pref.tips={};savePref();fin();setTimeout(()=>maybeTips('gallery'),200)}})),
     el('div',{class:'end'},el('button',{class:'btn pri',type:'button',text:'Done',onclick:()=>fin()})))});
 /* ---------- first-time tips ---------- */
-const TIPS={gallery:[['#addTop','Add a page from a photo of a coloring page. Take one with the camera, or choose several photos at once.'],['#newBook','Make books to keep pages together.'],['#grid','Hold a page or a book for more: rename it, copy it, move it into a book, or change a book’s cover.'],['#gset','Settings: Simple or Full mode, Apple Pencil, and the lock on deleting.']],
+const TIPS={gallery:[['#addTop','Add a page from a photo of a coloring page. Take one with the camera, or choose several photos at once.'],['#newBook','Make books to keep pages together.'],['#grid','Hold a page or a book for more: rename it, copy it, move it into a book, or change a book’s cover.'],['#parentBtn','Parent mode: a grown-up enters a passcode to delete pages and books. Tap it again to lock.'],['#gset','Settings: Simple or Full mode, Apple Pencil, and backups.']],
   color:[['#b-tools','Tools: fill, marker, crayon, pencil, paint, eraser and more. Drag this button to any edge.'],['#b-colors','Colors: choose a palette, use recent colors, or save your own.'],['#paper','Pinch with two fingers to zoom and move, or twist them to turn the page. Tap with two fingers to undo.'],['#paper','For a straight line, rest a second finger on the screen while you draw. To smooth out a wobbly line, hold still for a moment before lifting.']]};
 let tipRun=null;
+var tipStop=()=>{$('tip').hidden=$('tipring').hidden=true;tipRun=null};
 function maybeTips(v){const seen=pref.tips||(pref.tips={});if(seen[v]||!TIPS[v]||tipRun)return;const list=TIPS[v].filter(([q])=>{const n=document.querySelector(q);return n&&n.offsetParent!==null&&!n.hidden});if(!list.length)return;let i=0;tipRun=v;
-  const fin=()=>{seen[v]=1;savePref();$('tip').hidden=$('tipring').hidden=true;tipRun=null;removeEventListener('resize',place)};
-  const place=()=>{const [q,t]=list[i],n=document.querySelector(q);if(!n){fin();return}const r=n.getBoundingClientRect(),pad=6,ring=$('tipring'),tip=$('tip');
+  const fin=()=>{seen[v]=1;savePref();tipStop()};
+  /* a tip that outlives its screen (or its button) closes instead of floating over something else */
+  tipStop=()=>{$('tip').hidden=$('tipring').hidden=true;tipRun=null;removeEventListener('resize',place);tipStop=()=>{$('tip').hidden=$('tipring').hidden=true;tipRun=null}};
+  const place=()=>{const [q,t]=list[i],n=document.querySelector(q);if(!n){fin();return}if(n.offsetParent===null||n.hidden){tipStop();return}const r=n.getBoundingClientRect(),pad=6,ring=$('tipring'),tip=$('tip');
     const rr={l:Math.max(4,r.left-pad),t:Math.max(4,r.top-pad),r:Math.min(innerWidth-4,r.right+pad),b:Math.min(innerHeight-4,r.bottom+pad)};
     Object.assign(ring.style,{left:rr.l+'px',top:rr.t+'px',width:rr.r-rr.l+'px',height:rr.b-rr.t+'px'});ring.hidden=false;
     $('tipText').textContent=t;$('tipStep').textContent=`${i+1} of ${list.length}`;$('tipNext').textContent=i===list.length-1?'Got it':'Next';tip.hidden=false;

@@ -115,6 +115,13 @@ details.group[open] > summary h3::before{content:"▾"}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 .check{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700}
 .check input{width:22px;height:22px;accent-color:var(--good)}
+.acc-wait{margin:8px 0 0;color:var(--muted);font-size:15px;font-weight:600}
+.acc-wait:empty{display:none}
+.acc-gate{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
+.acc-gate .btn[disabled]{opacity:.5;cursor:not-allowed}
+.acc-lock{text-align:center;color:var(--muted);font-weight:600}
+.check input:disabled{opacity:.45}
+
 
 .mapbox{margin:0 auto;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--sea)}
 .mapbox svg{display:block;width:100%;height:auto}
@@ -363,8 +370,10 @@ async function renderLesson(cid, idx){
 
   <section class="card"><span class="kicker">Reading</span>
     ${l.sections.map(s=>`<h3>${esc(s.h)}</h3>${s.p.map(p=>`<p>${esc(p)}</p>`).join("")}`).join("")}
-    <label class="check"><input type="checkbox" id="readChk" ${done?"checked":""}> I read the whole lesson</label>
-  </section>`;
+    <label class="check"><input type="checkbox" id="readChk" ${done?"checked":"disabled"}> I read the whole lesson</label><p class="acc-wait" id="readWait"></p>
+  </section>
+  <section class="card acc-lock" id="lock1" ${done?"hidden":""}>🔒 Read the lesson, then check "I read the whole lesson" to open the rest.</section>
+  <div id="rest" ${done?"":"hidden"}>`;
   if(l.hope) h += `<section class="card hope"><span class="kicker">Where God Was at Work</span>${l.hope.map(p=>`<p>${esc(p)}</p>`).join("")}</section>`;
   if(l.people.length) h += `<section class="card"><span class="kicker">Key people</span><div class="people">${l.people.map(p=>`<div class="person"><b>${esc(p.name)}</b><span>${esc(p.role)}</span></div>`).join("")}</div></section>`;
   h += `<section class="source card"><span class="kicker">Primary source</span><h2>${esc(l.source.title)}</h2><div class="meta">${esc(l.source.who)} · ${esc(l.source.date)}</div><blockquote>${esc(l.source.text)}</blockquote><p class="note">${esc(l.source.note)}</p></section>
@@ -373,7 +382,8 @@ async function renderLesson(cid, idx){
   if(l.video.length) h += `<section class="card"><span class="kicker">Watch</span><p>This Drive Thru History episode visits places from this part of the Bible's story, filmed on location. It streams free on TBN.</p><div class="btnrow">${l.video.map(([t,u])=>`<a class="btn ghost" href="${u}" target="_blank" rel="noopener">${ICON_PLAY}${esc(t.replace("Drive Thru History: ",""))}</a>`).join("")}</div>${l.videoNote?`<p class="why" style="margin-top:10px"><b>For parents:</b> ${esc(l.videoNote)}</p>`:""}</section>`;
   h += `<section class="card"><span class="kicker">Quiz</span>${l.quiz.map((q,qi)=>`<div class="q" data-q="${qi}"><div class="qt">${qi+1}. ${esc(q.q)}</div><div class="opts">${q.options.map((o,oi)=>`<button class="opt" data-o="${oi}">${esc(o)}</button>`).join("")}</div><div class="why" hidden></div></div>`).join("")}</section>
   <section class="card assign"><span class="kicker">Assignment</span><p>${esc(l.assignment)}</p><label for="asg" class="status">Your notes or written answer (saved with the lesson)</label><textarea id="asg">${esc((done&&done.assignment)||"")}</textarea></section>
-  <section class="card finish" id="finish"></section>`;
+  <section class="card"><span class="kicker">What I learned</span><p>Write one thing you learned in this lesson. Use a whole sentence in your own words.</p><textarea id="learned" aria-label="What I learned">${esc((done&&done.learned)||"")}</textarea><p class="acc-wait" id="learnWait"></p></section>
+  <section class="card finish" id="finish"></section></div>`;
   $app.innerHTML = h;
   document.getElementById("back").addEventListener("click", ()=>go({name:"home"}));
 
@@ -387,7 +397,31 @@ async function renderLesson(cid, idx){
       drawFinish();
     }));
   });
-  document.getElementById("readChk").addEventListener("change", drawFinish);
+  document.getElementById("readChk").addEventListener("change", ()=>{ accOpen(); drawFinish(); });
+
+  // ---- accountability: reading timer, then the rest opens ----
+  const readNeed = Math.max(ACC.storyMin, Math.round(accWords([l.intro, ...l.sections.flatMap(s=>s.p)]) / ACC.wordsPerSec));
+  const lrn = document.getElementById("learned");
+  const lrnQ = "Write one thing you learned in this lesson";
+  const wroteOk = ()=> !accSentence(lrn.value, lrnQ);
+  function learnHint(){ const m = accSentence(lrn.value, lrnQ); document.getElementById("learnWait").textContent = m || "✓ Thank you for writing!"; }
+  lrn.addEventListener("input", ()=>{ learnHint(); drawFinish(); });
+  lrn.addEventListener("change", ()=>{ const cur = progress.done[l.id]; if(cur){ cur.learned = lrn.value.trim(); save(); } });
+  const acc = done ? null : accStart(l.id, (v, vis)=>{
+    if(v.p) return;
+    if(vis) v.rd++;
+    const left = readNeed - v.rd;
+    document.getElementById("readChk").disabled = left > 0;
+    document.getElementById("readWait").textContent = left > 0 ? `Read every part carefully. You can check the box in ${accFmt(left)}.` : "";
+  });
+  function accOpen(){
+    if(!acc) return;
+    const chk = document.getElementById("readChk");
+    if(chk.checked && !acc.p){ acc.p = 1; accFlush(); }
+    if(acc.p){ chk.checked = true; chk.disabled = true; document.getElementById("readWait").textContent = "";
+      document.getElementById("lock1").hidden = true; document.getElementById("rest").hidden = false; }
+  }
+  if(acc){ accOpen(); learnHint(); }
   document.getElementById("asg").addEventListener("change", e=>{ const cur = progress.done[l.id]; if(cur){ cur.assignment = e.target.value; save(); } });
 
   function navBtns(){
@@ -405,11 +439,14 @@ async function renderLesson(cid, idx){
     if(cur){ f.innerHTML = `<div class="celebrate">${STAR}<h2>Lesson complete</h2><p class="note">Quiz score: ${cur.score}/${cur.total}. You can retake the quiz any time.</p></div>${navBtns()}`; bindNav(); return; }
     const read = document.getElementById("readChk").checked;
     const answered = answers.filter(a=>a!==null).length;
-    const ready = read && answered===answers.length;
-    f.innerHTML = `<button class="btn" id="doneBtn" ${ready?"":"disabled"}>Finish lesson and earn a star</button><p class="note">${ready?"Great work! Finishing adds this lesson's events to your timeline.":"Check \"I read the whole lesson\" and answer every quiz question to finish."}</p>`;
+    const wrote = wroteOk();
+    const ready = read && answered===answers.length && wrote;
+    const todo = [!read&&"read the lesson", answered<answers.length&&"answer every quiz question", !wrote&&"write what you learned"].filter(Boolean);
+    f.innerHTML = `<button class="btn" id="doneBtn" ${ready?"":"disabled"}>Finish lesson and earn a star</button><p class="note">${ready?"Great work! Finishing adds this lesson's events to your timeline.":"To finish: "+todo.join(", ")+"."}</p>`;
     document.getElementById("doneBtn").addEventListener("click", ()=>{
       if(!ready) return;
-      progress.done[l.id] = {score: answers.filter(Boolean).length, total: answers.length, at: Date.now(), assignment: document.getElementById("asg").value}; try{ window.rhythmReport && rhythmReport('hist3'); }catch(e){}
+      const av = acc || accGet(l.id);
+      progress.done[l.id] = {score: answers.filter(Boolean).length, total: answers.length, at: Date.now(), assignment: document.getElementById("asg").value, learned: lrn.value.trim(), secs: av.act, readSecs: av.rd, wall: av.open ? Math.round((Date.now()-av.open)/1000) : 0}; accFlush(); try{ window.rhythmReport && rhythmReport('hist3'); }catch(e){}
       save(); updateStars();
       f.dataset.celebrated = "1";
       f.innerHTML = `<div class="celebrate">${STAR}<h2>Well done!</h2><p class="note">You got ${progress.done[l.id].score} of ${answers.length} right, and ${l.timeline.length} event${l.timeline.length===1?"":"s"} joined your timeline.</p></div>${navBtns()}`;
@@ -449,6 +486,44 @@ function fromHash(){
   const m = /^#([a-z]+-)(\d+)$/.exec(location.hash||"");
   if(m){ const c = COURSES.find(x=>x.prefix===m[1]); const n = +m[2]; if(c && n>=1){ view = {name:"lesson", course:c.id, idx:n-1}; return true; } }
   return false;
+}
+
+/* ---------- accountability (3rd grade): reading timers + a real written sentence ---------- */
+const ACC = { passageSecs: 90, storyMin: 60, wordsPerSec: 1.8 };   // grown-ups: change these to make it stricter or looser
+const ACC_LS = "acc3-" + "OTH3";
+let accTick = null, accCur = null;
+function accAll(){ return lsGet(ACC_LS) || {}; }
+function accGet(id){ return Object.assign({open:0, act:0, rd:0, p:0, s:0}, accAll()[id] || {}); }
+function accPut(id, v){ const a = accAll(); a[id] = v; lsSet(ACC_LS, a); }
+function accFlush(){ if(accCur) accPut(accCur.id, accCur.v); }
+document.addEventListener("visibilitychange", accFlush);
+window.addEventListener("pagehide", accFlush);
+function accStart(id, onTick){
+  clearInterval(accTick); accFlush();
+  const v = accGet(id); if(!v.open) v.open = Date.now();
+  accCur = {id, v}; accPut(id, v);
+  const mark = document.getElementById("finish");
+  const tick = ()=>{
+    if(!mark || !mark.isConnected){ clearInterval(accTick); accFlush(); accCur = null; return; }
+    const vis = document.visibilityState === "visible";
+    if(vis) v.act++;
+    onTick(v, vis);
+    if(v.act % 5 === 0) accPut(id, v);
+  };
+  accTick = setInterval(tick, 1000); onTick(v, false);
+  return v;
+}
+function accWords(arr){ return arr.join(" ").split(/\s+/).filter(Boolean).length; }
+function accFmt(s){ s = Math.max(0, Math.ceil(s)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
+/* returns "" when the text is a real sentence in her own words, otherwise a hint */
+function accSentence(t, q){
+  const w = (String(t||"").toLowerCase().match(/[a-z']+/g) || []).map(x=>x.replace(/^'+|'+$/g,"")).filter(Boolean);
+  if(w.length < 6) return w.length ? "Keep going. Write at least 6 words (you have " + w.length + ")." : "Write at least one whole sentence (6 words or more).";
+  if(new Set(w).size < 4) return "Use different words, like a real sentence.";
+  if(w.filter(x=>/[aeiouy]/.test(x)).length / w.length < 0.8 || w.some(x=>x.length > 16)) return "Use real words, spelled the best you can.";
+  const qw = new Set((String(q||"").toLowerCase().match(/[a-z']+/g) || []));
+  if(w.filter(x=>!qw.has(x)).length < 3) return "Answer in your own words, not just the question's words.";
+  return "";
 }
 const APP_KEY = "OTH3";
 /* ---------- backup codes & saving safeguards ---------- */
@@ -560,7 +635,7 @@ render();
   function stop(){ try{ speechSynthesis.cancel(); }catch(e){} if(current){ current.setAttribute("aria-pressed","false"); current.lastChild.textContent="Read to me"; current=null; } }
   function textOf(card){
     var c=card.cloneNode(true);
-    c.querySelectorAll(".readbtn,textarea,input,select,label,svg,.mapbox,.btnrow,.why[hidden],.finish,script,style,.n").forEach(function(x){x.remove();});
+    c.querySelectorAll(".readbtn,textarea,input,select,label,svg,.mapbox,.btnrow,.why[hidden],.finish,script,style,.n,.acc-wait,.acc-gate").forEach(function(x){x.remove();});
     c.querySelectorAll(".opt").forEach(function(o){ o.textContent=" "+o.textContent+". "; });
     c.querySelectorAll("p,h1,h2,h3,dt,dd,li,blockquote,div").forEach(function(x){ x.insertAdjacentText("beforeend",". "); });
     return c.textContent.replace(/\s+/g," ").replace(/(\.\s*){2,}/g,". ").trim();
@@ -592,7 +667,7 @@ render();
   function add(){
     var app=document.getElementById("app"); if(!app) return;
     app.querySelectorAll(".card, .intro").forEach(function(card){
-      if(card.classList.contains("finish")||card.classList.contains("settings")||card.querySelector(".readbtn")) return;
+      if(card.classList.contains("finish")||card.classList.contains("settings")||card.classList.contains("acc-lock")||card.querySelector(".readbtn")) return;
       if(card.closest(".settings")) return;
       if(textOf(card).length<40) return;
       var b=document.createElement("button");

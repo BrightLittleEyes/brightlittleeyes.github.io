@@ -588,12 +588,60 @@ function actPick(A, k) {
   stage.appendChild(c);
   c.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { state.actLevel[k] = b.dataset.l; state.ap = newProb(k, b.dataset.l); state.step = 1; render(); });
 }
+
+/* ---------- choose the math first, and never hand over the answer ---------- */
+function cRedact(why, right, seen) {
+  if (!why) return why;
+  const plain = x => String(x || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  const S = plain(seen), R = plain(right), esc = t => t.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+  const has = (txt, t) => new RegExp(`(^|[^\\d./])${esc(t)}(?![\\d/]|\\.\\d)`).test(txt);
+  const toks = new Set();
+  (R.match(/\d+(?:\/\d+)?/g) || []).forEach(t => { toks.add(t); if (t.includes("/")) t.split("/").forEach(x => toks.add(x)); });
+  [...toks].filter(t => (t.length >= 2 || t.includes("/")) && !has(S, t)).sort((a, b) => b.length - a.length)
+    .forEach(t => { why = why.replace(new RegExp(`(^|[^\\d./])${esc(t)}(?![\\d/]|\\.\\d)`, "g"), "$1?"); });
+  return why;
+}
+const SIGN_WHY = "Look at the words and the picture again. Equal groups is ×. Putting together is +. Taking away is −. Sharing or splitting is ÷.";
+function mathGateFor(P, S) {
+  if (S.opts || S.noGate) return null;
+  const q = String(S.q), m = q.match(/(\d+) ([×÷+−]) (\d+) = \?/);
+  if (!m || /^(Ones|Tens|Hundreds):/.test(q) || /[×÷+−]\s*$/.test(q.slice(0, m.index))) return null;
+  const [all, a, op, b] = m, A = +a, B = +b, expr = `${a} ${op} ${b}`;
+  const prev = P.steps[state.step - 2];
+  if (prev && prev.opts) { const r = (prev.opts.find(o => o && o[1]) || [])[0]; if (r && String(r).replace(/<[^>]*>/g, "").includes(expr)) return null; }
+  const pref = { "×": ["+", "−", "÷"], "÷": ["×", "−", "+"], "+": ["−", "×", "÷"], "−": ["+", "×", "÷"] }[op];
+  const okAlt = o => A === 2 && B === 2 && (o === "+" || o === "×") ? false : o === "−" ? A > B : o === "÷" ? B > 1 && A > B && A % B === 0 : o === "×" ? A <= 12 || B <= 12 : true;
+  const opts = [[expr, true]].concat(pref.filter(okAlt).slice(0, 2).map(o => [`${a} ${o} ${b}`, false, SIGN_WHY]));
+  if (op === "÷" && A !== B) opts.push([`${b} ${op} ${a}`, false, "Look at the order. Which number gets split up?"]);
+  let rest = q.replace(all, "").replace(/[\s:,.]+$/, "").trim();
+  return { q: rest ? rest + ": how many?" : "How many?", expr, opts, key: "_g" + state.step };
+}
+function gateIt(c, P, G) {
+  if (P[G.key]) { c.querySelector("h2").insertAdjacentHTML("afterend", `<p class="ask"><b>${G.expr} = ?</b></p>`); return; }
+  const row = c.querySelector("#ans").closest(".row"), hide = [row, c.querySelector("#hintBtn")].filter(Boolean);
+  hide.forEach(x => { x.dataset.gd = x.style.display; x.style.display = "none"; });
+  const g = el(`<div class="gate"><p class="ask" style="margin:6px 0"><b>Which math finds it?</b></p><div class="choices"></div></div>`);
+  row.before(g);
+  const box = g.querySelector(".choices");
+  shuffle(G.opts).forEach(([label, right, why]) => {
+    const b = el(`<button type="button">${label}</button>`);
+    b.onclick = () => {
+      const fb = c.querySelector("#fb");
+      if (!right) { fb.innerHTML = `<div class="note look">${why}</div>`; return; }
+      P[G.key] = true; fb.innerHTML = "";
+      box.querySelectorAll("button").forEach(x => x.disabled = x !== b); b.classList.add("picked");
+      row.insertAdjacentHTML("beforebegin", `<p class="ask"><b>${G.expr} = ?</b></p>`);
+      hide.forEach(x => x.style.display = x.dataset.gd || "");
+    };
+    box.appendChild(b);
+  });
+}
 function actStep(A, P, S) {
-  const last = state.step === P.steps.length;
+  const last = state.step === P.steps.length, G = mathGateFor(P, S);
   const c = el(`<section class="card">
     ${P.show}
     ${S.pic || ""}
-    <h2>${S.q}</h2>
+    <h2>${G ? G.q : S.q}</h2>
     ${S.sub ? `<p class="sub" style="margin:0">${S.sub}</p>` : ""}
     ${S.opts ? `<div class="choices" id="opts"></div>`
       : `<div class="row" style="align-items:center"><input type="number" id="ans" inputmode="decimal" step="any" aria-label="Your answer">${S.unit ? `<span class="ask">${S.unit}</span>` : ""}<button class="primary" id="chk" type="button">Check</button></div>`}
@@ -618,7 +666,11 @@ function actStep(A, P, S) {
           if (S.any && S.anyOk) S.ok = S.anyOk(t);
           return right();
         }
-        fb.innerHTML = `<div class="note look">${why || "Let's look at it again."} Pick again whenever you're ready.</div>`;
+        const rt = (S.opts.find(o => o && o[1]) || [])[0], mk = "_m" + state.step;
+        P[mk] = (P[mk] || 0) + 1;
+        fb.innerHTML = P[mk] === 1
+          ? `<div class="note look">Not yet. Read it again and look at the picture. Check it yourself, then pick again.</div>`
+          : `<div class="note look">${cRedact(why, rt, P.show + " " + S.q) || "Let's look at it again."} Pick again whenever you're ready.</div>`;
       };
       c.querySelector("#opts").appendChild(b);
     });
@@ -634,6 +686,7 @@ function actStep(A, P, S) {
     input.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
     input.focus();
   }
+  if (G) gateIt(c, P, G);
 }
 function actDone(P, fb) {
   const k = P.key;
@@ -694,7 +747,7 @@ act("groups", { title: "Equal Groups", sub: "Find the groups and how many are in
         { q: `How many ${box} are there?`, pic: V.groups(g, n),
           opts: opts(ok(g), no(n, `${n} is how many ${thing} are in each ${one}. How many ${box} are there?`), no(g + n, `That adds the two numbers. Just count the ${box}.`)),
           ok: `Yes, ${g} ${box}. Each one has ${n}.`, work: `${g} ${box}, ${n} in each` },
-        { q: `Which one matches ${g} ${box} with ${n} in each?`,
+        { q: `Which one matches the story?`,
           opts: opts(ok(`${g} × ${n}`), no(`${g} + ${n}`, `${g} + ${n} is just ${g + n} things. We have ${g} ${box}, and each has ${n}. The same amount again and again is ×.`), no(`${n} − ${g}`, `Nothing is taken away. Every ${one} adds more ${thing}.`)),
           ok: `Yes. ${g} groups of ${n} is ${g} × ${n}.`, work: `${g} × ${n}` },
         { q: `${g} × ${n} = ?`, num: t, unit: thing, hint: `Count by ${n}s, one count for each ${one}: ${countBy(n, 2)}, …`,
@@ -974,7 +1027,7 @@ act("round", { title: "Round It", sub: "Find the two numbers it's between, find 
           opts: opts(ok(`${lo} and ${hi}`), no(`${wrong100[0]} and ${wrong100[1]}`, level === "tens" ? `Those are hundreds. We're rounding to the nearest ten, so find the tens on each side of ${n}.` : `Those are tens. We're rounding to the nearest hundred, so find the hundreds on each side of ${n}.`),
             no(`${hi} and ${hi + P}`, `${n} is less than ${hi}, so it isn't between ${hi} and ${hi + P}.`)),
           ok: `Yes. ${lo} < ${n} < ${hi}.`, work: `between ${lo} and ${hi}` },
-        { q: `What number is halfway between ${lo} and ${hi}?`, num: mid, pic: V.rline(lo, hi, n, false), hint: `Halfway is ${P / 2} past ${lo}.`,
+        { q: `What number is halfway between ${lo} and ${hi}?`, num: mid, pic: V.rline(lo, hi, n, false), hint: `How far is it from ${lo} to ${hi}? Halfway is half of that.`,
           test: v => `Halfway means the same distance from ${lo} and from ${hi}. Is ${v} the same distance from both?`, ok: `Yes, ${mid}.`, work: `halfway is ${mid}` },
         { q: `${n} is ${n >= mid ? (n === mid ? "exactly at" : "past") : "before"} halfway. Which way does it round?`, pic: V.rline(lo, hi, n, true),
           opts: opts(ok(r), no(other, n === mid ? `Exactly halfway always rounds up.` : `${n} is ${n < mid ? "before" : "past"} halfway (${mid}), so it's closer to ${r}.`)),
@@ -1051,8 +1104,8 @@ act("addsub", { title: "Add & Subtract to 1,000", sub: "Estimate first. Then one
 act("tens", { title: "Times Tens", sub: "Think in tens: do the small fact, then make it tens.", sym: "×10", group: "num",
   steps: ["Think in tens", "Small fact", "Make it tens"],
   levels: [["easy", "Small facts", "Like 3 × 40"], ["hard", "Bigger facts", "Like 7 × 80"]],
-  recipe: [["Say the tens number as tens: 60 is 6 tens.", "Then you can use a fact you already know."],
-           ["Do the small fact.", "6 tens, 4 times, is 24 tens."],
+  recipe: [["Say the tens number as tens.", "Then you can use a fact you already know."],
+           ["Do the small fact.", "The answer is that many tens."],
            ["Turn the tens back into a number.", "24 tens is 240."]],
   make(level) {
     const hi = level === "easy" ? 5 : 9, a = rint(2, hi), b = rint(2, 9), T = b * 10, p = a * b, ans = p * 10;
@@ -1060,7 +1113,7 @@ act("tens", { title: "Times Tens", sub: "Think in tens: do the small fact, then 
       show: `<div class="fx"><span>${a}</span><span>×</span><span>${T}</span></div>`, q: `Multiply: <b>${a} × ${T}</b>`, ans: `${ans}`, ansLine: `${a} × ${T} = ${ans}`,
       check: `${a} × ${b} tens = ${p} tens = ${ans}. That's ${a} groups of ${T}.`,
       steps: [
-        { q: `${T} is how many tens?`, opts: opts(ok(`${b} tens`), no(`${T} tens`, `${T} is ${b} tens and 0 ones. ${T} tens would be ${T * 10}!`), no("1 ten", `One ten is 10. ${T} is more than that.`)),
+        { q: `${T} is how many tens?`, opts: opts(ok(`${b} tens`), no(`${T} tens`, `${T} tens would be a lot more than ${T}. How many tens make ${T}?`), no("1 ten", `One ten is 10. ${T} is more than that.`)),
           ok: `Yes. So ${a} × ${T} is ${a} × ${b} tens.`, work: `${T} = ${b} tens` },
         { q: `Small fact: ${a} × ${b} = ?`, num: p, test: v => `Count by ${b}s, ${a} times.`, ok: `Yes. ${a} × ${b} tens = ${p} tens.`, work: `${a} × ${b} = ${p}, so ${p} tens` },
         { q: `${p} tens is what number?`, num: ans, hint: "Every ten is 10. Think of bundles of 10 sticks.", test: v => `${v} has ${Math.floor(v / 10)} tens. We need ${p} tens.`, ok: `Yes! ${a} × ${T} = ${ans}.`, work: `${p} tens = ${ans}` }],
@@ -1236,7 +1289,7 @@ act("graph", { title: "Bar Graphs", sub: "Read the scale, read the bars, then de
       show: `<p class="story">${ask}</p>${V.bars(cats, vals, step, top)}`, q: `A bar graph shows <b>${cats[i]}: ${X}</b> and <b>${cats[j]}: ${Y}</b>. ${ask}`, ans: `${ans}`,
       ansLine: more ? `${X} − ${Y} = ${ans}` : `${X} + ${Y} = ${ans}`, check: more ? `${cats[i]} has ${X}, ${cats[j]} has ${Y}. ${X} − ${Y} = ${ans} more.` : `${X} + ${Y} = ${ans} in all.`,
       steps: [
-        { q: "What does each line on the graph count by?", opts: opts(ok(`By ${step}s`), no("By 1s", `Look at the numbers on the side: 0, ${step}, ${2 * step}… Each line jumps by ${step}.`), step !== 10 && no("By 10s", `Look at the side: 0, ${step}, ${2 * step}…`), step !== 5 && no("By 5s", `Look at the side: 0, ${step}, ${2 * step}…`)),
+        { q: "What does each line on the graph count by?", opts: opts(ok(`By ${step}s`), no("By 1s", `Look at the numbers on the side. How much does each line jump?`), step !== 10 && no("By 10s", `Look at the side: 0, ${step}, ${2 * step}…`), step !== 5 && no("By 5s", `Look at the side: 0, ${step}, ${2 * step}…`)),
           ok: `Yes. Each line is ${step}.`, work: `scale: ${step}s` },
         { q: `How many for ${cats[i]}?`, num: X, test: v => `Find the top of the ${cats[i]} bar. Go straight across to the numbers. Each line is ${step}.`, ok: `Yes, ${X}.`, work: `${cats[i]}: ${X}` },
         { q: `How many for ${cats[j]}?`, num: Y, test: v => `Find the top of the ${cats[j]} bar. Go straight across to the numbers. Each line is ${step}.`, ok: `Yes, ${Y}.`, work: `${cats[j]}: ${Y}` },
@@ -1319,7 +1372,7 @@ act("perim", { title: "Perimeter", sub: "Perimeter is the distance around the ed
         { q: "What does perimeter measure?", opts: opts(ok("The distance all the way around the edge"), no("How many squares cover the inside", "That's area. Perimeter is the edge.")), ok: "Yes. We walk around the edge.", work: "perimeter = around the edge" },
         { q: "Only 2 sides are labeled. What are all 4 sides?", opts: opts(ok(`${w}, ${h}, ${w}, ${h}`), no(`${w} and ${h} only`, "A rectangle has 4 sides. The sides across from each other are the same length."), no(`${w}, ${w}, ${w}, ${w}`, "Only a square has 4 sides the same. This rectangle has two lengths.")),
           ok: `Yes. Sides across from each other match.`, work: `${w}, ${h}, ${w}, ${h}` },
-        { q: `${w} + ${h} + ${w} + ${h} = ?`, num: P, unit: u, hint: `Add the two different sides first: ${w} + ${h} = ${w + h}. Then double it.`, test: v => v === w + h ? "That's only 2 sides. Walk all the way around: 4 sides." : v === w * h ? "That's the area. Perimeter adds the sides." : "Let's add all 4 sides again.", ok: `Yes, ${P} ${u}.`, work: `${w} + ${h} + ${w} + ${h} = ${P}` }],
+        { q: `${w} + ${h} + ${w} + ${h} = ?`, num: P, unit: u, hint: `Add the two different sides first. Then double it.`, test: v => v === w + h ? "That's only 2 sides. Walk all the way around: 4 sides." : v === w * h ? "That's the area. Perimeter adds the sides." : "Let's add all 4 sides again.", ok: `Yes, ${P} ${u}.`, work: `${w} + ${h} + ${w} + ${h} = ${P}` }],
       bads: [{ at: 1, work: `${w} and ${h}`, then: { 2: `${w} + ${h} = ${w + h}` }, ans: `${w + h} ${u}`, why: "There are 4 sides, not 2.",
         test: `Walk all the way around: top ${w}, side ${h}, bottom ${w}, side ${h}. That's 4 sides, so it's more than ${w + h}.` }]
     };
@@ -2259,6 +2312,77 @@ function pipNextRow() {
 
 /* ---------- Steps card wording, rewritten in plain words for a 3rd grader (Nov 30) ---------- */
 Object.assign(RECIPES, {"pip": [["Read Tilly's answer. Does it make sense? Check it.", "A quick check catches answers that are way off."], ["Look at Tilly's steps one at a time. Tap the first one that's wrong.", "Once one step is wrong, the steps after it are wrong too."], ["Pick the right way to do that step.", "Fixing the first mistake fixes Tilly's answer."]], "groups": [["Count the groups. (Like 3 bags.)", "The groups are the bags, boxes, or plates."], ["Same number in every group? Use ×. (3 bags with 4 in each → 3 × 4.)", "× means equal groups."], ["Skip count to find the answer. (4, 8, 12.)", "Each count adds one more group."]], "facts": [["Is it more or less than 5 groups?", "This helps you check your answer."], ["Break the first number into 5 and the rest. (7 = 5 + 2.)", "5 groups are easy to find."], ["Find 5 groups. (5 × 4 = 20.)", "That's the top part of the dots."], ["Find the rest. (2 × 4 = 8.)", "That's the bottom part of the dots."], ["Add the two parts. (20 + 8 = 28.)", "Both parts together make all the groups."]], "share": [["Sharing into equal groups is ÷. Start with the total. (12 cookies on 3 plates → 12 ÷ 3.)", "÷ splits a total into equal groups."], ["Think: what times 3 makes 12? (3 × 4 = 12, so 12 ÷ 3 = 4.)", "× and ÷ are partners."], ["Multiply back to check. (4 × 3 = 12.)", "If you get the total back, you're right."]], "mystery": [["Pick the partner fact. (4 × ? = 20 → 20 ÷ 4.)", "× and ÷ undo each other."], ["Do the partner fact.", "That gives the mystery number."], ["Put the number back in. Is it true?", "If it's true, you solved it."]], "story": [["Will the answer be more or less than the number in the story?", "Putting groups together makes more. Sharing makes less."], ["Equal groups put together → ×. Sharing into equal groups → ÷.", "The sign has to match the story."], ["Solve it.", "Use a fact you know, or skip count."], ["Check it the other way: × checks ÷, and ÷ checks ×.", "Partners undo each other."]], "twostep": [["Will the answer be more or less than the starting number?", "This helps you check at the end."], ["Find the hidden number first. (3 packs of 5 stickers → find 3 × 5 first.)", "You need it before you can finish."], ["Solve the first part.", "Now you know the hidden number."], ["Use it to finish the story.", "Two steps make one answer."]], "pattern": [["Find the rule. Try it on every pair of numbers. (3, 7, 11 → +4 each time.)", "A rule has to work every time."], ["Use the rule on the last number. (11 + 4 = 15.)", "The pattern keeps going the same way."], ["Look at the last digit. 0, 2, 4, 6, 8 → even. 1, 3, 5, 7, 9 → odd.", "The last digit tells odd or even."]], "round": [["Find the two tens (or hundreds) it is between. (47 is between 40 and 50.)", "The answer is one of those two."], ["Find the halfway number. (Halfway between 40 and 50 is 45.)", "Halfway decides which way to go."], ["Before halfway → go down. Halfway or after → go up. (47 → 50.)", "We pick the closer one."]], "addsub": [["Round each number to the nearest hundred. Add or subtract those. (298 + 405 → about 300 + 400 = 700.)", "This tells about how big the answer is."], ["Ones first. Adding: 10 or more? Carry 1 ten. Subtracting: not enough? Trade 1 ten for 10 ones.", "10 ones make 1 ten."], ["Tens next. Carry or trade if you need to.", "10 tens make 1 hundred."], ["Hundreds last.", "Then every place is done."]], "tens": [["Say the number as tens. (60 is 6 tens.)", "Then you can use a fact you know."], ["Do the small fact. (4 × 6 = 24, so it's 24 tens.)", "It's just like 4 × 6."], ["Tens → number: put a 0 on the end. (24 tens = 240.)", "Each ten is 10."]], "namefrac": [["Count ALL the equal parts.", "That number goes on the bottom."], ["Count the shaded parts.", "That number goes on top."], ["Write shaded over all. (3 shaded out of 8 → 3/8.)", "The bottom always counts the whole thing."]], "fline": [["Count the jumps (spaces) from 0 to 1. Don't count the lines.", "That's the bottom number."], ["Count the jumps from 0 to the dot.", "That's the top number."], ["Write jumps to the dot over jumps in 1 whole. (2 jumps out of 3 → 2/3.)", "A fraction on a line shows how far from 0."]], "cmpfrac": [["Look: are the tops the same, or the bottoms?", "That tells you how to compare."], ["Same bottom → more pieces is bigger. Same top → fewer cuts makes bigger pieces. (1/3 is bigger than 1/8.)", "Cutting into more parts makes each part smaller."], ["Pick <, >, or =. The open side faces the bigger number.", "Like a mouth eating the bigger one."]], "time": [["The short hand shows the hour. If it's between two numbers, use the smaller one.", "It hasn't reached the next hour yet."], ["The long hand shows minutes. Count by 5s from the 12.", "Each number on the clock is 5 more minutes."], ["Count the minutes up to the next o'clock. (3:40 → 4:00 is 20 minutes.)", "An hour has 60 minutes."], ["Add the minutes that are left. (20 more after 4:00 → 4:20.)", "Now you know the end time."]], "measure": [["Heavy things → kilograms. Light things → grams. Liquids → liters.", "The unit has to fit what we measure."], ["Same amount many times → ×. Put together → +. Take away → −. Share → ÷.", "The sign matches what happens in the story."], ["Solve it. Keep the same unit.", "The answer uses the same unit."]], "graph": [["Read the numbers up the side. What do they count by? (0, 5, 10 → by 5s.)", "Each line is worth that much, not 1."], ["Go from the top of the bar straight across to the numbers.", "That's how many for that bar."], ["Read the other bar the same way.", "Now you have both numbers."], ["'How many more' → subtract. 'In all' → add.", "'More' compares. 'In all' puts them together."], ["Solve it.", "Use the two numbers you read."]], "area": [["Area means the squares inside the shape.", "Perimeter is the edge. Area is the inside."], ["Count the rows going down.", "The side going down tells the rows."], ["Count the squares in one row.", "The side going across tells that."], ["Rows × squares in each row. (3 rows of 5 → 3 × 5 = 15.)", "That counts every square fast."]], "lshape": [["Split the shape into two rectangles.", "We know how to find the area of a rectangle."], ["Area of part A: rows × squares in each row.", "Same as any rectangle."], ["Area of part B the same way.", "Same rule."], ["Add A and B.", "The two parts make the whole shape."]], "perim": [["Perimeter means the distance all the way around the edge.", "Area is the inside. Perimeter is the edge."], ["A rectangle has 4 sides. Sides across from each other are the same. (5 and 3 → 5, 3, 5, 3.)", "Only 2 are labeled, but you add all 4."], ["Add all 4 sides.", "That's walking all the way around."]]});
+
+
+/* ---------- My Rule Book: a small set of math rules that are always true, each with a because ---------- */
+const RULES = [
+  ["The story picks the sign: equal groups ×, putting together +, taking away −, sharing or splitting ÷.", "The words tell you what is happening to the numbers.", "“5 bags with 3 in each” is equal groups."],
+  ["× means equal groups.", "3 × 4 means 3 groups with 4 in each. Count by the group size, one count for each group.", ""],
+  ["÷ means share equally, or find how many groups.", "It splits a total into equal groups. The total goes first.", ""],
+  ["× and ÷ undo each other.", "Use a times fact you know to solve a ÷ problem.", "To find 12 ÷ 3, think 3 × ? = 12."],
+  ["Check it backward.", "The partner fact should take you right back to where you started.", ""],
+  ["Big facts can be split into 5 groups and the rest.", "5 groups are easy. Then add the rest.", ""],
+  ["Estimate first.", "If your answer is far from your estimate, check it again.", ""],
+  ["Add and subtract by place: ones, then tens, then hundreds.", "Each place holds up to 9. 10 ones make 1 ten, and 10 tens make 1 hundred.", ""],
+  ["To round, find the two numbers it's between. Halfway or more rounds up.", "You round to the closer one.", ""],
+  ["Times tens: do the small fact, then make it tens.", "A ten is a bundle of 10.", ""],
+  ["The bottom number is how many equal parts make 1 whole. The top number is how many parts you have.", "The parts must be equal.", ""],
+  ["On a number line, count the jumps, not the marks.", "Each jump is one equal piece.", ""],
+  ["Same bottom: more pieces is bigger. Same top: a smaller bottom means bigger pieces.", "Cutting a whole into fewer pieces makes each piece bigger.", ""],
+  ["An hour has 60 minutes. The long hand counts by 5s for each number.", "Count up to the next o'clock first.", ""],
+  ["Area = rows × squares in each row. Perimeter = add every side all the way around.", "Area covers the inside. Perimeter is the edge.", ""],
+  ["Odd shapes: split them into rectangles, find each area, then add.", "The parts together make the whole shape.", ""],
+  ["Patterns: find the rule, then check that it works for every number.", "A rule has to work every time.", ""],
+  ["Bar graphs: read the scale first. “How many more” is −. “In all” is +.", "Each line may count by more than 1.", ""],
+  ["Grams for light things, kilograms for heavy things, liters for liquids.", "Pick the unit that fits the size of the thing.", ""]];
+const RULE_AT = {
+  groups: { "Groups": 2, "Write it": 1, "Solve": 2 }, facts: { "Think first": 7, "*": 6 }, share: { "Write it": 3, "Think ×": 4, "Check": 5 },
+  mystery: { "Think first": 4, "Find it": 4, "Check": 5 }, story: { "Think first": 7, "Pick the sign": 1, "Solve": 2, "Check": 5 },
+  twostep: { "Think first": 7, "What first?": 1, "First part": 1, "Answer": 3 }, pattern: { "*": 17 }, round: { "*": 9 },
+  addsub: { "Estimate": 7, "*": 8 }, tens: { "*": 10 }, namefrac: { "*": 11 }, fline: { "Name it": 11, "*": 12 }, cmpfrac: { "*": 13 },
+  time: { "*": 14 }, measure: { "Which unit?": 19, "*": 1 }, graph: { "*": 18 }, area: { "*": 15 }, lshape: { "*": 16 }, perim: { "*": 15 } };
+function ruleNow() {
+  const m = RULE_AT[state.section]; if (!m || state.onBreak || !state.step) return 0;
+  const lab = ((sections[state.section] || {}).steps || [])[state.step];
+  return m[lab] || m["*"] || 0;
+}
+const ruleLine = n => `Rule ${n}: ${RULES[n - 1][0]}`;
+(() => { const st = document.createElement("style"); st.textContent = `
+  .rulebook{padding:8px 14px;align-self:flex-start;gap:8px}
+  .rulebook[open]{align-self:stretch;padding:12px 16px}
+  .rulebook summary{cursor:pointer;font-weight:700;font-family:var(--font-display);font-size:.95rem;color:var(--soft)}
+  .rulebook[open] summary{color:var(--ink);font-size:1.05rem}
+  .rulebook ol{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+  .rulebook li{padding:8px 10px;border-radius:10px;border:1.5px solid var(--line)}
+  .rulebook li.here{border-color:var(--accent);background:var(--look-wash)}
+  .rulebook li b{display:block}
+  .rulebook li span{display:block;color:var(--soft);font-size:.92rem;margin-top:2px}
+  .ruleref{margin-top:8px;font-weight:600;font-size:.95rem}`; document.head.appendChild(st); })();
+let ruleOpen = false;
+{ const r7 = render; render = function () {
+  r7();
+  if (!RULE_AT[state.section] || !state.step || state.onBreak) return;
+  const here = ruleNow(), used = new Set(Object.values(RULE_AT[state.section]));
+  const item = (r, i) => `<li class="${i + 1 === here ? "here" : ""}"><b>Rule ${i + 1}. ${r[0]}</b><span>Because: ${r[1]}</span>${r[2] ? `<span>${r[2]}</span>` : ""}</li>`;
+  const mine = RULES.map((r, i) => used.has(i + 1) ? item(r, i) : "").join(""), rest = RULES.map((r, i) => used.has(i + 1) ? "" : item(r, i)).join("");
+  const card = el(`<details class="card rulebook" ${ruleOpen ? "open" : ""}><summary>📘 My Rule Book</summary>
+    <p class="sub" style="margin:0">These rules are always true. Looking here is never a wrong try.</p>
+    <ol>${mine}</ol>
+    <details style="margin-top:8px"><summary style="font-size:.95rem">All the other rules</summary><ol>${rest}</ol></details>
+  </details>`);
+  card.addEventListener("toggle", e => { if (e.target === card) ruleOpen = card.open; });
+  const rec = stage.querySelector(".recipe");
+  rec ? rec.after(card) : stage.prepend(card);
+}; }
+/* wrong try: point to the rule. Right answer: name the rule she used. */
+new MutationObserver(() => setTimeout(() => {
+  const n = ruleNow(); if (!n) return;
+  stage.querySelectorAll(".note.look, .note.ok").forEach(note => {
+    if (note.querySelector(".ruleref") || note.closest(".rulebook")) return;
+    if (note.classList.contains("ok") && !/^(yes|right|good|that's right)/i.test(note.textContent.trim())) return;
+    note.insertAdjacentHTML("beforeend", `<div class="ruleref">${note.classList.contains("ok") ? "✓ You used" : "📘 Check"} ${ruleLine(n)}</div>`);
+  });
+}, 0)).observe(stage, { childList: true, subtree: true });
 
 render();
 </script>

@@ -111,6 +111,13 @@ button{font:inherit;cursor:pointer}
 .btn svg{width:18px;height:18px}
 .check{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700}
 .check input{width:22px;height:22px;accent-color:var(--good)}
+.acc-wait{margin:8px 0 0;color:var(--muted);font-size:15px;font-weight:600}
+.acc-wait:empty{display:none}
+.acc-gate{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
+.acc-gate .btn[disabled]{opacity:.5;cursor:not-allowed}
+.acc-lock{text-align:center;color:var(--muted);font-weight:600}
+.check input:disabled{opacity:.45}
+
 .dyk{background:var(--gold-soft);border-radius:14px;padding:14px 16px;margin-top:6px}
 .dyk b{display:block;font-family:var(--display);font-size:17px;margin-bottom:2px}
 .big{font-family:var(--display);font-size:22px;font-weight:700;line-height:1.3;color:var(--accent);margin:0}
@@ -377,13 +384,17 @@ async function renderLesson(id, idx){
   <section class="card"><h2><span class="n">1</span>Read it</h2>
     <p>Open your Bible (or tap below) and read <b>${esc(l.ref)}</b>. Take your time.</p>
     <div class="btnrow"><a class="btn" href="${gatewayUrl(l.ref)}" target="_blank" rel="noopener">${ICON_BOOK}Read ${esc(l.ref)} (${esc(prefs.version)})</a></div>
-    <label class="check"><input type="checkbox" id="readChk" ${done?"checked":""}> I read it</label>
+    <label class="check"><input type="checkbox" id="readChk" ${done?"checked":"disabled"}> I read it</label><p class="acc-wait" id="readWait"></p>
   </section>
 
-  <section class="card"><h2><span class="n">2</span>The story</h2>
+  <section class="card acc-lock" id="lock1" ${done?"hidden":""}>🔒 Read the Bible passage first. Then check "I read it" to open the story.</section>
+  <section class="card" id="storyCard" ${done?"":"hidden"}><h2><span class="n">2</span>The story</h2>
     ${l.story.map(p=>`<p>${esc(p)}</p>`).join("")}
     <div class="dyk"><b>Did you know?</b>${esc(l.background)}</div>
+    ${done?"":`<div class="acc-gate"><button class="btn" id="storyDone" disabled>I read the story</button><span class="acc-wait" id="storyWait"></span></div>`}
   </section>
+  <section class="card acc-lock" id="lock2" ${done?"hidden":""}>🔒 Read the story to open the video, memory verse, Think questions, and quiz.</section>
+  <div id="rest" ${done?"":"hidden"}>
 
   <section class="card"><h2><span class="n">3</span>Watch it</h2>
     <p>${l.videoIntro ? esc(l.videoIntro) : ("Watch this passage acted out, with the Bible text read word for word. " + (l.videos.length>1?"This lesson covers more than one clip.":""))}</p>
@@ -402,7 +413,7 @@ async function renderLesson(id, idx){
   </section>
 
   <section class="card"><h2><span class="n">5</span>Think about it</h2>
-    <ol class="think">${l.think.map((t,i)=>`<li>${esc(t)}<textarea id="t-${l.id}-${i}" aria-label="Your answer">${esc((done&&done.notes&&done.notes[i])||"")}</textarea></li>`).join("")}</ol>
+    <p>Answer at least one question with a whole sentence in your own words. Then you can finish.</p><ol class="think">${l.think.map((t,i)=>`<li>${esc(t)}<textarea id="t-${l.id}-${i}" aria-label="Your answer">${esc((done&&done.notes&&done.notes[i])||"")}</textarea></li>`).join("")}</ol><p class="acc-wait" id="thinkWait"></p>
   </section>
 
   <section class="card"><h2><span class="n">6</span>Quiz</h2>
@@ -411,7 +422,7 @@ async function renderLesson(id, idx){
 
   <section class="card challenge"><h2><span class="n">7</span>This week's challenge</h2><p>${esc(l.challenge)}</p></section>
 
-  <section class="card finish" id="finish"></section>`;
+  <section class="card finish" id="finish"></section></div>`;
   $app.innerHTML = h;
 
   document.getElementById("back").addEventListener("click", ()=>go({name:"book", book:id}));
@@ -439,7 +450,47 @@ async function renderLesson(id, idx){
       updateSteps(); drawFinish();
     }));
   });
-  document.getElementById("readChk").addEventListener("change", ()=>{ updateSteps(); drawFinish(); });
+  document.getElementById("readChk").addEventListener("change", ()=>{ accOpen(); updateSteps(); drawFinish(); });
+
+  // ---- accountability: each part opens in turn ----
+  const storyNeed = Math.max(ACC.storyMin, Math.round(accWords([...l.story, l.background]) / ACC.wordsPerSec));
+  const tas = l.think.map((_,i)=>document.getElementById(`t-${l.id}-${i}`));
+  const wroteOk = ()=> tas.some((ta,i)=>!accSentence(ta.value, l.think[i]));
+  function thinkHint(){
+    const tw = document.getElementById("thinkWait");
+    if(wroteOk()){ tw.textContent = "✓ Thank you for writing!"; return; }
+    const best = tas.map((ta,i)=>accSentence(ta.value, l.think[i])).find(m=>!/^Write at least one/.test(m)) || "Write at least one whole sentence (6 words or more).";
+    tw.textContent = best;
+  }
+  tas.forEach(ta=>ta.addEventListener("input", ()=>{ thinkHint(); drawFinish(); }));
+  const acc = done ? null : accStart(l.id, (v, vis)=>{
+    const chk = document.getElementById("readChk"), rw = document.getElementById("readWait");
+    if(!v.p){
+      const left = ACC.passageSecs - (Date.now() - v.open)/1000;
+      chk.disabled = left > 0;
+      rw.textContent = left > 0 ? `Read ${l.ref} first. You can check the box in ${accFmt(left)}.` : "";
+      return;
+    }
+    if(!v.s){
+      if(vis) v.rd++;
+      const left = storyNeed - v.rd, b = document.getElementById("storyDone");
+      b.disabled = left > 0;
+      document.getElementById("storyWait").textContent = left > 0 ? `Read carefully. This button wakes up in ${accFmt(left)}.` : "";
+    }
+  });
+  function accOpen(){
+    if(!acc) return;
+    const chk = document.getElementById("readChk");
+    if(chk.checked && !acc.p){ acc.p = 1; accFlush(); }
+    if(acc.p){ chk.checked = true; chk.disabled = true; document.getElementById("readWait").textContent = "";
+      document.getElementById("lock1").hidden = true; document.getElementById("storyCard").hidden = false; }
+    if(acc.s){ const g = document.querySelector("#storyCard .acc-gate"); if(g) g.innerHTML = `<span class="acc-wait">✓ Story read</span>`;
+      document.getElementById("lock2").hidden = true; document.getElementById("rest").hidden = false; }
+  }
+  if(acc){
+    document.getElementById("storyDone").addEventListener("click", ()=>{ if(acc.rd < storyNeed) return; acc.s = 1; accFlush(); accOpen(); updateSteps(); });
+    accOpen(); thinkHint();
+  }
 
   function updateSteps(){
     const s = $app.querySelectorAll(".steps i");
@@ -458,12 +509,15 @@ async function renderLesson(id, idx){
       f.innerHTML = `<div class="celebrate">${STAR}<h2>Lesson complete</h2><p class="note">Quiz score: ${cur.score}/${cur.total}. You can retake the quiz any time.</p></div>${navBtns()}`;
       bindNav(); return;
     }
-    const ready = read && answered===answers.length;
-    f.innerHTML = `<button class="btn" id="doneBtn" ${ready?"":"disabled style='opacity:.5;cursor:not-allowed'"}>Finish lesson and earn a star</button><p class="note">${ready?"Great work!":"Check \"I read it\" and answer every quiz question to finish."}</p>`;
+    const wrote = wroteOk();
+    const ready = read && answered===answers.length && wrote;
+    const todo = [!read&&"read the passage", !wrote&&"write a whole sentence for a Think question", answered<answers.length&&"answer every quiz question"].filter(Boolean);
+    f.innerHTML = `<button class="btn" id="doneBtn" ${ready?"":"disabled style='opacity:.5;cursor:not-allowed'"}>Finish lesson and earn a star</button><p class="note">${ready?"Great work!":"To finish: "+todo.join(", ")+"."}</p>`;
     document.getElementById("doneBtn").addEventListener("click", ()=>{
       if(!ready) return;
       const notes = l.think.map((_,i)=>document.getElementById(`t-${l.id}-${i}`).value.trim());
-      progress.done[l.id] = {score: answers.filter(Boolean).length, total: answers.length, at: Date.now(), notes}; try{ window.rhythmReport && rhythmReport('bible3'); }catch(e){}
+      const av = acc || accGet(l.id);
+      progress.done[l.id] = {score: answers.filter(Boolean).length, total: answers.length, at: Date.now(), notes, secs: av.act, readSecs: av.rd, wall: av.open ? Math.round((Date.now()-av.open)/1000) : 0}; accFlush(); try{ window.rhythmReport && rhythmReport('bible3'); }catch(e){}
       save(); updateStars();
       f.dataset.celebrated = "1";
       f.innerHTML = `<div class="celebrate">${STAR}<h2>Well done!</h2><p class="note">You got ${progress.done[l.id].score} of ${answers.length} right. Your star has been added.</p></div>${navBtns()}`;
@@ -510,6 +564,44 @@ function renderSettings(){
   });
 }
 
+
+/* ---------- accountability (3rd grade): reading timers + a real written sentence ---------- */
+const ACC = { passageSecs: 90, storyMin: 60, wordsPerSec: 1.8 };   // grown-ups: change these to make it stricter or looser
+const ACC_LS = "acc3-" + "NT3";
+let accTick = null, accCur = null;
+function accAll(){ return lsGet(ACC_LS) || {}; }
+function accGet(id){ return Object.assign({open:0, act:0, rd:0, p:0, s:0}, accAll()[id] || {}); }
+function accPut(id, v){ const a = accAll(); a[id] = v; lsSet(ACC_LS, a); }
+function accFlush(){ if(accCur) accPut(accCur.id, accCur.v); }
+document.addEventListener("visibilitychange", accFlush);
+window.addEventListener("pagehide", accFlush);
+function accStart(id, onTick){
+  clearInterval(accTick); accFlush();
+  const v = accGet(id); if(!v.open) v.open = Date.now();
+  accCur = {id, v}; accPut(id, v);
+  const mark = document.getElementById("finish");
+  const tick = ()=>{
+    if(!mark || !mark.isConnected){ clearInterval(accTick); accFlush(); accCur = null; return; }
+    const vis = document.visibilityState === "visible";
+    if(vis) v.act++;
+    onTick(v, vis);
+    if(v.act % 5 === 0) accPut(id, v);
+  };
+  accTick = setInterval(tick, 1000); onTick(v, false);
+  return v;
+}
+function accWords(arr){ return arr.join(" ").split(/\s+/).filter(Boolean).length; }
+function accFmt(s){ s = Math.max(0, Math.ceil(s)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
+/* returns "" when the text is a real sentence in her own words, otherwise a hint */
+function accSentence(t, q){
+  const w = (String(t||"").toLowerCase().match(/[a-z']+/g) || []).map(x=>x.replace(/^'+|'+$/g,"")).filter(Boolean);
+  if(w.length < 6) return w.length ? "Keep going. Write at least 6 words (you have " + w.length + ")." : "Write at least one whole sentence (6 words or more).";
+  if(new Set(w).size < 4) return "Use different words, like a real sentence.";
+  if(w.filter(x=>/[aeiouy]/.test(x)).length / w.length < 0.8 || w.some(x=>x.length > 16)) return "Use real words, spelled the best you can.";
+  const qw = new Set((String(q||"").toLowerCase().match(/[a-z']+/g) || []));
+  if(w.filter(x=>!qw.has(x)).length < 3) return "Answer in your own words, not just the question's words.";
+  return "";
+}
 const APP_KEY = "NT3";
 /* ---------- backup codes & saving safeguards ---------- */
 let dbWriteOk = null;
@@ -624,7 +716,7 @@ render();
   function stop(){ try{ speechSynthesis.cancel(); }catch(e){} if(current){ current.setAttribute("aria-pressed","false"); current.lastChild.textContent="Read to me"; current=null; } }
   function textOf(card){
     var c=card.cloneNode(true);
-    c.querySelectorAll(".readbtn,textarea,input,select,label,svg,.mapbox,.btnrow,.why[hidden],.finish,script,style,.n").forEach(function(x){x.remove();});
+    c.querySelectorAll(".readbtn,textarea,input,select,label,svg,.mapbox,.btnrow,.why[hidden],.finish,script,style,.n,.acc-wait,.acc-gate").forEach(function(x){x.remove();});
     c.querySelectorAll(".opt").forEach(function(o){ o.textContent=" "+o.textContent+". "; });
     c.querySelectorAll("p,h1,h2,h3,dt,dd,li,blockquote,div").forEach(function(x){ x.insertAdjacentText("beforeend",". "); });
     return c.textContent.replace(/\s+/g," ").replace(/(\.\s*){2,}/g,". ").trim();
@@ -656,7 +748,7 @@ render();
   function add(){
     var app=document.getElementById("app"); if(!app) return;
     app.querySelectorAll(".card, .intro").forEach(function(card){
-      if(card.classList.contains("finish")||card.classList.contains("settings")||card.querySelector(".readbtn")) return;
+      if(card.classList.contains("finish")||card.classList.contains("settings")||card.classList.contains("acc-lock")||card.querySelector(".readbtn")) return;
       if(card.closest(".settings")) return;
       if(textOf(card).length<40) return;
       var b=document.createElement("button");

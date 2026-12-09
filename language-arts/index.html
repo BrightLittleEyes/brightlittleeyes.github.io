@@ -249,6 +249,7 @@ ol.steps li::before{content:counter(st);width:30px;height:30px;border-radius:50%
 .bookpath i.c{width:14px;height:20px;border-radius:2px 4px 4px 2px;display:inline-block}
 .bookpath .now{border-color:var(--book);box-shadow:0 0 0 2px #E9DCC8;font-weight:700}
 .bookpath .fin{color:var(--soft)}
+.sumarea{display:block;width:100%;margin-top:8px;min-height:64px;font-size:20px;line-height:1.6;background:#fff repeating-linear-gradient(transparent 0 31px,#DCE6EE 31px 32px);background-attachment:local;padding:4px 12px}
 .confetti{position:fixed;top:-20px;font-size:26px;pointer-events:none;animation:fall 1.9s linear forwards;z-index:9}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
 @media(max-width:560px){.sec-b{padding:14px}.story{font-size:19px}.artcard{grid-template-columns:1fr}.frame{display:none}}
@@ -1657,9 +1658,10 @@ function renderDay(i){
     <div><div class="kicker" style="color:var(--book)">📕 Keep Reading · after Lesson ${LESSONS.length}</div><h1>Reading Day ${i+1}</h1>${s&&s.done?`<span class="complete-badge">✓ You finished this day</span>`:""}</div></div></div>
     <section class="card sec" id="sec-book"><div class="sec-h" style="background:${SEC.book.c}"><span class="ic">${SEC.book.ic}</span><h2>Book Time: ${B.short||B.title}</h2><span class="chk">${s&&s.done?"✓ Done":""}</span></div><div class="sec-b">${bookBody(i,s)}</div></section>
     <div class="lessonnav"><button class="btn ghost small" onclick="go('lesson',${i-1})">‹ Back to ${i-1<LESSONS.length?`Lesson ${i}`:`Day ${i}`}</button>${i<NDAYS-1?`<button class="btn ghost small" onclick="go('lesson',${i+1})">Look ahead to Day ${i+2} ›</button>`:""}</div>`;
-  $("bkDone").onclick=()=>{ const m=Math.max(1,Math.min(180,parseInt($("bkMin").value)||20));
-    P().minutes=(P().minutes||0)+m; P().reads.push({at:Date.now(),min:m,title:B.title,ch:chapTxt(p),lesson:i});
-    P().days[i]={done:true,at:Date.now(),min:m,b:p.b,ch:p.r}; P().last=Date.now(); addStar(`D${i}`); saveAll();
+  sumWire(i);
+  $("bkDone").onclick=()=>{ const sum=sumCheck(); if(!sum) return; const m=Math.max(1,Math.min(180,parseInt($("bkMin").value)||20));
+    P().minutes=(P().minutes||0)+m; P().reads.push({at:Date.now(),min:m,title:B.title,ch:chapTxt(p),lesson:i,sum});
+    P().days[i]={done:true,at:Date.now(),min:m,b:p.b,ch:p.r,sum}; P().last=Date.now(); addStar(`D${i}`); saveAll();
     confetti(p.r[1]===B.total?30:12); renderDay(i); };
 }
 function renderLesson(i,finished,catchUp){
@@ -1888,6 +1890,17 @@ const dayDone=(j,who=student)=>!!(P(who).days[j]&&P(who).days[j].done);
 const bookDone=(key,who=student)=>bookPct(key,who)>=BOOKDB[key].total;
 function upToTxt(B,n){ return B.unit==="half"?(n>=2?"You finished it!":"You read the first half."):`You’ve read through chapter ${n}.`; }
 BUILD.book=(L,i)=>{ const p=planOf(i), B=BOOKDB[p.b]; return secShell("book",`Book Time: ${B.short||B.title}`,bookBody(i,LP(i).sec.book)); };
+/* Book summary: one short sentence about what she read, required before Book Time is checked off */
+const sumWords=t=>String(t||"").trim().split(/\s+/).filter(Boolean).length;
+function sumSaved(i){ const r=bookRec(i); return (r&&r.sum)||((P().bookDraft||{})[i])||""; }
+function sumCheck(){ const t=($("bkSum")||{}).value||"", m=$("bkSumMsg");
+  if(sumWords(t)>=4) return t.trim();
+  if(m) m.innerHTML=`<b style="color:var(--no)">✍️ First write one sentence about what you read${sumWords(t)?" (a few more words)":""}.</b>`;
+  const ta=$("bkSum"); if(ta){ ta.focus(); ta.scrollIntoView({behavior:"smooth",block:"center"}); } return null; }
+function sumWire(i){ const ta=$("bkSum"); if(!ta) return; let t=null;
+  ta.oninput=()=>{ clearTimeout(t); t=setTimeout(()=>{ const p=P(); p.bookDraft=p.bookDraft||{}; p.bookDraft[i]=ta.value;
+    const r=bookRec(i); if(r&&r.done&&sumWords(ta.value)>=4){ r.sum=ta.value.trim(); }
+    saveAll(); const m=$("bkSumMsg"); if(m) m.textContent="Saved."; },500); }; }
 function bookBody(i,s){ const p=planOf(i), B=BOOKDB[p.b], upto=bookPct(p.b);
   const first=p.r[0]===1, last=p.r[1]===B.total, ct=chapTxt(p);
   return `
@@ -1899,11 +1912,14 @@ function bookBody(i,s){ const p=planOf(i), B=BOOKDB[p.b], upto=bookPct(p.b);
     <div class="task"><span class="ti">🗣️</span><div><b>Tell it back:</b> Close the book. ${p.tell} Use the characters’ names and tell what happened in order.</div></div>
     <div class="task" style="background:#F6F1E8"><span class="ti">💬</span><div><b>Talk about it:</b> ${p.talk}</div></div>
     ${last?`<div class="task" style="background:#FBF0F2"><span class="ti">🎉</span><div><b>You finished the book!</b> Draw a picture of your favorite part and tell someone why you liked it.</div></div>`:""}
+    <div class="task" style="background:#F3EEF6"><span class="ti">✍️</span><div style="flex:1"><b>Write it:</b> In one short sentence, tell the most important thing that happened in ${ct.charAt(0).toLowerCase()+ct.slice(1)}. Start with a capital letter and end with a period.
+      <textarea id="bkSum" class="sumarea" rows="2" placeholder="Write your sentence here…" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Your sentence about what you read">${esc(sumSaved(i))}</textarea><div class="note" id="bkSumMsg"></div></div></div>
     <div class="row" style="margin-top:10px"><label for="bkMin">Minutes read:</label><input type="number" id="bkMin" min="1" max="180" style="width:110px" value="${s&&s.min||20}"></div>
-    <div class="done-row"><span class="note" id="bkMsg"></span><button class="btn" style="background:var(--book)" id="bkDone" ${s&&s.done?"disabled":""}>${s&&s.done?"✓ Done":"I read it and told it back"}</button></div>`; }
+    <div class="done-row"><span class="note" id="bkMsg"></span><button class="btn" style="background:var(--book)" id="bkDone" ${s&&s.done?"disabled":""}>${s&&s.done?"✓ Done":"I read, told it back, and wrote my sentence"}</button></div>`; }
 WIRE.book=(L,i)=>{ const p=planOf(i), B=BOOKDB[p.b];
-  $("bkDone").onclick=()=>{ const m=Math.max(1,Math.min(180,parseInt($("bkMin").value)||20));
-    P().minutes=(P().minutes||0)+m; P().reads.push({at:Date.now(),min:m,title:B.title,ch:chapTxt(p),lesson:i}); markSec("book",{min:m,title:B.title,b:p.b,ch:p.r}); const b=$("bkDone"); if(b){b.disabled=true;b.textContent="✓ Done";} }; };
+  sumWire(i);
+  $("bkDone").onclick=()=>{ const sum=sumCheck(); if(!sum) return; const m=Math.max(1,Math.min(180,parseInt($("bkMin").value)||20));
+    P().minutes=(P().minutes||0)+m; P().reads.push({at:Date.now(),min:m,title:B.title,ch:chapTxt(p),lesson:i,sum}); markSec("book",{min:m,title:B.title,b:p.b,ch:p.r,sum}); const b=$("bkDone"); if(b){b.disabled=true;b.textContent="✓ Done";} }; };
 
 /* ================= maps (simple drawings) ================= */
 const pt=(lo,la)=>[((lo+180)/360*600).toFixed(1),((90-la)/180*300).toFixed(1)].join(",");
@@ -1996,7 +2012,8 @@ function renderParent(){
     body=kids+(rows.length?`<table class="t"><tr><th>Lesson</th><th>Reading</th><th>Spelling (1st try)</th><th>Grammar</th><th>Geography</th></tr>${rows.map(([L,i,l])=>`<tr${L.review?' style="background:#FBF4E1"':""}><td>${lessonNo(i)}. ${esc(L.review?`Unit ${L.u} Review`:L.story.title)}</td><td>${scoreTxt(l.sec.read)}</td><td>${scoreTxt(l.sec.spell||l.sec.test)}</td><td>${scoreTxt(l.sec.gram)}</td><td>${scoreTxt(l.sec.geo)}</td></tr>`).join("")}</table>
       <p class="note">Highlighted rows are unit reviews. Spelling counts words spelled right on the first try with no peeking. Scores show the first time a part was finished.</p>`:`<p class="note">${esc(who)} hasn't finished any parts yet.</p>`); }
   else if(pview.tab==="writing"&&who){ const w=P(who).writing; const ks=Object.keys(w).filter(k=>w[k]&&w[k].trim()).sort((a,b)=>a-b);
-    body=kids+(ks.length?ks.map(k=>`<div class="wsample"><b>Lesson ${lessonNo(+k)} · ${esc(LESSONS[k].write?strip(LESSONS[k].write.p):"")}</b>${esc(w[k])}</div>`).join(""):`<p class="note">Writing typed into the app shows up here. Notebook writing won't appear, so check that in person!</p>`); }
+    const sums=[]; for(let j=0;j<NDAYS;j++){ const r=bookRec(j,who); if(r&&r.sum){ const p=planOf(j); sums.push(`<div class="wsample"><b>${j<LESSONS.length?`Lesson ${j+1}`:`Reading Day ${j+1}`} · ${esc(BOOKDB[r.b||p.b].short||BOOKDB[r.b||p.b].title)}, ${esc(chapTxt(p))}${r.at?` · ${fmtDate(r.at)}`:""}</b>${esc(r.sum)}</div>`); } }
+    body=kids+`<h3 style="font-size:20px">📕 Book sentences</h3><p class="note">The one-sentence summary she writes after each Book Time, newest last.</p>`+(sums.length?sums.join(""):`<p class="note">No book sentences yet.</p>`)+`<h3 style="font-size:20px;margin-top:20px">✍️ Writing lessons</h3>`+(ks.length?ks.map(k=>`<div class="wsample"><b>Lesson ${lessonNo(+k)} · ${esc(LESSONS[k].write?strip(LESSONS[k].write.p):"")}</b>${esc(w[k])}</div>`).join(""):`<p class="note">Writing typed into the app shows up here. Notebook writing won't appear, so check that in person!</p>`); }
   else if(pview.tab==="reading"&&who){ const r=P(who).reads.slice().reverse();
     body=kids+`<h3 style="font-size:20px">The course books, in order</h3><p class="note">Have each one on hand before she reaches it. The library usually has them all. Reading Days come after Lesson ${LESSONS.length} and are on her home screen under Keep Reading.</p>
       <table class="t"><tr><th>When</th><th>Book</th><th>Progress</th></tr>${BOOK_ORDER.map(k=>{ const B=BOOKDB[k], up=bookPct(k,who), ls=READ_SLOTS.map((_,j)=>j).filter(j=>planOf(j).b===k);

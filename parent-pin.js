@@ -95,8 +95,12 @@
     try { Object.values(EMBED).forEach(arr => arr.forEach(l => { lessons[l.id] = l; })); } catch (e) {}
     const rows = Object.entries(progress.done || {}).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
     const sc = rows.reduce((a, [, d]) => [a[0] + (d.score || 0), a[1] + (d.total || 0)], [0, 0]);
+    const mins = s => s < 60 ? s + " sec" : Math.round(s / 60) + " min";
+    const timing = d => d.secs == null ? "" : `<p class="status">⏱ ${mins(d.secs)} working in the lesson${d.readSecs ? ` · ${mins(d.readSecs)} reading` : ""}${d.wall && d.wall > d.secs + 60 ? ` · ${mins(d.wall)} from start to finish` : ""}</p>`;
+    const canRedo = typeof save === "function" && typeof progress === "object";
+    const redo = id => canRedo ? `<button type="button" class="btn ghost" data-redo="${esc2(id)}" style="margin-top:4px">Have her redo this lesson</button>` : "";
     const written = (l, d) => {
-      if (d.assignment != null) return d.assignment ? `<p><b>${esc2(l && l.assignment || "Assignment")}</b><br>${esc2(d.assignment)}</p>` : "";
+      if (d.assignment != null || d.learned != null) return (d.learned ? `<p><b>What I learned</b><br>${esc2(d.learned)}</p>` : "") + (d.assignment ? `<p><b>${esc2(l && l.assignment || "Assignment")}</b><br>${esc2(d.assignment)}</p>` : "");
       return (d.notes || []).map((a, i) => a ? `<p><b>${esc2(l && l.think && l.think[i] || "Answer " + (i + 1))}</b><br>${esc2(a)}</p>` : "").join("");
     };
     const sec = document.createElement("section");
@@ -105,7 +109,15 @@
       <p class="status">${rows.length} lesson${rows.length === 1 ? "" : "s"} finished${sc[1] ? ` · quizzes ${Math.round(sc[0] / sc[1] * 100)}% right overall` : ""}. Newest first. Tap a lesson to read what she wrote.</p>
       ${rows.map(([id, d]) => { const l = lessons[id], w = written(l, d);
         return `<details style="border-top:1px solid var(--line,#ddd);padding:8px 0"><summary style="cursor:pointer"><b>${esc2(l ? l.title : id)}</b> · ${d.at ? new Date(d.at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""} · quiz ${d.score}/${d.total}</summary>
-          <div style="margin-top:6px">${w || '<p class="status">Nothing written for this lesson.</p>'}</div></details>`; }).join("") || "<p>No lessons finished yet.</p>"}`;
+          <div style="margin-top:6px">${timing(d)}${w || '<p class="status">Nothing written for this lesson.</p>'}${redo(id)}</div></details>`; }).join("") || "<p>No lessons finished yet.</p>"}`;
+    sec.querySelectorAll("[data-redo]").forEach(b => b.onclick = () => {
+      if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Tap again: remove this star so she does the lesson again"; return; }
+      const id = b.dataset.redo;
+      delete progress.done[id];
+      try { const k = "acc3-" + (typeof APP_KEY === "string" ? APP_KEY : ""); const a = JSON.parse(localStorage.getItem(k) || "{}"); delete a[id]; localStorage.setItem(k, JSON.stringify(a)); } catch (e) {}
+      save(); try { updateStars(); } catch (e) {}
+      const det = b.closest("details"); if (det) det.outerHTML = `<p class="status" style="border-top:1px solid var(--line,#ddd);padding:8px 0">Removed. That lesson is open for her to do again.</p>`;
+    });
     return sec;
   }
   const rs0 = renderSettings;

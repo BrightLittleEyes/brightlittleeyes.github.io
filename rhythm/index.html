@@ -411,7 +411,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-05r';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-11w';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1669,6 +1669,29 @@ function normalizeMain(d){
   if(c.v < 70){                       // Bekah: Christian Music has a 60-minute timer; when it ends, the choice checks off and the radio stops
     (c.tags.fun||[]).forEach(t=>{ if(t.id==='radio'){ t.timer=3600; t.endMsg='Christian Music time is finished. The radio turns off now.'; } });
     c.v = 70;
+  }
+  if(c.v < 71){                       // Bekah: food and a glass of water about every two hours, weekdays and weekends
+    const W='Drink a glass of water too.';
+    const all=[...(c.blocks||[]),...(c.satBlocks||[]),...(c.sunBlocks||[])];
+    const has = id => all.some(b=>b.items.some(i=>i.id===id));
+    const meal = i => /breakfast|lunch|dinner/i.test(i.id+' '+(i.t||'')) && !i.slot;
+    all.forEach(b=>b.items.forEach(i=>{ if(meal(i) && !/water/i.test(i.d||'')) i.d = ((i.d||'').trim()+' '+W).trim(); }));
+    c.blocks.forEach(b=>b.items.forEach(i=>{ if(i.id==='snacktime'){ i.t='Snack & Water Break'; i.d='A quick snack and a glass of water.'; } }));
+    const addAfter = (bl, test, item, fallbackLast) => { if(has(item.id)) return;
+      for(const b of bl){ const n=b.items.findIndex(test); if(n>=0){ b.items.splice(n+1,0,item); return; } }
+      const b = fallbackLast(bl); if(b) b.items.push(item); };
+    const byName = (bl, re) => bl.find(b=>re.test((b.id||'')+' '+(b.name||'')));
+    const snack = (id, t) => ({id, t, d:'A snack and a glass of water.'});
+    // weekdays: afternoon and after dinner
+    addAfter([byName(c.blocks,/afternoon/i)].filter(Boolean), ()=>false, snack('b_snack_pm','Afternoon Snack & Water'), bl=>bl[0]||byName(c.blocks,/mid-?day/i));
+    addAfter(c.blocks, i=>i.id==='dinner', snack('b_snack_eve','Evening Snack & Water'), bl=>bl[bl.length-1]);
+    // weekends (and break days, which use the Saturday board)
+    [['sat',c.satBlocks],['sun',c.sunBlocks]].forEach(([p,bl])=>{ if(!Array.isArray(bl)||!bl.length) return;
+      const morning = byName(bl,/morning/i); if(morning && !has(p+'_snack_am')) morning.items.push(snack(p+'_snack_am','Morning Snack & Water'));
+      const aft = byName(bl,/afternoon/i); if(aft && !has(p+'_snack_pm')) aft.items.push(snack(p+'_snack_pm','Afternoon Snack & Water'));
+      addAfter(bl, i=>/dinner/i.test(i.id), snack(p+'_snack_eve','Evening Snack & Water'), x=>x[x.length-1]);
+      all.push(...[]); });
+    c.v = 71;
   }
   return c;
 }

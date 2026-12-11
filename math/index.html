@@ -6627,6 +6627,125 @@ act("eqdec", { title: "Equations with Decimals", sub: "Undo the ×, estimate, di
     };
   } });
 
+/* ---------- Area of a trapezoid: a rectangle and two triangles. A triangle is half of its box. ---------- */
+const tFmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
+function trapPic(n, mode) {
+  const { L, B, R, h, top } = n, T = L + B + R, u = Math.min(30, Math.floor(330 / (T + 2))), cols = T + 2, rows = h + 2, Wd = cols * u, Ht = rows * u;
+  const yW = top ? 1 : 1 + h, yN = top ? 1 + h : 1, X = x => x * u, Y = y => y * u;
+  const pts = [[1, yW], [1 + T, yW], [1 + L + B, yN], [1 + L, yN]];
+  const poly = (p, fill, extra = "") => `<polygon points="${p.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" fill="${fill}" ${extra}/>`;
+  let g = "";
+  for (let i = 0; i <= cols; i++) g += `<line x1="${X(i)}" y1="0" x2="${X(i)}" y2="${Ht}" stroke="var(--line)" stroke-width="1"/>`;
+  for (let j = 0; j <= rows; j++) g += `<line x1="0" y1="${Y(j)}" x2="${Wd}" y2="${Y(j)}" stroke="var(--line)" stroke-width="1"/>`;
+  const rect = [[1 + L, yW], [1 + L + B, yW], [1 + L + B, yN], [1 + L, yN]];
+  const lt = [[1, yW], [1 + L, yW], [1 + L, yN]], rt = [[1 + L + B, yW], [1 + T, yW], [1 + L + B, yN]];
+  const lbox = [[1, yW], [1 + L, yW], [1 + L, yN], [1, yN]], rbox = [[1 + L + B, yW], [1 + T, yW], [1 + T, yN], [1 + L + B, yN]];
+  let sh = "";
+  if (mode === "rect") sh += poly(rect, "var(--look-wash)");
+  if (mode === "left" || mode === "right") {
+    const box = mode === "left" ? lbox : rbox, tri = mode === "left" ? lt : rt;
+    sh += poly(box, "none", `stroke="var(--g-alg)" stroke-width="3" stroke-dasharray="7 5"`) + poly(tri, "#E3B04B");
+  }
+  if (mode === "all") sh += poly(rect, "var(--look-wash)") + poly(lt, "#E3B04B") + poly(rt, "#E3B04B");
+  const dash = [1 + L, 1 + L + B].map(x => `<line x1="${X(x)}" y1="${Y(1)}" x2="${X(x)}" y2="${Y(1 + h)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>`).join("");
+  const outline = poly(pts, "none", `stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"`);
+  return `<div style="display:flex;justify-content:center;margin:8px 0"><svg viewBox="-2 -2 ${Wd + 4} ${Ht + 4}" width="${Wd + 4}" style="max-width:100%;height:auto" role="img" aria-label="A trapezoid on a grid">${g}${sh}${dash}${outline}
+    <text x="${X(0) + 4}" y="${Ht - 6}" font-size="12" fill="var(--soft)">1 square = 1 unit</text></svg></div>`;
+}
+act("trap", { title: "Area: Trapezoid", sub: "Split it into a rectangle and triangles. You decide the math.", sym: "⏢", group: "num",
+  steps: ["Rectangle", "Rectangle area", "Left triangle", "Left area", "Right area", "Whole figure"],
+  levels: [["easy", "Whole-number answers", "Count the squares"], ["hard", "Halves too", "Some triangles have half squares"]],
+  recipe: [["Count the squares to find how wide and how tall the rectangle is.", "Count squares, not grid lines."],
+           ["Rectangle area: rows × squares in each row.", "That counts every square inside."],
+           ["Draw the box around a triangle. The slanted side cuts the box exactly in half.", "So a triangle is half of its box."],
+           ["Triangle area: find the box, then take half.", "Width × height ÷ 2."],
+           ["Add the rectangle and both triangles.", "The pieces together make the whole figure."]],
+  make(level) {
+    let L, B, R, h;
+    for (let i = 0; i < 400; i++) {
+      h = rint(2, level === "easy" ? 5 : 7); B = rint(2, 6); L = rint(1, 5); R = rint(1, 5);
+      if (L === R || L + B + R > 13) continue;
+      const even = (L * h) % 2 === 0 && (R * h) % 2 === 0;
+      if (level === "easy" ? even : !even) break;
+    }
+    const n = { L, B, R, h, top: Math.random() < .7 }, A = B * h, Lt = L * h / 2, Rt = R * h / 2, tot = A + Lt + Rt;
+    const F = tFmt, triHow = (w, side) => ["Which math finds the triangle's area?", [[`${w} × ${h} ÷ 2`, true], [`${w} × ${h}`, false, "That's the whole box. Look again: how much of the box is the triangle?"], [`${w} + ${h}`, false, "Area counts squares inside. Find the box first, then think about the triangle."]]];
+    const triTest = w => t => Math.abs(t - w * h) < 1e-9 ? "That's the whole box. Is the whole box shaded?" : `The box is ${w} wide and ${h} tall. The triangle is half of it. Check your math.`;
+    return {
+      nums: n, show: `<p class="story">Find the area of the figure. First find the rectangle and the two triangles.</p>`,
+      q: "Find the area of the trapezoid.", ans: `${F(tot)} square units`,
+      check: `Rectangle ${A} + left triangle ${F(Lt)} + right triangle ${F(Rt)} = ${F(tot)} square units.`,
+      steps: [
+        { q: "Count the squares. How wide and how tall is the rectangle between the dashed lines?", pic: trapPic(n, "rect"),
+          opts: opts(ok(`${B} wide and ${h} tall`), no(`${L + B + R} wide and ${h} tall`, "That's the whole long side. The rectangle is only the part between the dashed lines."), no(`${B} wide and ${h + 1} tall`, "Count the squares, not the grid lines.")),
+          ok: "Yes.", work: `rectangle: ${B} by ${h}` },
+        { q: "Area of the rectangle = ? square units", pic: trapPic(n, "rect"), num: A, hint: "How many rows of squares? How many squares in each row?",
+          how: ["Which math finds the rectangle's area?", [[`${B} × ${h}`, true], [`${B} + ${h}`, false, "Area counts every square inside. Rows × squares in each row."], [`${B} + ${h} + ${B} + ${h}`, false, "That's the distance around the edge. Area counts the squares inside."]]],
+          test: t => t === B + h ? "That added the sides. Area counts every square inside." : `Count it: ${h} rows. Do they make ${t} squares?`, ok: `Yes: ${A} square units.`, work: `${B} × ${h} = ${A}` },
+        { q: `The left triangle sits inside the dashed box. The box is ${L} wide and ${h} tall. How much of the box does the triangle cover?`, pic: trapPic(n, "left"),
+          opts: opts(ok("Half of the box"), no("All of the box", "Look at the slanted line. It cuts the box from corner to corner. Is the whole box shaded?"), no("A quarter of the box", "The slanted line cuts the box into 2 matching pieces. How many of them is the triangle?")),
+          ok: "Yes! The slanted line cuts the box into 2 matching halves. A triangle is half of its box.", work: "half of the box" },
+        { q: "Area of the left triangle = ? square units", pic: trapPic(n, "left"), num: Lt, hint: "Find the whole box first. Then take half.",
+          how: triHow(L), test: triTest(L), ok: `Yes: ${F(Lt)} square units.`, work: `${L} × ${h} ÷ 2 = ${F(Lt)}` },
+        { q: "Area of the right triangle = ? square units", pic: trapPic(n, "right"), num: Rt, hint: "Draw the box in your head. A triangle is half of its box.",
+          how: triHow(R), test: triTest(R), ok: `Yes: ${F(Rt)} square units.`, work: `${R} × ${h} ÷ 2 = ${F(Rt)}` },
+        { q: "Area of the whole figure = ? square units", pic: trapPic(n, "all"), num: tot, hint: "The 3 pieces together make the whole figure.",
+          how: ["Which math finds the whole area?", [[`${A} + ${F(Lt)} + ${F(Rt)}`, true], [`${A} + ${F(Lt)}`, false, "Every piece counts. Did you use all 3 pieces?"], [`${A} × ${F(Lt)} × ${F(Rt)}`, false, "The pieces sit side by side. Do you put them together, or make groups?"]]],
+          test: t => `Add all 3 pieces: the rectangle and both triangles. Check your adding.`, ok: `Yes! ${F(tot)} square units.`, work: `${A} + ${F(Lt)} + ${F(Rt)} = ${F(tot)}` }],
+      bads: [{ at: 3, work: `${L} × ${h} = ${L * h}`, then: { 4: `${R} × ${h} = ${R * h}`, 5: `${A} + ${L * h} + ${R * h} = ${A + L * h + R * h}` }, ans: `${A + L * h + R * h} square units`,
+        why: "A triangle is only half of its box.", test: `The left triangle covers only half of the ${L} by ${h} box, so it can't be all ${L * h} squares.` }]
+    };
+  } });
+
+/* ---------- Inequalities: undo it on both sides, then test a number ---------- */
+act("ineq", { title: "Solve Inequalities", sub: "Undo it on both sides, then test a number. You decide the math.", sym: "4u≥28", group: "alg",
+  steps: ["What's happening?", "Undo it", "Number side", "The sign", "Answer", "Test it"],
+  levels: [["mul", "Number × letter", "Like 28 ≤ 4u"], ["div", "Letter ÷ number", "Like w/6 > 9"], ["mix", "Mixed", "Both kinds"]],
+  recipe: [["Look at what is happening to the letter: × or ÷?", "You undo it with the opposite."],
+           ["Do the opposite to BOTH sides.", "Both sides stay balanced. The letter side loses its number."],
+           ["Work out the number side.", "That's the boundary number."],
+           ["Dividing or multiplying by a positive number keeps the sign the same.", "Only a negative number flips it."],
+           ["Write the letter alone on its side, with the new number on the other.", "The letter stays on the side it started on."],
+           ["Test a number that should work. Put it back in the start.", "If the test is true, your answer makes sense."]],
+  make(level) {
+    const v = pick(["u", "x", "n", "y", "w"]), s = pick(["<", "≤", ">", "≥"]), div = level === "div" || (level === "mix" && Math.random() < .5);
+    const a = rint(2, 9), k = rint(2, 12), c = div ? k : a * k, ans = div ? k * a : k, numLeft = Math.random() < .5;
+    const L = div ? `${v}/${a}` : `${a}${v}`;
+    const LS = div ? FRc(v, a) : L, showH = numLeft ? `${c} ${s} ${LS}` : `${LS} ${s} ${c}`, show = numLeft ? `${c} ${s} ${L}` : `${L} ${s} ${c}`, final = numLeft ? `${ans} ${s} ${v}` : `${v} ${s} ${ans}`;
+    // which way must the letter go? true when bigger letters work
+    const bigWorks = numLeft ? (s === "<" || s === "≤") : (s === ">" || s === "≥");
+    const t = bigWorks ? ans + (div ? a : 3) : Math.max(0, ans - (div ? a : 2)), tv = div ? t / a : a * t;
+    const flip = { "<": ">", "≤": "≥", ">": "<", "≥": "≤" }[s];
+    const wrongFlip = numLeft ? `${ans} ${flip} ${v}` : `${v} ${flip} ${ans}`;
+    const herWay = div ? (numLeft ? `${dnum6(c / a)} ${s} ${L}` : `${L} ${s} ${dnum6(c / a)}`) : (numLeft ? `1 ${s} ${k}${v}` : `${k}${v} ${s} 1`);
+    return {
+      nums: { a, c, k, v, s, div }, show: `<div class="fx"><span>${showH}</span></div>`, q: `Solve for ${v}: <b>${show}</b>`, ans: final,
+      check: div ? `${v}/${a} means ${v} ÷ ${a}. Undo it: × ${a} on both sides. ${c} × ${a} = ${ans}. So ${final}.` : `${a}${v} means ${a} × ${v}. Undo it: ÷ ${a} on both sides. ${c} ÷ ${a} = ${ans}. So ${final}.`,
+      steps: [
+        { q: `What is happening to ${v}?`, opts: div
+            ? opts(ok(`${v} is divided by ${a}`), no(`${v} is multiplied by ${a}`, `${v}/${a} is a fraction bar. What does a fraction bar mean?`), no(`${a} is added to ${v}`, "There's no + sign. Look at the fraction bar."))
+            : opts(ok(`${v} is multiplied by ${a}`), no(`${v} is divided by ${a}`, `${a}${v} means ${a} × ${v}. A number right next to a letter means times.`), no(`${a} is added to ${v}`, `There's no + sign. ${a}${v} means ${a} × ${v}.`)),
+          ok: "Yes.", work: div ? `${v} ÷ ${a}` : `${a} × ${v}` },
+        { q: `How do you get ${v} alone?`, opts: div
+            ? opts(ok(`Multiply both sides by ${a}`), no(`Divide both sides by ${a}`, "That divides again. What undoes ÷?"), no(`Multiply only ${c} by ${a}`, `Whatever you do to one side, do to the other. The ${v}/${a} side gets × ${a} too.`), no(`Divide only ${c} by ${a}`, `Look at ${v}/${a}: ${v} is already divided by ${a}. Dividing more won't get ${v} alone. What undoes ÷? And both sides have to change.`))
+            : opts(ok(`Divide both sides by ${a}`), no(`Divide only ${c} by ${a}`, `Whatever you do to one side, do to the other. The ${a}${v} side gets ÷ ${a} too.`), no(`Divide both sides by ${c}`, `Which number is stuck to ${v}? That's the one to undo.`), no(`Subtract ${a} from both sides`, `${a}${v} is ${a} × ${v}, not ${a} + ${v}. What undoes ×?`)),
+          ok: div ? `Yes. ${v}/${a} × ${a} = ${v}. The letter is alone.` : `Yes. ${a}${v} ÷ ${a} = ${v}. The letter is alone.`, work: div ? `× ${a} on both sides` : `÷ ${a} on both sides` },
+        { q: `Now the number side. What does ${c} become?`, num: ans, hint: "Do the same thing you just did to the letter side.",
+          how: ["Which math?", div ? [[`${c} × ${a}`, true], [`${c} ÷ ${a}`, false, "Which did you pick: × or ÷? Do that same thing here."], [`${c} + ${a}`, false, "Which did you pick: × or ÷? Do that same thing here."]]
+                                   : [[`${c} ÷ ${a}`, true], [`${c} × ${a}`, false, "Which did you pick: × or ÷? Do that same thing here."], [`${c} − ${a}`, false, "Which did you pick: × or ÷? Do that same thing here."]]],
+          test: t2 => `Check it backward: does ${div ? `${t2} ÷ ${a}` : `${a} × ${t2}`} give ${c}?`, ok: `Yes: ${ans}.`, work: div ? `${c} × ${a} = ${ans}` : `${c} ÷ ${a} = ${ans}` },
+        { q: `You ${div ? "multiplied" : "divided"} both sides by ${a}. What happens to the ${s} sign?`,
+          opts: opts(ok(`It stays ${s}`), no(`It flips to ${flip}`, `Only multiplying or dividing by a NEGATIVE number flips the sign. Is ${a} negative?`)),
+          ok: `Yes. ${a} is positive, so the sign stays ${s}.`, work: `sign stays ${s}` },
+        { q: "So the answer is…", opts: opts(ok(final), no(herWay, div ? `Is ${v} alone? It still says ${v}/${a}. Undo the ÷ ${a} on both sides.` : `What is ${a}${v} ÷ ${a}? Just ${v}, with no number stuck to it.`), no(wrongFlip, `The sign only flips for a negative number. Did you use a negative?`), no(numLeft ? `${ans} ${s} ${L}` : `${L} ${s} ${ans}`, "Both sides get the same change. Is the letter side done?")),
+          ok: `Yes: ${final}.`, work: final },
+        { q: `Test it. ${v} = ${t} should work. Put it back in the start: ${div ? `${t} ÷ ${a}` : `${a} × ${t}`} = ?`, num: tv, hint: "Then check the start: is it true?",
+          test: () => "Check your math. Then compare it with the other side.", ok: `Yes: ${numLeft ? `${c} ${s} ${tv}` : `${tv} ${s} ${c}`} is true, so ${t} works. Your answer makes sense!`, work: `${v} = ${t} works` }],
+      bads: [{ at: 4, work: herWay, ans: herWay, why: "Both sides get the same change, and the letter ends up alone.",
+        test: div ? `Pip divided ${c} by ${a} and left ${v}/${a} alone. ${v} is still divided by ${a}. Undo ÷ with × on both sides: ${v}/${a} × ${a} is just ${v}.` : `Pip divided ${c} by ${a} but then stuck the ${k} onto ${v}. ${a}${v} ÷ ${a} is just ${v}.` }]
+    };
+  } });
+
 /* ---------- Phase 1: Does It Make Sense? Two answers from any topic. Pick the one that makes sense, then how you know. ---------- */
 act("sense", { title: "Does It Make Sense?", sub: "Don't work it all out. Estimate or test it to find the answer that makes sense.", sym: "✓?", group: "alg",
   steps: ["Which makes sense?", "How do you know?"],
@@ -7222,6 +7341,11 @@ new MutationObserver(() => setTimeout(() => {
     note.insertAdjacentHTML("beforeend", `<div class="ruleref">${note.classList.contains("ok") ? "✓ You used" : "📘 Check"} ${ruleLine(n)}</div>`);
   });
 }, 0)).observe(stage, { childList: true, subtree: true });
+
+RULES.push(["A triangle is half of the box around it: width × height ÷ 2.", "The slanted side cuts the box into 2 matching halves.", "Draw the box first, then take half."]);
+RULES.push(["Inequalities: undo it on both sides, just like an equation. × or ÷ by a positive number keeps the sign the same.", "Only a negative number flips the sign.", "Test a number in the start to check."]);
+RULE_AT.ineq = { "What's happening?": 15, "Undo it": 15, "Number side": 15, "The sign": 25, "Answer": 25, "Test it": 25 };
+RULE_AT.trap = { "Rectangle": 22, "Rectangle area": 22, "Left triangle": 24, "Left area": 24, "Right area": 24, "Whole figure": 22 };
 
 render();
 </script>

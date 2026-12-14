@@ -413,7 +413,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-14bb';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-14sv';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1849,29 +1849,36 @@ function save(){
   clearTimeout(S.saveT);
   const key=S.date, kid=S.kid;
   setStatus('', 'Saving…');
+  S.pending = true;   // until this save is sent, updates from other devices wait, so they can't replace what she just did
   S.saveT=setTimeout(async()=>{
     /* Only the boxes tapped on this device are written, one by one, so a board open on
        another device (Mom's) can't undo boxes she checked, and the other way around. */
     const d=clone(S.data), ck=S.ck||{}; S.ck={};
     const DEL=firebase.firestore.FieldValue.delete(), pre = kid==='main' ? '' : kid+'.';
     const checks={}; Object.keys(ck).forEach(id=>{ checks[id] = d.checks[id] ? true : DEL; });
-    const mine={checks, slots:d.slots||{}, order:d.order||{}, noMust:!!d.noMust, snack:d.snack||blank().snack};
+    /* Picks are written one by one too: only the ones that changed on this device since it last heard
+       from the database, so an older copy of the board on another device can't wipe out her picks. */
+    const base=S.base||{}, cur=d.slots||{}, slots={};
+    [...new Set([...Object.keys(base), ...Object.keys(cur)])].forEach(k=>{ if(base[k]!==cur[k]) slots[k] = (cur[k]===undefined ? DEL : cur[k]); });
+    const oldBase=S.base; S.base=clone(cur);
+    const mine={checks, slots, order:d.order||{}, noMust:!!d.noMust, snack:d.snack||blank().snack};
     const doc = kid==='main' ? {...mine} : {[kid]:mine};
-    const fields = [...['slots','order','noMust','snack'].map(f=>pre+f), ...Object.keys(ck).map(id=>pre+'checks.'+id), 'date', 'savedAt'];
-    try{ await S.db.doc(COL+'/'+key).set({...doc, date:key, savedAt:new Date().toISOString()}, {mergeFields:fields}); setStatus('ok','Saved'); }
-    catch(err){ console.error(err); if(key===S.date && kid===S.kid) S.ck={...ck, ...(S.ck||{})}; setStatus('warn','Not saved online — kept on this device'); }
+    const fields = [...['order','noMust','snack'].map(f=>pre+f), ...Object.keys(slots).map(k=>pre+'slots.'+k), ...Object.keys(ck).map(id=>pre+'checks.'+id), 'date', 'savedAt'];
+    try{ const w = S.db.doc(COL+'/'+key).set({...doc, date:key, savedAt:new Date().toISOString()}, {mergeFields:fields}); S.pending=false; await w; setStatus('ok','Saved'); }
+    catch(err){ S.pending=false; console.error(err); if(key===S.date && kid===S.kid){ S.ck={...ck, ...(S.ck||{})}; S.base=oldBase; } setStatus('warn','Not saved online — kept on this device'); }
   }, 400);
 }
 function loadYesterday(){
   const k=S.date;
   const longest = Math.max(7, ...['fun','mech','mom','explore'].flatMap(x=>(TAGS[x]||[]).map(t=>Math.max(+t.every||0, +t.must||0))));
   S.recent = {};                     // days back (1..N) -> that day's placed tags
+  S.histFail = false;                // true if any past day couldn't be read from the database
   const waits=[];
   for(let n=1;n<=Math.min(longest-1,31);n++){
     const dk=shift(k,-n);
     S.recent[n] = ((readLocal(lkey(dk))||{}).slots)||{};
     const kid=S.kid;
-    if(S.db) waits.push(S.db.doc(COL+'/'+dk).get().then(s=>{ if(k===S.date && kid===S.kid && s.exists) S.recent[n]=((pickDay(s.data())||{}).slots)||{}; }).catch(()=>{}));
+    if(S.db) waits.push(S.db.doc(COL+'/'+dk).get({source:'server'}).then(s=>{ if(k===S.date && kid===S.kid && s.exists) S.recent[n]=((pickDay(s.data())||{}).slots)||{}; }).catch(()=>{ if(k===S.date && kid===S.kid) S.histFail=true; }));
   }
   const kid0=S.kid;
   Promise.all(waits).then(()=>{ if(k===S.date && kid0===S.kid && S.ready){ S.ready.hist=true; tryMust(); } });
@@ -1882,14 +1889,14 @@ function saveTimers(){ try{ localStorage.setItem(tmKey(), JSON.stringify({t:S.ti
 function loadTimers(){ let o=null; try{ o=JSON.parse(localStorage.getItem(tmKey())||'null'); }catch(e){} S.timers=(o&&o.t)||{}; S.paused=(o&&o.p)||{}; S.ended=(o&&o.e)||{}; }
 /* A board left open (or an iPad waking up) can miss live updates, so it also asks the database directly. */
 function refreshDay(){
-  if(!S.db || !S.started || S.view!=='app' || S.saveT && Object.keys(S.ck||{}).length) return;
+  if(!S.db || !S.started || S.view!=='app' || S.pending || S.saveT && Object.keys(S.ck||{}).length) return;
   const key=S.date, kid=S.kid;
   S.db.doc(COL+'/'+key).get({source:'server'}).then(snap=>{
-    if(key!==S.date || kid!==S.kid || Object.keys(S.ck||{}).length) return;
+    if(key!==S.date || kid!==S.kid || S.pending || Object.keys(S.ck||{}).length) return;
     const v = snap.exists ? pickDay(snap.data()) : null;
     const apps = snap.exists ? appsFrom(snap.data()) : {}; S.appsLegacy = (snap.exists && snap.data().apps) || {};
     const changed = JSON.stringify(v ? Object.assign(blank(), v) : null) !== JSON.stringify(v ? S.data : null) || JSON.stringify(apps)!==JSON.stringify(S.apps||{});
-    if(v) S.data=Object.assign(blank(), v);
+    if(v){ S.data=Object.assign(blank(), v); S.base=clone(S.data.slots||{}); }
     S.apps=apps; cacheLocal(lkey(key),S.data); cacheLocal('apps:'+key, S.apps);
     setStatus('ok','Synced');
     if(changed && !S.picking) render();
@@ -1901,16 +1908,17 @@ function watchDay(){
   S.ready={hist:false, day:false};
   useDay();
   loadYesterday();
-  S.data = Object.assign(blank(), readLocal(lkey(S.date))||{});
+  S.data = Object.assign(blank(), readLocal(lkey(S.date))||{}); S.base = clone(S.data.slots||{});
   S.apps = readLocal('apps:'+S.date)||{};
   render();
   if(!S.db){ S.ready.day=true; tryMust(); setStatus('warn','Saving on this device only'); return; }
   const key=S.date, kid=S.kid;
   S.unsub = S.db.doc(COL+'/'+key).onSnapshot(snap=>{
     if(key!==S.date || kid!==S.kid) return;
-    if(snap.metadata.hasPendingWrites) return;
+    if(snap.metadata.hasPendingWrites || S.pending) return;
     const v = snap.exists ? pickDay(snap.data()) : null;
-    if(v){ S.data=Object.assign(blank(), v); cacheLocal(lkey(key),S.data); }
+    if(v){ S.data=Object.assign(blank(), v); S.base=clone(S.data.slots||{}); cacheLocal(lkey(key),S.data); }
+    else if(snap.exists || !snap.metadata.fromCache){ S.base={}; }
     S.apps = snap.exists ? appsFrom(snap.data()) : {}; S.appsLegacy = (snap.exists && snap.data().apps) || {}; cacheLocal('apps:'+key, S.apps);
     setStatus('ok','Synced');
     render();
@@ -1934,6 +1942,7 @@ const isLocked = slotId => { const id=S.data.slots[slotId]; return !!id && !S.da
 /* Once today's history and today's board have both loaded, put any due must-do job on the board */
 function tryMust(){
   if(!S.ready || !S.ready.hist || !S.ready.day) return;
+  if(S.histFail) return;   // couldn't check the last few days, so don't guess that a job is overdue
   if(S.date!==keyOf(new Date()) || S.data.noMust || (hasLock() && S.data.checks[LOCK_ID])) return;
   const D=S.data, slots=ALL_ITEMS.filter(i=>i.slot==='mech').map(i=>i.id);
   let changed=false;

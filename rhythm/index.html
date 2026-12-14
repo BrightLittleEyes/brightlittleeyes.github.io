@@ -413,7 +413,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-14sv';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-14b2';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1709,6 +1709,15 @@ function normalizeMain(d){
     }
     c.v = 73;
   }
+  if(c.v < 74){                       // Bekah: a Brain Break after every time she eats (meals and snacks), every day
+    const eat = i => !i.slot && !i.brain && i.id!=='snackbox' && /breakfast|lunch|dinner|snack/i.test(i.id||'');
+    [...(c.blocks||[]),...(c.satBlocks||[]),...(c.sunBlocks||[])].forEach(b=>{
+      for(let n=b.items.length-1; n>=0; n--){ const i=b.items[n];
+        if(!eat(i) || (b.items[n+1] && b.items[n+1].brain)) continue;
+        b.items.splice(n+1, 0, {id:'bb_'+i.id, t:'Brain Break', d:'Balance and movement. Do both!', timer:300, brain:true, endMsg:'Brain Break is finished. Great moving!'});
+      } });
+    c.v = 74;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
@@ -2102,10 +2111,11 @@ const BRAIN_MOVE = [
   'Run in place with high knees for 30 seconds, rest, and do it again.'];
 const dayNum = k => Math.round(fromKey(k).getTime()/86400000);
 function brainHTML(i){
-  const n = dayNum(S.date) + ((S.brainShift||{})[S.date]||0);
+  const nth = Math.max(0, ALL_ITEMS.filter(x=>x.brain).findIndex(x=>x.id===i.id));
+  const n = dayNum(S.date) + nth*5 + ((S.brainShift||{})[S.date+':'+i.id]||0);
   const bal = BRAIN_BAL[((n % BRAIN_BAL.length)+BRAIN_BAL.length) % BRAIN_BAL.length], mov = BRAIN_MOVE[((n*3 % BRAIN_MOVE.length)+BRAIN_MOVE.length) % BRAIN_MOVE.length];
   return `<div class="brainbox"><div><b>⚖️ Balance:</b> ${esc(bal)}</div><div><b>🏃 Move:</b> ${esc(mov)}</div>
-    <button type="button" class="brainswap" data-brain="1">Try different ones</button></div>`;
+    <button type="button" class="brainswap" data-brain="${esc(i.id)}">Try different ones</button></div>`;
 }
 /* Recipes shown right on the board (no links out). A Mom & Me or Fun Choice tag can have recipe:'<key>'. */
 const RECIPES = {
@@ -2388,7 +2398,7 @@ $('#app').addEventListener('click', async e=>{
   if(t.dataset.remind){ clockTimer(+t.dataset.remind*60000); return; }
   if(t.dataset.video){ openVideo(t.dataset.video, t.dataset.vtitle); return; }
   if(t.dataset.recipe){ openRecipe(t.dataset.recipe); return; }
-  if(t.dataset.brain){ S.brainShift=S.brainShift||{}; S.brainShift[S.date]=(S.brainShift[S.date]||0)+1; render(); return; }
+  if(t.dataset.brain){ const bk=S.date+':'+t.dataset.brain; S.brainShift=S.brainShift||{}; S.brainShift[bk]=(S.brainShift[bk]||0)+1; render(); return; }
   if(t.dataset.ord){ const b=BLOCKS.find(x=>x.id===t.dataset.ob); if(!b) return;
     const ids=ordered(b).map(i=>i.id), n=ids.indexOf(t.dataset.oid), m=n+(t.dataset.ord==='up'?-1:1);
     if(n<0 || m<0 || m>=ids.length) return;

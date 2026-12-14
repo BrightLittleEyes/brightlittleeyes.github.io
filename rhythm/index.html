@@ -252,6 +252,8 @@ body.theme-build .block.weekend h2{font-family:"Silkscreen",monospace}
 .block.weekend h2{font-family:"Bricolage Grotesque",sans-serif;font-size:28px;margin:10px 0 6px;color:var(--navy)}
 body.theme-dance .block.weekend h2{font-family:"Fredoka",sans-serif}
 .block.weekend p{margin:0;color:var(--muted);font-size:18px}
+.brainbox{margin-top:8px;padding:10px 12px;border-radius:10px;background:#EAF6EE;border-left:4px solid #2E9E5B;font-size:.95em;line-height:1.45;display:flex;flex-direction:column;gap:6px}
+.brainswap{align-self:flex-start;min-height:40px;padding:6px 14px;border-radius:10px;border:2px solid #2E9E5B;background:#fff;color:#1E6B3D;font-weight:700;cursor:pointer}
 .recipebox{background:#FFFDF8;border-radius:18px;width:min(640px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)}
 .recipebody{overflow:auto;padding:22px 24px 8px;-webkit-overflow-scrolling:touch;font-size:18px;line-height:1.5;color:#2B2622}
 .recipebody h2{font-family:"Bricolage Grotesque",sans-serif;font-size:28px;margin:0 0 4px;color:#8A4B12}
@@ -411,7 +413,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-11sb';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-14bb';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1697,6 +1699,16 @@ function normalizeMain(d){
     (c.tags.mech||[]).forEach(t=>{ if(t.id==='snackbox' || /snack box/i.test(t.name||'')){ delete t.every; t.must=3; t.sub='Restock 8 compartments (about every 3 days)'; } });
     c.v = 72;
   }
+  if(c.v < 73){                       // Bekah: a balance-and-movement Brain Break right after her snack break
+    const b = (c.blocks||[]).find(b=>b.items.some(i=>i.id==='snacktime'));
+    if(b && !(c.blocks||[]).some(x=>x.items.some(i=>i.id==='brainbreak'))){
+      const at = b.items.findIndex(i=>i.id==='snacktime');
+      b.items.splice(at+1, 0, {id:'brainbreak', t:'Brain Break', d:'Balance and movement. Do both!', timer:300, brain:true, endMsg:'Brain Break is finished. Great moving!'});
+      const sn=b.items[at]; if(sn && /Time for Language/i.test(sn.endMsg||'')) sn.endMsg='Snack time is finished. Time for a Brain Break!';
+      const nb=b.items[at+1]; if(nb) nb.endMsg='Brain Break is finished. Great moving! Time for Language.';
+    }
+    c.v = 73;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
@@ -2058,6 +2070,34 @@ function momRework(list, boy){
   list.forEach(t=>{ if(MOM_BIG.includes(t.id) && !t.every){ t.every=7; if(!t.sub) t.sub='A bigger one: once a week'; } });
   return [...list.filter(t=>!MOM_BIG.includes(t.id)), ...list.filter(t=>MOM_BIG.includes(t.id))];   // quick ones first
 }
+/* Brain Break: one balance move and one movement move a day (a different pair each day); "Try different ones" swaps them */
+const BRAIN_BAL = [
+  'Tree pose: stand on one foot, other foot on your calf, 30 seconds each side. Try it with your eyes closed!',
+  'Airplane: balance on one leg, lean forward, arms out wide, 20 seconds each side.',
+  'Tightrope walk: walk heel-to-toe along a line on the floor, forward and then backward.',
+  'Flamingo toss: stand on one foot and toss a soft ball or beanbag hand to hand 20 times. Switch feet.',
+  'Book balance: walk slowly across the room with a book on your head.',
+  'Clock reach: stand on one foot and touch the floor at 12, 3, 6 and 9 o\'clock with the other foot. Switch.',
+  'Single-leg squat: stand on one foot and slowly bend and straighten 5 times. Switch.',
+  'Statue freeze: hold a balance pose while you slowly count to 30, then make up a new one.'];
+const BRAIN_MOVE = [
+  'Jumping jacks: 25 fast, then 10 in slow motion.',
+  'Cross crawls: touch your right elbow to your left knee, then switch, 30 times.',
+  'Wall push-ups: 15 slow ones.',
+  'Bear crawl across the room and crab walk back.',
+  'Wall sit: back against the wall, knees bent, hold for 30 seconds. Rest and do it again.',
+  'Jump rope (or pretend!) for 1 minute.',
+  'Sun salutation: reach up, fold down, step back to plank, push up, back to standing. 5 times.',
+  'Heavy work: push hard against a wall for 10 seconds, 5 times, or carry a full laundry basket across the house.',
+  'Squat and reach: 15 squats, reaching your arms up tall each time you stand.',
+  'Run in place with high knees for 30 seconds, rest, and do it again.'];
+const dayNum = k => Math.round(fromKey(k).getTime()/86400000);
+function brainHTML(i){
+  const n = dayNum(S.date) + ((S.brainShift||{})[S.date]||0);
+  const bal = BRAIN_BAL[((n % BRAIN_BAL.length)+BRAIN_BAL.length) % BRAIN_BAL.length], mov = BRAIN_MOVE[((n*3 % BRAIN_MOVE.length)+BRAIN_MOVE.length) % BRAIN_MOVE.length];
+  return `<div class="brainbox"><div><b>⚖️ Balance:</b> ${esc(bal)}</div><div><b>🏃 Move:</b> ${esc(mov)}</div>
+    <button type="button" class="brainswap" data-brain="1">Try different ones</button></div>`;
+}
 /* Recipes shown right on the board (no links out). A Mom & Me or Fun Choice tag can have recipe:'<key>'. */
 const RECIPES = {
   sugar_cookies: {title:'Sugar Cookies', makes:'Makes about 2 dozen cut-out cookies',
@@ -2158,6 +2198,7 @@ function rowHTML(i, ord){
     }
   } else {
     if(i.note) extra += noteHTML(i.note);
+    if(i.brain) extra += brainHTML(i);
     if(i.snack) extra += snackBoxes(i.id);
     if(i.timer) extra += timerBox(i.id);
   }
@@ -2338,6 +2379,7 @@ $('#app').addEventListener('click', async e=>{
   if(t.dataset.remind){ clockTimer(+t.dataset.remind*60000); return; }
   if(t.dataset.video){ openVideo(t.dataset.video, t.dataset.vtitle); return; }
   if(t.dataset.recipe){ openRecipe(t.dataset.recipe); return; }
+  if(t.dataset.brain){ S.brainShift=S.brainShift||{}; S.brainShift[S.date]=(S.brainShift[S.date]||0)+1; render(); return; }
   if(t.dataset.ord){ const b=BLOCKS.find(x=>x.id===t.dataset.ob); if(!b) return;
     const ids=ordered(b).map(i=>i.id), n=ids.indexOf(t.dataset.oid), m=n+(t.dataset.ord==='up'?-1:1);
     if(n<0 || m<0 || m>=ids.length) return;

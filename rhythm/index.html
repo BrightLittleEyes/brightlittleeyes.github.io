@@ -413,7 +413,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-14b2';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-14b3';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1133,6 +1133,15 @@ function normalize(d){
     if(!ruth.tags.fun.some(t=>t.id==='superbook' || /^superbook/i.test(t.name||'')))
       ruth.tags.fun.push({id:'superbook', name:'Superbook', sub:'Watch an episode of Superbook'});
     ruth.superV=1;
+  }
+  if(ruth && Array.isArray(ruth.blocks) && !(ruth.brainV>=1)){   // Ruth: a Brain Break after every time she eats (no timer on her board)
+    const eat = i => !i.slot && !i.brain && i.id!=='snackbox' && /breakfast|lunch|dinner|snack/i.test(i.id||'');
+    [...(ruth.blocks||[]),...(ruth.satBlocks||[]),...(ruth.sunBlocks||[])].forEach(b=>{
+      for(let n=b.items.length-1; n>=0; n--){ const i=b.items[n];
+        if(!eat(i) || (b.items[n+1] && b.items[n+1].brain)) continue;
+        b.items.splice(n+1, 0, {id:'bb_'+i.id, t:'Brain Break', d:'Balance and movement. Do both!', brain:true});
+      } });
+    ruth.brainV=1;
   }
   if(ruth && ruth.tags && Array.isArray(ruth.tags.mom) && !(ruth.spaV>=1)){   // Ruth: Spa Fun as a once-a-week big Mom & Me activity
     if(!ruth.tags.mom.some(t=>t.id==='mm_spa')) ruth.tags.mom.push(SPA());

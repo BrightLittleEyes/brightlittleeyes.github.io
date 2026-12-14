@@ -413,7 +413,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-14b3';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-14rs';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1142,6 +1142,22 @@ function normalize(d){
         b.items.splice(n+1, 0, {id:'bb_'+i.id, t:'Brain Break', d:'Balance and movement. Do both!', brain:true});
       } });
     ruth.brainV=1;
+  }
+  if(ruth && Array.isArray(ruth.blocks) && !(ruth.snackV>=1)){   // Ruth: food and water about every two hours, each snack followed by a Brain Break
+    const W='Drink a glass of water too.', blk=id=>ruth.blocks.find(b=>b.id===id);
+    const has = id => ruth.blocks.some(b=>b.items.some(i=>i.id===id));
+    const BB = id => ({id:'bb_'+id, t:'Brain Break', d:'Balance and movement. Do both!', brain:true});
+    const snack = (id, t) => ({id, t, d:'A snack and a glass of water.'});
+    ruth.blocks.forEach(b=>b.items.forEach(i=>{ if(!i.slot && /breakfast|lunch|dinner/i.test(i.id) && !/water/i.test(i.d||'')) i.d=((i.d||'').trim()+' '+W).trim(); }));
+    // mid-morning, in her subjects (she can move it with the arrows like her subjects)
+    const subj = blk('r_subjects') || ruth.blocks[1];
+    if(subj && !has('r_snack_am')){ const at=Math.min(2, subj.items.length); subj.items.splice(at, 0, snack('r_snack_am','Snack & Water Break'), BB('r_snack_am')); }
+    const ex = blk('r_explore') || ruth.blocks.find(b=>/explore|afternoon/i.test(b.name||''));
+    if(ex && !has('r_snack_pm')) ex.items.push(snack('r_snack_pm','Afternoon Snack & Water'), BB('r_snack_pm'));
+    const eve = blk('r_evening') || ruth.blocks[ruth.blocks.length-1];
+    if(eve && !has('r_snack_eve')){ let at=eve.items.findIndex(i=>/dinner/i.test(i.id)); if(at>=0 && eve.items[at+1] && eve.items[at+1].brain) at++;
+      eve.items.splice(at>=0 ? at+1 : eve.items.length, 0, snack('r_snack_eve','Evening Snack & Water'), BB('r_snack_eve')); }
+    ruth.snackV=1;
   }
   if(ruth && ruth.tags && Array.isArray(ruth.tags.mom) && !(ruth.spaV>=1)){   // Ruth: Spa Fun as a once-a-week big Mom & Me activity
     if(!ruth.tags.mom.some(t=>t.id==='mm_spa')) ruth.tags.mom.push(SPA());

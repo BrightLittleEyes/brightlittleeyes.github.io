@@ -849,7 +849,7 @@ function selfCount() {
   if (diffs.some(([, d]) => d < 0 || d > 5)) return;   // a restore or reset, not real work
   diffs.forEach(([k, d]) => {
     selfState.done[k] = (selfState.done[k] || 0) + d;
-    if (selfState.set && selfState.set.key === k) { selfState.set.n += d; if (selfState.set.n >= selfRule.per) { selfState.set = null; selfState.offer = null; selfDoneKey = k; } }
+    if (selfState.set && selfState.set.key === k) { const ow = typeof STOP !== "undefined" ? Math.min(d, STOP.owe[k] || 0) : 0; if (ow) STOP.owe[k] -= ow; selfState.set.n += d - ow; if (selfState.set.n >= selfRule.per) { selfState.set = null; selfState.offer = null; selfDoneKey = k; } }
   });
   saveSelf();
 }
@@ -7346,6 +7346,109 @@ RULES.push(["A triangle is half of the box around it: width × height ÷ 2.", "T
 RULES.push(["Inequalities: undo it on both sides, just like an equation. × or ÷ by a positive number keeps the sign the same.", "Only a negative number flips the sign.", "Test a number in the start to check."]);
 RULE_AT.ineq = { "What's happening?": 15, "Undo it": 15, "Number side": 15, "The sign": 25, "Answer": 25, "Test it": 25 };
 RULE_AT.trap = { "Rectangle": 22, "Rectangle area": 22, "Left triangle": 24, "Left area": 24, "Right area": 24, "Whole figure": 22 };
+
+
+/* ================= No more guessing through (Dec 18) =================
+   1st wrong answer in a step: the screen stops. She picks which Rule Book rule fits this step, then gets ONE more try.
+   2nd wrong answer in the same step: Pip shows how, slowly. Engine topics: Pip works the whole problem, then she does a twin problem.
+   Older topics: Pip shows the step and its rule, and this problem doesn't count toward her 3. */
+(() => { const st = document.createElement("style"); st.textContent = `
+  .stopwrap{position:fixed;inset:0;background:rgba(30,40,38,.45);display:grid;place-items:center;z-index:90;padding:16px}
+  .stopcard{background:var(--card);color:var(--ink);border-radius:18px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:20px 20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  .stopcard h2{margin:0 0 6px;font-family:var(--font-display)}
+  .stopcard .choices{display:grid;gap:10px;margin-top:10px}
+  .stopcard .choices button{text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+  .stopcard .choices button.tried{opacity:.45}
+  .stopcard .choices button.picked{border-color:var(--accent);background:var(--accent-wash)}
+  .stopcard .pipline{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+  .stopcard .pipline svg{flex:0 0 44px;width:44px;height:44px}
+  .stopcard ol.work{margin:8px 0 0;padding-left:22px;display:grid;gap:6px}
+  .stopcard ol.work li{opacity:0;transform:translateY(4px);transition:opacity .5s,transform .5s}
+  .stopcard ol.work li.on{opacity:1;transform:none}`; document.head.appendChild(st); })();
+
+const STOP = { miss: {}, noCountFor: null, n: 0, owe: {} };
+const stopKey = () => {
+  const C = window.CONCEPTS && CONCEPTS[state.section], P = C && C.prob && C.prob(), onCard = !!(P && !P._concept && state.step === 1);
+  const id = state.ap && state.ap.key === state.section ? (state.ap._sid || (state.ap._sid = ++STOP.n)) : (curProb ? curProb.t0 : 0);
+  return `${id}|${state.section}|${state.step}|${onCard ? "c" + (P._ci || 0) : ""}`;
+};
+function stopOpen(html) {
+  const w = el(`<div class="stopwrap" role="dialog" aria-modal="true"><div class="stopcard">${html}</div></div>`);
+  document.body.appendChild(w); return w;
+}
+/* 1st miss: which rule fits? */
+function stopRuleCheck() {
+  const n = typeof ruleNow === "function" ? ruleNow() : 0;
+  const step = ((sections[state.section] || {}).steps || [])[state.step] || "this step";
+  if (!n) {
+    const w = stopOpen(`<h2>🛑 Stop and check</h2><p>Read the problem again, slowly. What is it really asking?</p><button class="primary" type="button" disabled>One more try</button>`);
+    const b = w.querySelector("button"); setTimeout(() => b.disabled = false, 3000); b.onclick = () => w.remove(); return;
+  }
+  const others = cShuffle(RULES.map((_, i) => i + 1).filter(i => i !== n)).slice(0, 2);
+  const list = cShuffle([n, ...others]);
+  const w = stopOpen(`<h2>🛑 Stop and check</h2>
+    <p style="margin:0">Before you try again: <b>which rule fits "${step}"?</b></p>
+    <div class="choices">${list.map(i => `<button type="button" data-r="${i}"><b>Rule ${i}.</b> ${RULES[i - 1][0]}</button>`).join("")}</div>
+    <div id="stopfb" style="margin-top:10px"></div>`);
+  w.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
+    if (+b.dataset.r !== n) { b.classList.add("tried"); b.disabled = true; w.querySelector("#stopfb").innerHTML = `<div class="note look">Not that one. Which rule talks about what this step is doing?</div>`; return; }
+    w.querySelectorAll("[data-r]").forEach(x => x.disabled = true); b.classList.add("picked");
+    w.querySelector("#stopfb").innerHTML = `<div class="note ok">Yes. Rule ${n}: ${RULES[n - 1][0]} <i>Because: ${RULES[n - 1][1]}</i></div>
+      <p style="margin:10px 0 6px">Use the rule. You get <b>one more try</b>.</p><button class="primary" type="button" id="stopgo">One more try</button>`;
+    w.querySelector("#stopgo").onclick = () => w.remove();
+  });
+}
+/* 2nd miss: Pip shows how */
+function stopPipShows() {
+  const k = state.section, P = state.ap, eng = !!(ACTS[k] && P && P.key === k);
+  const C = window.CONCEPTS && CONCEPTS[k], CP = C && C.prob && C.prob(), onCard = !!(CP && !CP._concept && state.step === 1 && CP._cspec);
+  if (onCard) {   // a Picture-it-first question: Pip explains the idea, then she picks
+    const Q = CP._cspec.qs[CP._ci || 0], r = Q.opts.filter(Boolean).find(o => o[1]);
+    const w = stopOpen(`<div class="pipline">${pipFace}<div><h2>Pip will show you</h2><p style="margin:0">The answer is <b>${r[0]}</b>.</p>${Q.ok ? `<p>${Q.ok}</p>` : ""}</div></div>
+      <button class="primary" type="button">Got it. I'll pick it.</button>`);
+    w.querySelector("button").onclick = () => w.remove(); return;
+  }
+  if (eng) {   // Pip works the whole problem, one line at a time, then a twin problem
+    const lines = P.steps.map(s => s.work).filter(Boolean);
+    const w = stopOpen(`<div class="pipline">${pipFace}<div><h2>Pip will show you</h2><p style="margin:0">Watch each step. Then you'll do a twin problem on your own.</p></div></div>
+      <div class="fx" style="margin:8px 0">${P.show && /class="story"/.test(P.show) ? P.q : P.show}</div>${([...P.steps].reverse().find(s => s.pic) || {}).pic || ""}
+      <ol class="work">${lines.map((l, i) => `<li><b>${(sections[k].steps || [])[i + 1] || "Step"}:</b> ${l}</li>`).join("")}<li><b>Answer:</b> ${P.ansLine || P.ans}</li></ol>
+      ${P.check ? `<div class="note ok" style="margin-top:10px;opacity:0" id="stopchk">${P.check}</div>` : ""}
+      <button class="primary" type="button" id="stoptwin" style="margin-top:12px" disabled>Now my twin problem</button>`);
+    const lis = [...w.querySelectorAll("ol.work li")];
+    lis.forEach((li, i) => setTimeout(() => li.classList.add("on"), 900 + i * 1400));
+    const done = 900 + lis.length * 1400;
+    setTimeout(() => { const c = w.querySelector("#stopchk"); if (c) c.style.opacity = 1; w.querySelector("#stoptwin").disabled = false; }, done);
+    w.querySelector("#stoptwin").onclick = () => {
+      w.remove();
+      if (typeof logClose === "function") logClose(false);
+      const T = ACTS[k].make(P.level); T.key = k; T.level = P.level; T._twin = true;
+      state.ap = T; state.step = 1; render();
+      const top = stage.querySelector("section.card");
+      if (top) top.insertAdjacentHTML("afterbegin", `<div class="note ok" style="margin:0 0 10px">👯 Twin problem: same kind, new numbers. Now you try it.</div>`);
+    };
+    return;
+  }
+  /* an older topic: Pip shows this step and its rule; the problem won't count */
+  const n = typeof ruleNow === "function" ? ruleNow() : 0, R = (RECIPES[k] || [])[state.step - 1];
+  if (curProb && STOP.noCountFor !== curProb.t0) { STOP.noCountFor = curProb.t0; STOP.owe = STOP.owe || {}; STOP.owe[k] = (STOP.owe[k] || 0) + 1; }
+  const w = stopOpen(`<div class="pipline">${pipFace}<div><h2>Pip will show you</h2>
+      ${R ? `<p style="margin:0"><b>This step:</b> ${R[0]}</p><p class="sub" style="margin:4px 0 0">Why: ${R[1]}</p>` : ""}
+      ${n ? `<p style="margin:8px 0 0">📘 <b>Rule ${n}:</b> ${RULES[n - 1][0]}</p>` : ""}</div></div>
+    <p style="margin:10px 0 0">Do this step the way Pip showed. This problem won't count toward your ${selfRule.per}, so you'll do one more after it.</p>
+    <button class="primary" type="button" style="margin-top:12px">OK</button>`);
+  w.querySelector("button").onclick = () => w.remove();
+}
+/* count wrong tries per step (the same notes the app already uses for "look again") */
+new MutationObserver(muts => {
+  if (!curProb || !state.section || ["pip", "sense", "parent"].includes(state.section) || state.onBreak || Date.now() - lastPress > 1500) return;
+  if (document.querySelector(".stopwrap")) return;
+  const notes = muts.flatMap(m => [...m.addedNodes]).filter(n => n.nodeType === 1).flatMap(n => n.matches(".note.look") ? [n] : [...n.querySelectorAll(".note.look")]);
+  if (!notes.some(x => !/Type a number first|Tap the line|Pick one first|choose one first|Tap some groups first/i.test(x.textContent))) return;
+  const key = stopKey(), m = (STOP.miss[key] = (STOP.miss[key] || 0) + 1);
+  if (m === 1) setTimeout(stopRuleCheck, 700);
+  else if (m === 2) setTimeout(stopPipShows, 700);
+}).observe(stage, { childList: true, subtree: true });
 
 render();
 </script>

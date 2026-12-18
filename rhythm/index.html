@@ -252,6 +252,9 @@ body.theme-build .block.weekend h2{font-family:"Silkscreen",monospace}
 .block.weekend h2{font-family:"Bricolage Grotesque",sans-serif;font-size:28px;margin:10px 0 6px;color:var(--navy)}
 body.theme-dance .block.weekend h2{font-family:"Fredoka",sans-serif}
 .block.weekend p{margin:0;color:var(--muted);font-size:18px}
+.asknote{margin-top:8px;padding:9px 12px;border-radius:10px;background:#EEF2FF;border-left:4px solid #5B6BD6;color:#25307A;font-size:.95em;line-height:1.4}
+.asknote span{display:block;font-size:.9em;color:#4B5590}
+.row .check.askmom{border-style:dashed;border-color:#5B6BD6}
 .brainbox{margin-top:8px;padding:10px 12px;border-radius:10px;background:#EAF6EE;border-left:4px solid #2E9E5B;font-size:.95em;line-height:1.45;display:flex;flex-direction:column;gap:6px}
 .brainswap{align-self:flex-start;min-height:40px;padding:6px 14px;border-radius:10px;border:2px solid #2E9E5B;background:#fff;color:#1E6B3D;font-weight:700;cursor:pointer}
 .recipebox{background:#FFFDF8;border-radius:18px;width:min(640px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)}
@@ -413,7 +416,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-14rs';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-18am';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -902,6 +905,9 @@ const APP_OF_RUTH = {bible:'bible3', history:'hist3', language:'la3', science:'s
 function tieApps(blockLists, map){ blockLists.forEach(bl=>(bl||[]).forEach(b=>(b.items||[]).forEach(i=>{ if(!i.slot && map[i.id] && !('app' in i)) i.app=map[i.id]; }))); }
 const appDone = i => !!(i && i.app && APPS[i.app] && (S.apps||{})[i.app]);
 const isOn = i => !!S.data.checks[i.id] || appDone(i);
+/* "Ask Mom": from the date in askMom, she can't check it off herself; she asks out loud and Mom checks it off on her login */
+const askOn = i => !!(i && i.askMom && S.date >= i.askMom);
+const askLine = i => i.ask || ('May I have ' + (/snack/i.test(i.id+' '+i.t) ? 'a snack' : /breakfast/i.test(i.id+' '+i.t) ? 'breakfast' : /lunch/i.test(i.id+' '+i.t) ? 'lunch' : /dinner/i.test(i.id+' '+i.t) ? 'dinner' : 'this') + ' now?');
 const appTime = i => { const t=new Date((S.apps||{})[i.app]); return isNaN(t) ? 'earlier' : t.toLocaleTimeString(undefined,{hour:'numeric', minute:'2-digit'}); };
 /* Mom can take back a box an app checked off (for example, one sent by mistake) */
 /* Apps' "finished" notes: kept in the day's checks as "app_<app>" (a separate "apps" field made the day's record too big
@@ -1142,6 +1148,10 @@ function normalize(d){
         b.items.splice(n+1, 0, {id:'bb_'+i.id, t:'Brain Break', d:'Balance and movement. Do both!', brain:true});
       } });
     ruth.brainV=1;
+  }
+  if(ruth && Array.isArray(ruth.blocks) && !(ruth.breakDaysV>=1)){   // Ruth's winter break starts Dec 21 (Bekah's Dec 23)
+    ruth.breakDays = [...new Set([...(c.breakDays||[]).filter(d=>d<'2026-12-01'), ...["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"]])].sort();
+    ruth.breakDaysV=1;
   }
   if(ruth && Array.isArray(ruth.blocks) && !(ruth.snackV>=1)){   // Ruth: food and water about every two hours, each snack followed by a Brain Break
     const W='Drink a glass of water too.', blk=id=>ruth.blocks.find(b=>b.id===id);
@@ -1743,11 +1753,17 @@ function normalizeMain(d){
       } });
     c.v = 74;
   }
+  if(c.v < 75){                       // winter break dates; Bekah asks Mom for every meal and snack from her first day of break
+    c.breakDays = [...new Set([...(c.breakDays||[]), ...["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"]])].sort();
+    const eat = i => !i.slot && !i.brain && i.id!=='snackbox' && /breakfast|lunch|dinner|snack/i.test(i.id||'');
+    [...(c.blocks||[]),...(c.satBlocks||[]),...(c.sunBlocks||[])].forEach(b=>b.items.forEach(i=>{ if(eat(i) && !i.askMom) i.askMom='2026-12-23'; }));
+    c.v = 75;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
 /* Break days (no school): they work like a Saturday for both girls */
-const isBreak = k => Array.isArray(CFG.breakDays) && CFG.breakDays.includes(k);
+const isBreak = k => { const o=OWN(), list = o && Array.isArray(o.breakDays) ? o.breakDays : CFG.breakDays; return Array.isArray(list) && list.includes(k); };
 /* A child set to "light break days" (Ruth) keeps her weekday board on breaks, minus the items marked "not on break days" */
 const breakLight = () => { const o=OWN(); return !!(o && o.breakLight); };
 const dowOf = k => isBreak(k) && !breakLight() ? 6 : fromKey(k).getDay();   // Saturday, Sunday; every other day uses "blocks"
@@ -2241,6 +2257,7 @@ function rowHTML(i, ord){
       else extra += `<div class="taglinks">${tag.links.map(l=>`<a class="applink" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</div>`;
     }
   } else {
+    if(askOn(i) && !on) extra += `<div class="asknote">🗣 <b>Ask Mom:</b> “${esc(askLine(i))}”${S.role==='parent' ? ' <span>Check it off when she asks.</span>' : ''}</div>`;
     if(i.note) extra += noteHTML(i.note);
     if(i.brain) extra += brainHTML(i);
     if(i.snack) extra += snackBoxes(i.id);
@@ -2258,7 +2275,7 @@ function rowHTML(i, ord){
   const label = i.slot || !i.d ? `<b>${esc(i.t)}</b>` : `<b>${esc(i.t)}:</b> <span class="d">${esc(i.d)}</span>`;
   const arrows = ord ? `<span class="ord"><button data-ord="up" data-ob="${esc(ord.b)}" data-oid="${esc(i.id)}" aria-label="Move ${esc(i.t)} up" ${ord.first?'disabled':''}>▲</button><button data-ord="down" data-ob="${esc(ord.b)}" data-oid="${esc(i.id)}" aria-label="Move ${esc(i.t)} down" ${ord.last?'disabled':''}>▼</button></span>` : '';
   return `<div class="row ${on?'done':''} ${on&&S.just===i.id?'pop':''}">
-    <button class="check ${i.app&&APPS[i.app]?'bylesson':''}" data-check="${esc(i.id)}" role="checkbox" aria-checked="${on}" aria-label="${esc(i.t)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <button class="check ${i.app&&APPS[i.app]?'bylesson':''} ${askOn(i)?'askmom':''}" data-check="${esc(i.id)}" role="checkbox" aria-checked="${on}" aria-label="${esc(i.t)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
     <div class="txt">${label}${extra}</div>${arrows}
   </div>`;
 }
@@ -2404,6 +2421,8 @@ $('#app').addEventListener('click', async e=>{
   const t=e.target.closest('button'); if(!t) return;
   const D=S.data;
   if(t.dataset.check){ const k=t.dataset.check, it=ALL_ITEMS.find(x=>x.id===k);
+    if(askOn(it) && S.role!=='parent' && !D.checks[k]){ toast(`Ask Mom out loud: "${askLine(it)}" Mom checks it off.`, 4200); return; }
+    if(askOn(it) && S.role!=='parent' && D.checks[k]){ toast('Mom checked this off.', 2500); return; }
     if(it && it.momOnly && S.role!=='parent'){ toast('Down Time lasts until bedtime. Mom checks it off.', 3000); return; }
     if(k===LOCK_ID && S.role!=='parent'){
       if(D.checks[k]){ toast(LOCK_MSG, 3500); return; }
@@ -2498,7 +2517,8 @@ function openEditor(){
   /* items whose last day ("until") has passed are left out, so saving takes them off for good */
   const today=keyOf(new Date()), drop=bl=>(bl||[]).forEach(b=>{ b.items=(b.items||[]).filter(i=>!(i.until && i.until<today)); });
   const own=OWN();
-  if(own){ c._main={blocks:c.blocks, satBlocks:c.satBlocks, sunBlocks:c.sunBlocks, tags:c.tags};
+  if(own){ c._main={blocks:c.blocks, satBlocks:c.satBlocks, sunBlocks:c.sunBlocks, tags:c.tags, breakDays:c.breakDays};
+    if(Array.isArray(own.breakDays)) c.breakDays=clone(own.breakDays);
     c.blocks=clone(own.blocks); c.satBlocks=clone(own.satBlocks||[]); c.sunBlocks=clone(own.sunBlocks||[]); c.tags=clone(own.tags); }
   [c, c._main, ...Object.values(c.kids||{})].forEach(k=>{ if(k) ['blocks','satBlocks','sunBlocks'].forEach(r=>drop(k[r])); });
   S.edit=c; S.edRoot = dayRoot(S.date); renderEditor(); show('editor');
@@ -2751,6 +2771,7 @@ async function saveEditor(){
   const allPw=[E.pwKid, E.pwParent, ...Object.values(E.kids||{}).map(k=>k.pw).filter(Boolean)];
   if(new Set(allPw).size!==allPw.length) return toast('Each child\'s password and yours need to be different.', 3500);
   if(E._main){ const k=E.kids[S.kid]; k.blocks=E.blocks; k.satBlocks=E.satBlocks; k.sunBlocks=E.sunBlocks; k.tags=E.tags;
+    if(Array.isArray(k.breakDays)) k.breakDays=E.breakDays;
     Object.assign(E, E._main); delete E._main; }
   $('#edSave').disabled=true; $('#edSave').textContent='Saving…';
   const ok = await writeConfig(E);

@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
-<title>3rd Grade Math</title>
+<title>Math Twirl with Tilly</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Lexend:wght@400;500;600&display=swap">
@@ -2301,9 +2301,8 @@ function pipNextRow() {
 { const rS = render; render = function () {
   const k = selfDoneKey; selfDoneKey = null;
   if (k && state.section === k) {
+    const msg = gSetCard(k);
     state.section = null; state.step = 0; rS();
-    const t = (HOME_TILES.find(x => x[0] === k) || [k, "that activity"])[1];
-    const msg = el(`<section class="card" style="padding:14px"><div class="note ok" style="margin:0"><b>Nice work! You finished ${selfRule.per} ${t} problems.</b> Pick your next activity below.</div></section>`);
     stage.prepend(msg);
     return;
   }
@@ -2383,6 +2382,245 @@ new MutationObserver(() => setTimeout(() => {
     note.insertAdjacentHTML("beforeend", `<div class="ruleref">${note.classList.contains("ok") ? "✓ You used" : "📘 Check"} ${ruleLine(n)}</div>`);
   });
 }, 0)).observe(stage, { childList: true, subtree: true });
+
+
+/* ================= GAME LAYER (Dec 18): stars, badges, celebrations and the Twirl Challenge, like Clue Quest with Tilly =================
+   The lessons don't change. Stars come from how she solved each problem: 3 for right on the first try with no hints. */
+(() => {
+  const lk = document.createElement("link"); lk.rel = "stylesheet";
+  lk.href = "https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap";
+  document.head.appendChild(lk);
+  const st = document.createElement("style"); st.textContent = `
+  @media not (prefers-color-scheme: dark) { :root:not([data-theme="dark"]) {
+    --bg:#FFF8EC; --ink:#2B2B3A; --soft:#6B6B7B; --line:#E7DFCF; --accent:#1F8A8A; --accent-wash:#D9F0EF; } }
+  :root[data-theme="light"] { --bg:#FFF8EC; --ink:#2B2B3A; --soft:#6B6B7B; --line:#E7DFCF; --accent:#1F8A8A; --accent-wash:#D9F0EF; }
+  :root { --font-display:"Fredoka","Baloo 2","Trebuchet MS",system-ui,sans-serif; --font-body:"Atkinson Hyperlegible","Lexend",system-ui,sans-serif;
+          --sun:#F4B740; --sun-l:#FFF1CF; --lav:#7B68D9; --lav-l:#E9E5FA; --coral:#F2715B; }
+  body{font-size:18px}
+  .card{border-radius:20px}
+  .tile{border-radius:18px !important;transition:transform .12s}
+  .tile:hover{transform:translateY(-2px)}
+  .starpill{display:inline-flex;align-items:center;gap:6px;background:var(--sun-l);border:2px solid var(--sun);color:#2B2B3A;padding:4px 14px;border-radius:999px;font-family:var(--font-display);font-weight:600;font-size:18px}
+  .starpill.shake{animation:gshake .5s}
+  @keyframes gshake{25%{transform:translateX(-5px) rotate(-4deg)}50%{transform:translateX(5px) rotate(4deg)}75%{transform:translateX(-2px)}}
+  .ghero{display:flex;gap:16px;align-items:center;background:#1F8A8A;color:#fff;border-radius:20px;padding:18px 20px}
+  .ghero h2{margin:0 0 4px;font-family:var(--font-display);font-size:1.45rem;color:#fff}
+  .ghero p{margin:0;opacity:.95}
+  .ghero .face{flex:0 0 92px;width:92px;height:92px;background:#fff;border-radius:50%;padding:8px}
+  .ghero .face svg,.gface svg{width:100%;height:100%}
+  .gbadges{display:flex;flex-wrap:wrap;gap:8px}
+  .gbadge{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;background:#F2EEE6;color:#9A958A;font-size:15px;font-weight:700}
+  .gbadge.got{background:var(--lav-l);color:var(--lav)}
+  .gbadge .e{font-size:22px;filter:grayscale(1);opacity:.5}
+  .gbadge.got .e{filter:none;opacity:1}
+  .gnext{height:12px;background:#F2EEE6;border-radius:999px;overflow:hidden;margin-top:6px}
+  .gnext i{display:block;height:100%;background:var(--sun);border-radius:999px}
+  .starwin{margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--sun-l);font-family:var(--font-display);font-size:1.2rem;font-weight:600;display:flex;gap:10px;align-items:center;animation:gpop .35s}
+  @keyframes gpop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+  .gresult{text-align:center}
+  .gresult .big{font-size:64px;line-height:1}
+  .gresult h2{font-family:var(--font-display);font-size:1.8rem;margin:6px 0}
+  .gresult .row{justify-content:center}
+  .gstars{font-size:28px;letter-spacing:2px}
+  .gburst{position:fixed;font-size:28px;pointer-events:none;z-index:99;animation:gfly 1.4s ease-out forwards}
+  @keyframes gfly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
+  .twq{font-family:var(--font-display);font-size:2.2rem;text-align:center;margin:10px 0 14px}
+  .twopts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .twopts button{font-family:var(--font-display);font-size:1.6rem;font-weight:600;padding:16px;border-radius:18px;border:3px solid var(--line);background:var(--card);color:var(--ink)}
+  .twopts button.right{border-color:#1F8A8A;background:#D9F0EF}
+  .twopts button.tried{opacity:.45}
+  .twdots{display:flex;gap:6px;justify-content:center;margin:4px 0 8px}
+  .twdots i{width:16px;height:16px;border-radius:50%;background:#F2EEE6;border:2px solid var(--line)}
+  .twdots i.r{background:var(--sun);border-color:var(--sun)}
+  .twdots i.t{background:var(--lav-l);border-color:var(--lav)}
+  .twdots i.now{border-color:var(--ink)}
+  .gface{width:84px;height:84px;margin:0 auto}
+  .gface.dance{animation:gdance .7s}
+  @keyframes gdance{25%{transform:rotate(-12deg) translateY(-6px)}50%{transform:rotate(12deg) translateY(-10px)}75%{transform:rotate(-6deg)}}`;
+  document.head.appendChild(st);
+})();
+
+const GKEY = "math3Game";
+let G = { stars: 0, setStars: 0, setMax: 0, twirls: 0, best: null };
+try { Object.assign(G, JSON.parse(localStorage.getItem(GKEY)) || {}); } catch (e) {}
+const gSave = () => { try { localStorage.setItem(GKEY, JSON.stringify(G)); } catch (e) {} };
+const GBADGES = [
+  { n: 10, e: "🩰", t: "First Twirl" }, { n: 40, e: "🎀", t: "Tiny Dancer" }, { n: 100, e: "⭐", t: "Star Solver" },
+  { n: 200, e: "🏅", t: "Math Ballerina" }, { n: 350, e: "🚀", t: "Super Spinner" }, { n: 500, e: "👑", t: "Math Queen" }];
+
+/* star counter in the top bar */
+(() => {
+  const row = document.querySelector(".top .row");
+  const p = el(`<span class="starpill" id="starPill" aria-label="Stars">⭐ <b id="starCount">${G.stars}</b></span>`);
+  row.prepend(p);
+})();
+function gBurst(n = 22) {
+  const em = ["⭐", "🎉", "✨", "🩰", "🎀"];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("span"); s.className = "gburst"; s.textContent = em[i % em.length];
+    s.style.left = (window.innerWidth / 2) + "px"; s.style.top = "160px";
+    s.style.setProperty("--dx", (Math.random() * 600 - 300) + "px"); s.style.setProperty("--dy", (Math.random() * 450 + 60) + "px");
+    s.style.setProperty("--rot", (Math.random() * 720 - 360) + "deg");
+    document.body.appendChild(s); setTimeout(() => s.remove(), 1500);
+  }
+}
+function gAdd(n, inSet) {
+  const before = G.stars; G.stars += n; if (inSet) G.setStars += n; gSave();
+  const c = document.getElementById("starCount"); if (c) c.textContent = G.stars;
+  const p = document.getElementById("starPill"); if (p) { p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); }
+  return GBADGES.filter(b => before < b.n && G.stars >= b.n);
+}
+/* how many stars a finished problem earns: 3 right first try with no hints, 2 for one slip, 1 for finishing */
+function gStarsFor(p) {
+  if (!p) return 1;
+  const s = Object.values(p.steps || {}), slips = s.reduce((a, x) => a + (x.miss || 0) + (x.hints || 0) + (x.fast ? 1 : 0), 0);
+  return slips === 0 ? 3 : slips === 1 ? 2 : 1;
+}
+function gWinLine(n, newB) {
+  const msg = n === 3 ? "Perfect first try!" : n === 2 ? "Nice work!" : "You finished it!";
+  return `<div class="starwin"><span>${"⭐".repeat(n)}</span><span>+${n} ${n === 1 ? "star" : "stars"}. ${msg}</span></div>
+    ${newB.map(b => `<div class="gbadge got" style="display:inline-flex;margin-top:8px"><span class="e">${b.e}</span>New badge: ${b.t}!</div>`).join(" ")}`;
+}
+/* stars when she finishes a problem on her own */
+{ const aD = actDone; actDone = function (P, fb) {
+  aD(P, fb);
+  if (P._starred) return; P._starred = true;
+  const n = gStarsFor(curProb); G.setMax += 3; const nb = gAdd(n, true);
+  fb.insertAdjacentHTML("afterbegin", gWinLine(n, nb));
+  if (n === 3 || nb.length) gBurst(n === 3 ? 14 : 22);
+}; }
+/* stars when she finishes a Help Tilly problem */
+{ const pN = pipNextRow; pipNextRow = function () {
+  const fresh = state.pp && !state.pp.counted, n = fresh ? gStarsFor(curProb) : 0;
+  const row = pN();
+  if (fresh) { const nb = gAdd(n); const w = el(`<div>${gWinLine(n, nb)}</div>`); row.prepend(w); if (n === 3 || nb.length) gBurst(n === 3 ? 14 : 22); }
+  return row;
+}; }
+
+/* home: Tilly says hi, the Twirl Challenge, and her badges */
+{ const rH = renderHome; renderHome = function () {
+  const hero = el(`<section class="ghero"><div class="face">${pipFace}</div><div>
+      <h2>Hi Ruth! I'm Tilly! 🩰</h2>
+      <p>Let's dance through some math! Every problem earns stars. Get it right on the first try for ⭐⭐⭐!</p></div></section>`);
+  stage.appendChild(hero);
+  rH();
+  const next = GBADGES.find(b => G.stars < b.n), prev = [...GBADGES].reverse().find(b => G.stars >= b.n);
+  const lo = prev ? prev.n : 0, pct = next ? Math.round((G.stars - lo) / (next.n - lo) * 100) : 100;
+  const tw = el(`<section class="card">
+      <h2 style="margin:0">🏆 Twirl Challenge</h2>
+      <p class="sub" style="margin:2px 0 10px">10 quick questions. How many can you get on the first try?${G.best != null ? ` Your best: <b>${G.best} / 10</b>.` : ""}</p>
+      ${G.twirls > 0
+        ? `<button class="primary" type="button" id="twGo">Play! (${G.twirls} ${G.twirls === 1 ? "challenge" : "challenges"} ready)</button>`
+        : `<p class="sub" style="margin:0">🎁 Finish a set of problems to earn a Twirl Challenge.</p>`}
+    </section>`);
+  stage.appendChild(tw);
+  const go = tw.querySelector("#twGo"); if (go) go.onclick = () => { G.twirls--; gSave(); twStart(); };
+  const bd = el(`<section class="card">
+      <h2 style="margin:0">My Badges</h2>
+      <div class="gbadges" style="margin-top:8px">${GBADGES.map(b => `<div class="gbadge ${G.stars >= b.n ? "got" : ""}"><span class="e">${b.e}</span>${b.t}<span style="font-weight:400;opacity:.8">· ${b.n}⭐</span></div>`).join("")}</div>
+      ${next ? `<p class="sub" style="margin:10px 0 0">${next.n - G.stars} more ⭐ to <b>${next.e} ${next.t}</b></p><div class="gnext"><i style="width:${pct}%"></i></div>` : `<p class="sub">You have every badge! 👑</p>`}
+    </section>`);
+  stage.appendChild(bd);
+}; }
+/* home title */
+{ const sC = setChrome; setChrome = function () {
+  sC();
+  if (!state.section || state.section === "twirl") {
+    document.getElementById("title").textContent = state.section === "twirl" ? "Twirl Challenge" : "Math Twirl with Tilly";
+    document.getElementById("subtitle").textContent = state.section === "twirl" ? "10 quick questions. No hints. Do your best!" : "Dance through math and earn stars!";
+  }
+  document.getElementById("homeBtn").hidden = !state.section;
+}; }
+
+/* end of a set: a celebration card instead of a plain message */
+function gSetCard(k) {
+  const t = (HOME_TILES.find(x => x[0] === k) || [k, "that activity"])[1];
+  const max = G.setMax || selfRule.per * 3, got = Math.min(G.setStars, max), pct = max ? got / max : 0;
+  G.twirls = Math.min(3, (G.twirls || 0) + 1); G.setStars = 0; G.setMax = 0; gSave();
+  const big = pct >= .9 ? "🏆" : pct >= .7 ? "🌟" : pct >= .5 ? "💪" : "🩰";
+  const msg = pct >= .9 ? "Ta-da! A perfect pirouette, Ruth!" : pct >= .7 ? "Great dancing, Ruth!" : pct >= .5 ? "You're getting stronger!" : "Even ballerinas wobble. Keep twirling!";
+  if (pct >= .7) setTimeout(() => gBurst(), 150);
+  return el(`<section class="card gresult">
+    <div class="big">${big}</div><h2>${msg}</h2>
+    <p style="margin:0">You finished ${selfRule.per} ${t} problems.</p>
+    <div class="gstars">${"⭐".repeat(Math.min(got, 15))}</div>
+    <p class="sub" style="margin:0">+${got} stars this set · ${G.stars} in all</p>
+    <p style="margin:10px 0 0;font-family:var(--font-display);font-size:1.2rem">🎁 You earned a Twirl Challenge!</p>
+    <p class="sub" style="margin:4px 0 0">Play it below, or pick your next activity.</p>
+  </section>`);
+}
+
+/* ---------- Twirl Challenge: 10 quick 3rd grade questions, 4 choices, no hints ---------- */
+let TW = null;
+function twQuestion() {
+  const kinds = ["mul", "div", "add", "sub", "round", "frac"], k = pick(kinds);
+  const near = (ans, list) => { const s = new Set([ans]); list.forEach(v => { if (v >= 0 && s.size < 4) s.add(v); }); while (s.size < 4) { const v = ans + rint(-9, 9); if (v > 0) s.add(v); } return shuffle([...s].map(String)); };
+  if (k === "mul") { const a = rint(2, 10), b = rint(2, 10), ans = a * b; return { q: `${a} × ${b}`, ans: String(ans), opts: near(ans, [a + b, a * (b + 1), a * (b - 1), (a - 1) * b]) }; }
+  if (k === "div") { const b = rint(2, 10), q = rint(2, 10), N = b * q; return { q: `${N} ÷ ${b}`, ans: String(q), opts: near(q, [q + 1, q - 1, N - b, q + 2]) }; }
+  if (k === "add") { const a = rint(15, 79), b = rint(11, 59), ans = a + b; return { q: `${a} + ${b}`, ans: String(ans), opts: near(ans, [ans + 10, ans - 10, ans + 1, a + b - 2]) }; }
+  if (k === "sub") { const a = rint(40, 99), b = rint(11, a - 10), ans = a - b; return { q: `${a} − ${b}`, ans: String(ans), opts: near(ans, [ans + 10, ans - 10, a + b, ans + 2]) }; }
+  if (k === "round") { let n; do { n = rint(12, 98); } while (n % 10 === 0); const ans = Math.round(n / 10) * 10, lo = Math.floor(n / 10) * 10;
+    return { q: `Round ${n} to the nearest 10`, small: true, ans: String(ans), opts: near(ans, [ans === lo ? lo + 10 : lo, n, lo + 5 === n ? lo : lo - 10 + 20]) }; }
+  const d = pick([3, 4, 6, 8]); let a = rint(1, d - 1), b; do { b = rint(1, d - 1); } while (b === a);
+  const big = `${Math.max(a, b)}/${d}`, small = `${Math.min(a, b)}/${d}`;
+  return { q: `Which is bigger?`, small: true, sub: `${a}/${d} or ${b}/${d}`, ans: big, opts: shuffle([big, small, "They're the same"]) };
+}
+function twStart() {
+  TW = { qs: Array.from({ length: 10 }, twQuestion), i: 0, firsts: [], tried: false };
+  state.section = "twirl"; state.step = 0; render();
+}
+function renderTwirl() {
+  if (!TW) { state.section = null; return render(); }
+  if (TW.i >= TW.qs.length) return twEnd();
+  const Q = TW.qs[TW.i];
+  const c = el(`<section class="card">
+    <div class="twdots">${TW.qs.map((_, i) => `<i class="${i < TW.i ? (TW.firsts[i] ? "r" : "t") : i === TW.i ? "now" : ""}"></i>`).join("")}</div>
+    <div class="gface" id="twFace">${pipFace}</div>
+    <p class="sub" style="text-align:center;margin:0">Question ${TW.i + 1} of 10</p>
+    <div class="twq" style="${Q.small ? "font-size:1.6rem" : ""}">${Q.q}${Q.sub ? `<div style="font-size:2rem">${Q.sub}</div>` : ""}</div>
+    <div class="twopts">${Q.opts.map(o => `<button type="button">${o}</button>`).join("")}</div>
+    <div id="twfb" style="margin-top:12px;min-height:30px;text-align:center"></div>
+  </section>`);
+  stage.appendChild(c);
+  TW.tried = false;
+  c.querySelectorAll(".twopts button").forEach(b => b.onclick = () => {
+    if (b.textContent === Q.ans) {
+      const first = !TW.tried; TW.firsts[TW.i] = first;
+      b.classList.add("right"); c.querySelectorAll(".twopts button").forEach(x => x.disabled = true);
+      const f = c.querySelector("#twFace"); f.classList.remove("dance"); void f.offsetWidth; f.classList.add("dance");
+      if (first) gAdd(1);
+      c.querySelector("#twfb").innerHTML = `<b style="font-family:var(--font-display);font-size:1.3rem">${first ? pick(["Yes! ⭐", "Twirl! ⭐", "You got it! ⭐", "Ta-da! ⭐"]) : "Yes! You fixed it."}</b>`;
+      setTimeout(() => { TW.i++; render(); }, 900);
+    } else {
+      TW.tried = true; b.classList.add("tried"); b.disabled = true;
+      c.querySelector("#twfb").innerHTML = `<span>Not that one. Check it again and pick another.</span>`;
+    }
+  });
+}
+function twEnd() {
+  const right = TW.firsts.filter(Boolean).length, newBest = G.best == null || right > G.best;
+  if (newBest) G.best = right; gSave(); TW = null;
+  const big = right >= 9 ? "🏆" : right >= 7 ? "🌟" : right >= 5 ? "💪" : "🩰";
+  const msg = right >= 9 ? "Ta-da! A perfect pirouette!" : right >= 7 ? "Great twirling, Ruth!" : right >= 5 ? "You're getting stronger!" : "Even ballerinas wobble. Try again next time!";
+  if (right >= 7) setTimeout(() => gBurst(), 150);
+  const c = el(`<section class="card gresult">
+    <div class="big">${big}</div><h2>${msg}</h2>
+    <p style="margin:0">You got <b>${right} / 10</b> on the first try${newBest ? " · New best! 🎉" : ""}</p>
+    <div class="gstars">${"⭐".repeat(right)}</div>
+    <p class="sub" style="margin:0">+${right} stars · ${G.stars} in all</p>
+    <div class="row" style="margin-top:14px"><button class="primary" type="button" id="twHome">🏠 Home</button></div>
+  </section>`);
+  stage.appendChild(c);
+  c.querySelector("#twHome").onclick = () => { state.section = null; state.step = 0; render(); };
+}
+{ const rT = render; render = function () {
+  if (state.section === "twirl" && !state.onBreak) { setChrome(); stage.innerHTML = ""; document.getElementById("route").hidden = true; return renderTwirl(); }
+  rT();
+  if (!state.section && !state.onBreak) {   /* Tilly says hi at the very top of Home (an end-of-set celebration goes above her) */
+    const h = stage.querySelector(".ghero"), r = stage.querySelector(".gresult");
+    if (h) stage.prepend(h); if (r) stage.prepend(r.closest("section") || r);
+  }
+}; }
 
 render();
 </script>

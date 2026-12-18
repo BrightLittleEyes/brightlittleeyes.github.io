@@ -416,7 +416,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-18wk';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-18sh';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1811,6 +1811,10 @@ function normalizeMain(d){
       if(t.id==='lt_sweep'){ t.must=7; t.on='notsat'; if(!t.lastDone) t.lastDone='2026-12-16'; }   // first due Tue 12/22 and Wed 12/23, so they don't pile up with Dishes and Snack Box on Monday
     });
     c.v = 83;
+  }
+  if(c.v < 84){                       // Bekah's bathroom clean: clear hair and gunk out of the shower too
+    (c.tags.mech||[]).forEach(t=>{ if(t.id==='lt_bath') t.sub='Quick clean: scrub the sink, counter & toilet (inside, seat & outside), clean the mirror, and pull hair & gunk out of the shower'; });
+    c.v = 84;
   }
   return c;
 }

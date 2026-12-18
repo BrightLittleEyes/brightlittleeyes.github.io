@@ -693,8 +693,8 @@ function actDone(P, fb) {
   fb.insertAdjacentHTML("beforeend", `<div style="margin-top:10px"><span class="label">The answer</span><div class="fx" style="font-size:1.6rem">${P.ansLine || P.ans}</div></div>
     ${P.check ? `<div class="note ok">${P.check}</div>` : ""}`);
   const row = el(`<div class="row" style="margin-top:10px"></div>`), again = el(`<button class="primary" type="button">Another one</button>`), other = el(`<button type="button">Change level</button>`);
-  again.onclick = () => { state.solved[k]++; save(); state.ap = newProb(k, P.level); state.step = 1; render(); };
-  other.onclick = () => { state.solved[k]++; save(); state.step = 0; render(); };
+  again.onclick = () => { gCount(P); state.ap = newProb(k, P.level); state.step = 1; render(); };
+  other.onclick = () => { gCount(P); state.step = 0; render(); };
   row.append(again, other); fb.appendChild(row);
 }
 
@@ -2300,7 +2300,7 @@ function pipNextRow() {
    she goes back Home and picks her next activity, so she can't stay in one activity all day. */
 { const rS = render; render = function () {
   const k = selfDoneKey; selfDoneKey = null;
-  if (k && state.section === k) {
+  if (k && (state.section === k || !state.section)) {   /* also when she taps Home after her last problem */
     const msg = gSetCard(k);
     state.section = null; state.step = 0; rS();
     stage.prepend(msg);
@@ -2487,6 +2487,11 @@ function gAdd(n, inSet) {
   return GBADGES.filter(b => before < b.n && G.stars >= b.n);
 }
 /* how many stars a finished problem earns: 3 right first try with no hints, 2 for one slip, 1 for finishing */
+function gCount(P) {
+  if (!P || P._counted) return; P._counted = true;
+  state.solved[P.key]++; save();
+  try { if (typeof paintScore === "function") paintScore(); if (typeof paintGoal === "function") paintGoal(); if (typeof paintPipBat === "function") paintPipBat(); } catch (e) {}
+}
 function gStarsFor(p) {
   if (!p) return 1;
   const s = Object.values(p.steps || {}), slips = s.reduce((a, x) => a + (x.miss || 0) + (x.hints || 0) + (x.fast ? 1 : 0), 0);
@@ -2503,6 +2508,7 @@ function gWinLine(n, newB) {
   if (P._starred) return; P._starred = true;
   const n = gStarsFor(curProb); G.setMax += 3; const nb = gAdd(n, true);
   fb.insertAdjacentHTML("afterbegin", gWinLine(n, nb)); setTimeout(() => gTwirl(fb.querySelector("[data-twirl]")), 60);
+  gCount(P);   /* it counts the moment she finishes: today's goal, waking Tilly and her set, even if she taps Home next */
   if (n === 3 || nb.length) gBurst(n === 3 ? 14 : 22);
 }; }
 /* stars when she finishes a Help Tilly problem */

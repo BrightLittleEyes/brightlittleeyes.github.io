@@ -416,7 +416,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-18tr';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-18cb';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1793,6 +1793,10 @@ function normalizeMain(d){
     if(!m.some(t=>t.id==='trash' || /take out all trash/i.test(t.name||'')))
       m.push({id:'trash', name:'Take Out All Trash', sub:'Empty every trash can in the house, take the bags out & put in new bags', on:'notsat'});
     c.v = 80;
+  }
+  if(c.v < 81){                       // Bekah: a real bathroom clean, not a wipe-down
+    (c.tags.mech||[]).forEach(t=>{ if(t.id==='lt_bath'){ t.name="Clean Kids' Bathroom"; t.sub='Scrub the sink, counter & toilet (inside, seat & outside), clean the mirror'; } });
+    c.v = 81;
   }
   return c;
 }

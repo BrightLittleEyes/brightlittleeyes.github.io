@@ -148,6 +148,8 @@ details.parent summary{font-family:'Fredoka';font-weight:600;cursor:pointer}
 .btn.lav{background:var(--lav);box-shadow:0 4px 0 #5b4fb8}
 .rhead{display:flex;gap:14px;align-items:center;margin-bottom:14px}
 .rhead svg{flex:0 0 72px;width:72px;height:72px}
+.rhead .fullt{width:96px;height:118px}
+.rhead .fullt svg{width:100%;height:100%;flex:none}
 .bubble{position:relative;flex:1;background:var(--lav-l);border-radius:18px;padding:12px 16px;font-size:19px;font-weight:700;color:#3d3480}
 .bubble:before{content:"";position:absolute;left:-10px;top:50%;margin-top:-10px;border:10px solid transparent;border-right-color:var(--lav-l);border-left:0}
 .bubble .small{display:block;font-weight:400;font-size:15px;color:var(--soft);margin-top:4px}
@@ -981,7 +983,11 @@ function finishRead(){
   RS.segs.forEach((sg,si)=>{if(sg.who==="ruth"&&sg.res)paintSeg(si,true)});
   renderSummary(true);
   $("#rctl").insertAdjacentHTML("afterbegin",goalHTML());
-  $("#rctl").insertAdjacentHTML("afterbegin",`<div>${fullTilly()}</div>`);setTimeout(()=>tLeap(document.querySelector("#rctl [data-leap]")),300);
+  /* Tilly leaps at the top, next to her bubble, so Ruth sees her even on a sideways iPad */
+  const rh=document.querySelector("#readCard .rhead");
+  if(rh){const old=rh.querySelector(":scope > svg");if(old)old.outerHTML=fullTilly();
+    try{document.getElementById("readCard").scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}
+    setTimeout(()=>tLeap(rh.querySelector("[data-leap]")),450)}
 }
 function renderSummary(first){
   const T=totalsRead();

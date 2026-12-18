@@ -776,7 +776,7 @@ act("facts", { title: "Times Facts", sub: "Split a hard fact into 5 groups and t
       check: `5 × ${b} = ${top} and ${r} × ${b} = ${bot}. Together, ${top} + ${bot} = ${t}.`,
       steps: [
         { q: `${a} × ${b} means ${a} groups of ${b}. Is it more or less than 5 × ${b}?`,
-          opts: opts(ok(`More: ${a} groups is more than 5 groups`), no(`Less`, `${a} groups of ${b} is more groups than 5 groups of ${b}, so it's more.`)),
+          opts: opts(ok(`More`), no(`Less`, `${a} groups of ${b} is more groups than 5 groups of ${b}. Is that more or less?`), no(`The same`, `Is ${a} groups the same as 5 groups?`)),
           ok: `Yes. So the answer will be more than 5 × ${b}.`, work: `more than 5 × ${b}` },
         { q: `Split ${a} into 5 and the rest: ${a} = 5 + ?`, num: r, pic: V.dots(a, b, 5), hint: "The top part of the picture has 5 rows. How many rows are in the bottom part?",
           test: v => `5 + ${v} = ${5 + v}, not ${a}.`, ok: `Yes. ${a} groups = 5 groups and ${r} more.`, work: `${a} = 5 + ${r}` },
@@ -895,7 +895,7 @@ act("story", { title: "Story Problems", sub: "Think first, pick the sign, solve,
       return {
         show: `<p class="story">${s}</p>`, q: s, ans: `${P} ${unit}`, ansLine: `${a} × ${b} = ${P}`, check: `${a} groups of ${b} is ${P}. Check: ${P} ÷ ${a} = ${b}.`,
         steps: [
-          { q: `Will the answer be more or less than ${b}?`, opts: opts(ok(`More: there are ${a} groups of ${b}`), no(`Less`, `There are ${a} groups, each with ${b}. All together, that's more than one group.`)), ok: "Yes. Equal groups put together make more.", work: `more than ${b}` },
+          { q: `Will the answer be more or less than ${b}?`, opts: opts(ok(`More`), no(`Less`, `There are ${a} groups, each with ${b}. Is all of that more or less than one group?`), no(`The same`, `There's more than one group of ${b}. Is it the same as ${b}?`)), ok: "Yes. Equal groups put together make more.", work: `more than ${b}` },
           { q: "Which sign fits the story?", opts: opts(ok("×: equal groups put together"), no("÷: split into equal groups", `Nothing is being split up. ${a} groups of ${b} are put together.`), no("+: add two amounts", `+ would only add ${a} and ${b} once. Here it's ${b}, ${a} times over.`), no("−: take away", "Nothing is taken away in this story.")),
             ok: `Yes. ${a} × ${b}.`, work: `${a} × ${b}` },
           { q: `${a} × ${b} = ?`, num: P, unit, test: v => `Count by ${b}s, ${a} times.`, ok: `Yes, ${P} ${unit}.`, work: `${a} × ${b} = ${P}` },
@@ -908,7 +908,7 @@ act("story", { title: "Story Problems", sub: "Think first, pick the sign, solve,
     return {
       show: `<p class="story">${s}</p>`, q: s, ans: `${b} ${unit}`, ansLine: `${P} ÷ ${a} = ${b}`, check: `${P} split into groups of ${a} makes ${b}. Check: ${b} × ${a} = ${P}.`,
       steps: [
-        { q: `Will the answer be more or less than ${P}?`, opts: opts(ok(`Less: ${P} gets split up`), no(`More`, `${P} is being split into equal groups, so each part is smaller than ${P}.`)), ok: "Yes. Splitting makes smaller amounts.", work: `less than ${P}` },
+        { q: `Will the answer be more or less than ${P}?`, opts: opts(ok(`Less`), no(`More`, `${P} is being split into equal groups. Is each part bigger or smaller than ${P}?`), no(`The same`, `${P} gets split up. Can one part be all of it?`)), ok: "Yes. Splitting makes smaller amounts.", work: `less than ${P}` },
         { q: "Which sign fits the story?", opts: opts(ok("÷: split into equal groups"), no("×: equal groups put together", `× would make more than ${P}. We're splitting ${P} up.`), no("−: take away", `Taking away ${a} once doesn't split all ${P}.`), no("+: add two amounts", "Nothing is added in this story.")),
           ok: `Yes. ${P} ÷ ${a}.`, work: `${P} ÷ ${a}` },
         { q: `${P} ÷ ${a} = ?`, num: b, unit, hint: `Think: ${a} × ? = ${P}`, test: v => `${a} × ${v} = ${a * v}. We need ${P}.`, ok: `Yes, ${b} ${unit}.`, work: `${P} ÷ ${a} = ${b}` },
@@ -933,8 +933,8 @@ act("twostep", { title: "Two-Step Problems", sub: "Think first, find the first p
       const s = `${who} has <b>${A} red pencils</b> and <b>${B} blue pencils</b>. ${who} shares all of them equally with <b>${k} friends</b>. How many pencils does each friend get?`;
       return { show: `<p class="story">${s}</p>`, q: s, ans: `${each} pencils`, ansLine: `(${A} + ${B}) ÷ ${k} = ${each}`, check: `${A} + ${B} = ${tot} pencils. ${tot} ÷ ${k} = ${each}. Check: ${each} × ${k} = ${tot}.`,
         steps: [
-          { q: `Will each friend get more or fewer than ${tot} pencils?`, opts: opts(ok("Fewer: the pencils get split up"), no("More", "The pencils are shared, so each friend gets just part of them.")), ok: "Yes. Sharing splits them up.", work: "fewer than all of them" },
-          { q: "What do we find first?", opts: opts(ok(`All the pencils: ${A} + ${B}`), no(`${A} ÷ ${k}`, `That shares only the red pencils. ${who} shares all of them, so put them together first.`), no(`${B} ÷ ${k}`, "That shares only the blue pencils. Put them all together first.")),
+          { q: `Will each friend get more or fewer than ${tot} pencils?`, opts: opts(ok("Fewer"), no("More", "The pencils are shared. Does each friend get all of them, or part?"), no("The same", "The pencils are shared. Can one friend get all of them?")), ok: "Yes. Sharing splits them up.", work: "fewer than all of them" },
+          { q: "What do we find first?", opts: opts(ok(`${A} + ${B} first`), no(`${A} ÷ ${k} first`, `That shares only the red pencils. ${who} shares all of them, so put them together first.`), no(`${B} ÷ ${k} first`, "That shares only the blue pencils. Put them all together first.")),
             ok: "Yes. First find how many pencils in all.", work: `${A} + ${B}` },
           { q: `${A} + ${B} = ?`, num: tot, unit: "pencils", test: v => `Let's add again: ${A} + ${B}.`, ok: `Yes, ${tot} pencils in all.`, work: `${A} + ${B} = ${tot}` },
           { q: `Now share them: ${tot} ÷ ${k} = ?`, num: each, unit: "pencils each", hint: `Think: ${k} × ? = ${tot}`, test: v => `${v} × ${k} = ${v * k}. We need ${tot}.`, ok: `Yes, ${each} pencils each.`, work: `${tot} ÷ ${k} = ${each}` }],
@@ -953,8 +953,8 @@ act("twostep", { title: "Two-Step Problems", sub: "Think first, find the first p
     const unit = { buy: "stickers", give: "beads", save: "dollars" }[kind];
     const think = { buy: [`More than ${A}`, `Fewer than ${A}`, `${who} gets more stickers, so the answer is more than ${A}.`],
       give: [`Fewer than ${A}`, `More than ${A}`, `${who} gives beads away, so fewer are left than ${A}.`],
-      save: [`Less than ${gn > 20 ? "all the money earned" : "all the money earned"}`, "More than all the money earned", `${who} spends some, so less is left than was earned.`] }[kind];
-    const first = kind === "save" ? `The money earned: ${g} × ${n}` : `The ${unit} in all the ${kind === "buy" ? "packs" : "gifts"}: ${g} × ${n}`;
+      save: ["Less than all the money earned", "More than all the money earned", `${who} spends some, so less is left than was earned.`] }[kind];
+    const first = `${g} × ${n} first`;
     const last = { buy: `${A} + ${gn}`, give: `${A} − ${gn}`, save: `${gn} − ${S}` }[kind];
     return {
       show: `<p class="story">${s}</p>`, q: s, ans: `${T} ${unit}`, ansLine: `${last} = ${T}`,
@@ -963,8 +963,8 @@ act("twostep", { title: "Two-Step Problems", sub: "Think first, find the first p
         { q: kind === "save" ? "Will the money left be more or less than all the money earned?" : `Will the answer be more or fewer than ${A}?`,
           opts: opts(ok(think[0]), no(think[1], think[2])), ok: "Yes. Keep that in mind for the end.", work: think[0].toLowerCase() },
         { q: "What do we find first?",
-          opts: opts(ok(first), no(kind === "save" ? `${n} − ${S}` : `${A} ${kind === "buy" ? "+" : "−"} ${g}`, kind === "save" ? `${n} is only one week. First find the money from all ${g} weeks.` : `${g} is the number of ${kind === "buy" ? "packs" : "friends"}, not ${unit}. First find how many ${unit} that is.`),
-            no(kind === "save" ? `${g} − ${S}` : `${A} ${kind === "buy" ? "+" : "−"} ${n}`, kind === "save" ? `${g} is the number of weeks, not dollars.` : `${n} is just one ${kind === "buy" ? "pack" : "friend's beads"}. There are ${g} of them.`)),
+          opts: opts(ok(first), no(kind === "save" ? `${n} − ${S} first` : `${A} ${kind === "buy" ? "+" : "−"} ${g} first`, kind === "save" ? `${n} is only one week. First find the money from all ${g} weeks.` : `${g} is the number of ${kind === "buy" ? "packs" : "friends"}, not ${unit}. First find how many ${unit} that is.`),
+            no(kind === "save" ? `${g} − ${S} first` : `${A} ${kind === "buy" ? "+" : "−"} ${n} first`, kind === "save" ? `${g} is the number of weeks, not dollars.` : `${n} is just one ${kind === "buy" ? "pack" : "friend's beads"}. There are ${g} of them.`)),
           ok: `Yes. ${g} × ${n} is the hidden number.`, work: `${g} × ${n}` },
         { q: `${g} × ${n} = ?`, num: gn, test: v => `Count by ${n}s, ${g} times.`, ok: `Yes, ${gn}.`, work: `${g} × ${n} = ${gn}` },
         { q: `Now finish: ${last} = ?`, num: T, unit, test: v => `Let's work it again: ${last}.`, ok: `Yes, ${T} ${unit}.`, work: `${last} = ${T}` }],
@@ -1179,7 +1179,7 @@ act("cmpfrac", { title: "Compare Fractions", sub: "What's the same? Then think a
         show: `<div class="fx"><span>${A}</span><span>?</span><span>${B}</span></div>`, q: `Compare <b>${A}</b> and <b>${B}</b>.`, ans: `${A} ${sign} ${B}`,
         check: `Both are cut into ${d} same-size pieces. ${Math.max(a, b)} pieces is more than ${Math.min(a, b)} pieces.`,
         steps: [
-          { q: `What's the same in ${A} and ${B}?`, opts: opts(ok("The bottoms: the pieces are the same size"), no("The tops", `The tops are ${a} and ${b}. They're different.`), no("Nothing", `Look at the bottom numbers: both are ${d}.`)), ok: `Yes. Both are cut into ${d} same-size pieces.`, work: `same bottom (${d})` },
+          { q: `What's the same in ${A} and ${B}?`, opts: opts(ok("The bottoms"), no("The tops", `The tops are ${a} and ${b}. They're different.`), no("Nothing", `Look at the bottom numbers: both are ${d}.`)), ok: `Yes. Both are cut into ${d} same-size pieces.`, work: `same bottom (${d})` },
           { q: "Same size pieces. Which one has more pieces?", opts: opts(ok(a > b ? A : B), no(a > b ? B : A, `${Math.min(a, b)} pieces is fewer than ${Math.max(a, b)} pieces of the same size.`)), ok: `Yes. ${Math.max(a, b)} pieces is more.`, work: `${a > b ? A : B} has more pieces` },
           { q: "Pick the one that's true.", keep: true, opts: opts(sign === "<" ? ok(`${A} < ${B}`) : no(`${A} < ${B}`, `${A} is the bigger one. The open side faces the bigger number.`), sign === ">" ? ok(`${A} > ${B}`) : no(`${A} > ${B}`, `${B} is the bigger one. The open side faces the bigger number.`), no(`${A} = ${B}`, "They have different numbers of the same pieces, so they aren't equal.")),
             ok: `Yes. ${A} ${sign} ${B}.`, work: `${A} ${sign} ${B}` }],
@@ -1192,9 +1192,9 @@ act("cmpfrac", { title: "Compare Fractions", sub: "What's the same? Then think a
       show: `<div class="fx"><span>${A}</span><span>?</span><span>${B}</span></div>`, q: `Compare <b>${A}</b> and <b>${B}</b>.`, ans: `${A} ${sign} ${B}`,
       check: `Both have ${n} ${n === 1 ? "piece" : "pieces"}. A whole cut into ${small} parts has bigger pieces than one cut into ${big} parts.`,
       steps: [
-        { q: `What's the same in ${A} and ${B}?`, opts: opts(ok(`The tops: the same number of pieces`), no("The bottoms", `The bottoms are ${d1} and ${d2}. They're different.`), no("Nothing", `Look at the tops: both are ${n}.`)), ok: `Yes. Both have ${n} ${n === 1 ? "piece" : "pieces"}.`, work: `same top (${n})` },
+        { q: `What's the same in ${A} and ${B}?`, opts: opts(ok("The tops"), no("The bottoms", `The bottoms are ${d1} and ${d2}. They're different.`), no("Nothing", `Look at the tops: both are ${n}.`)), ok: `Yes. Both have ${n} ${n === 1 ? "piece" : "pieces"}.`, work: `same top (${n})` },
         { q: "Same number of pieces. Which pieces are bigger?", hint: `Picture them:${V.bar(1, small, 240)}${V.bar(1, big, 240)}`,
-          opts: opts(ok(`1/${small}: fewer cuts make bigger pieces`), no(`1/${big}`, `${big} is a bigger number, but cutting a whole into ${big} parts makes smaller pieces.`)), ok: `Yes. 1/${small} is a bigger piece than 1/${big}.`, work: `1/${small} pieces are bigger` },
+          opts: opts(ok(`1/${small}`), no(`1/${big}`, `${big} is a bigger number, but cutting a whole into ${big} parts makes smaller pieces.`)), ok: `Yes. 1/${small} is a bigger piece than 1/${big}.`, work: `1/${small} pieces are bigger` },
         { q: "Pick the one that's true.", keep: true, opts: opts(sign === "<" ? ok(`${A} < ${B}`) : no(`${A} < ${B}`, `${A} has the bigger pieces. The open side faces the bigger number.`), sign === ">" ? ok(`${A} > ${B}`) : no(`${A} > ${B}`, `${B} has the bigger pieces. The open side faces the bigger number.`), no(`${A} = ${B}`, "Same number of pieces, but the pieces are different sizes.")),
           ok: `Yes. ${A} ${sign} ${B}.`, work: `${A} ${sign} ${B}` }],
       bads: [{ at: 1, work: `1/${big} pieces are bigger, because ${big} is bigger`, then: { 2: `${A} ${sign === "<" ? ">" : "<"} ${B}` }, ans: `${A} ${sign === "<" ? ">" : "<"} ${B}`, why: "More cuts make smaller pieces.",
@@ -1294,8 +1294,8 @@ act("graph", { title: "Bar Graphs", sub: "Read the scale, read the bars, then de
         { q: `How many for ${cats[i]}?`, num: X, test: v => `Find the top of the ${cats[i]} bar. Go straight across to the numbers. Each line is ${step}.`, ok: `Yes, ${X}.`, work: `${cats[i]}: ${X}` },
         { q: `How many for ${cats[j]}?`, num: Y, test: v => `Find the top of the ${cats[j]} bar. Go straight across to the numbers. Each line is ${step}.`, ok: `Yes, ${Y}.`, work: `${cats[j]}: ${Y}` },
         { q: more ? `"How many more" — how do we find it?` : `"In all" — how do we find it?`,
-          opts: more ? opts(ok(`Subtract: ${X} − ${Y}`), no(`Add: ${X} + ${Y}`, `Adding finds how many in all. "How many more" compares them, so we find the difference.`))
-            : opts(ok(`Add: ${X} + ${Y}`), no(`Subtract: ${X} − ${Y}`, `Subtracting compares them. "In all" puts them together.`)),
+          opts: more ? opts(ok(`${X} − ${Y}`), no(`${X} + ${Y}`, `Adding finds how many in all. "How many more" compares them, so we find the difference.`))
+            : opts(ok(`${X} + ${Y}`), no(`${X} − ${Y}`, `Subtracting compares them. "In all" puts them together.`)),
           ok: "Yes.", work: more ? `${X} − ${Y}` : `${X} + ${Y}` },
         { q: more ? `${X} − ${Y} = ?` : `${X} + ${Y} = ?`, num: ans, test: v => `Let's work it out again.`, ok: `Yes, ${ans}.`, work: more ? `${X} − ${Y} = ${ans}` : `${X} + ${Y} = ${ans}` }],
       bads: [{ at: 0, work: "scale: 1s", then: { 1: `${cats[i]}: ${X / step}`, 2: `${cats[j]}: ${Y / step}`, 4: more ? `${X / step} − ${Y / step} = ${(X - Y) / step}` : `${X / step} + ${Y / step} = ${(X + Y) / step}` }, ans: `${ans / step}`, why: "The lines count by the numbers on the side.",
@@ -1320,7 +1320,7 @@ act("area", { title: "Area", sub: "Area is the squares inside. Rows times how ma
       show: `<p class="story">What is the area of the rectangle?</p>${pic}`, q: `What is the area of a rectangle <b>${w}</b> across and <b>${h}</b> down?`, ans: `${A} ${u}`, ansLine: `${h} × ${w} = ${A}`,
       check: `${h} rows with ${w} in each row is ${h} × ${w} = ${A} squares.`,
       steps: [
-        { q: "What does area measure?", opts: opts(ok("How many squares cover the inside"), no("How far it is around the edge", "That's perimeter. Area counts the squares inside."), no("How tall it is", "That's just one side. Area counts all the squares inside.")),
+        { q: "What does area measure?", opts: opts(ok("How many squares cover the inside"), no("How far it is around the edge", "That's perimeter. Area counts the squares inside."), no("How tall it is from top to bottom", "That's just one side. Area counts all the squares inside.")),
           ok: "Yes. We count the squares inside.", work: "area = squares inside" },
         { q: "How many rows are there, going down?", num: h, test: v => level === "easy" ? "Count the rows from top to bottom." : "The side going down tells how many rows fit.", ok: `Yes, ${h} rows.`, work: `${h} rows` },
         { q: "How many squares are in each row?", num: w, test: v => level === "easy" ? "Count the squares in just the top row." : "The side going across tells how many squares fit in each row.", ok: `Yes, ${w} in each row.`, work: `${w} in each row` },
@@ -1345,7 +1345,7 @@ act("lshape", { title: "Area of Odd Shapes", sub: "Split it into rectangles, fin
       show: `<p class="story">Find the area of the whole shape. All sides are in feet.</p>${V.ell(A, B)}`, q: `An L shape is made of rectangle <b>A (${A.w} by ${A.h})</b> and rectangle <b>B (${B.w} by ${B.h})</b>. What is its area?`,
       ans: `${T} square feet`, ansLine: `${a} + ${b} = ${T}`, check: `A is ${A.w} × ${A.h} = ${a}. B is ${B.w} × ${B.h} = ${b}. Together ${a} + ${b} = ${T}.`,
       steps: [
-        { q: "How can we find the area of this shape?", opts: opts(ok("Find the area of A and of B, then add"), no(`Multiply the longest sides: ${W} × ${H}`, "That makes one big rectangle. It fills in the empty corner too, so it would be too big."), no("Add all the side numbers", "That's like perimeter. Area counts the squares inside.")),
+        { q: "How can we find the area of this shape?", opts: opts(ok("Find A and B, then add them"), no(`Multiply the long sides: ${W} × ${H}`, "That makes one big rectangle. It fills in the empty corner too, so it would be too big."), no("Add up all the side numbers", "That's like perimeter. Area counts the squares inside.")),
           ok: "Yes. Two rectangles, then add.", work: "area of A + area of B" },
         { q: `Part A is ${A.w} by ${A.h}. What is its area?`, num: a, unit: "square feet", test: v => `${A.h} rows with ${A.w} in each: ${A.h} × ${A.w}.`, ok: `Yes, ${a}.`, work: `A: ${A.w} × ${A.h} = ${a}` },
         { q: `Part B is ${B.w} by ${B.h}. What is its area?`, num: b, unit: "square feet", test: v => `${B.h} rows with ${B.w} in each: ${B.h} × ${B.w}.`, ok: `Yes, ${b}.`, work: `B: ${B.w} × ${B.h} = ${b}` },
@@ -1369,7 +1369,7 @@ act("perim", { title: "Perimeter", sub: "Perimeter is the distance around the ed
       show: `<p class="story">What is the perimeter of the rectangle?</p>${V.rect(w, h, `${w} ${u}`, `${h} ${u}`, "", false)}`, q: `What is the perimeter of a rectangle <b>${w} ${u}</b> by <b>${h} ${u}</b>?`,
       ans: `${P} ${u}`, ansLine: `${w} + ${h} + ${w} + ${h} = ${P}`, check: `Walk around: ${w} + ${h} + ${w} + ${h} = ${P} ${u}.`,
       steps: [
-        { q: "What does perimeter measure?", opts: opts(ok("The distance all the way around the edge"), no("How many squares cover the inside", "That's area. Perimeter is the edge.")), ok: "Yes. We walk around the edge.", work: "perimeter = around the edge" },
+        { q: "What does perimeter measure?", opts: opts(ok("The distance around the edge"), no("The squares inside the shape", "That's area. Perimeter is the edge."), no("How tall the shape is", "That's just one side. Perimeter goes all the way around.")), ok: "Yes. We walk around the edge.", work: "perimeter = around the edge" },
         { q: "Only 2 sides are labeled. What are all 4 sides?", opts: opts(ok(`${w}, ${h}, ${w}, ${h}`), no(`${w} and ${h} only`, "A rectangle has 4 sides. The sides across from each other are the same length."), no(`${w}, ${w}, ${w}, ${w}`, "Only a square has 4 sides the same. This rectangle has two lengths.")),
           ok: `Yes. Sides across from each other match.`, work: `${w}, ${h}, ${w}, ${h}` },
         { q: `${w} + ${h} + ${w} + ${h} = ?`, num: P, unit: u, hint: `Add the two different sides first. Then double it.`, test: v => v === w + h ? "That's only 2 sides. Walk all the way around: 4 sides." : v === w * h ? "That's the area. Perimeter adds the sides." : "Let's add all 4 sides again.", ok: `Yes, ${P} ${u}.`, work: `${w} + ${h} + ${w} + ${h} = ${P}` }],
@@ -2447,6 +2447,14 @@ new MutationObserver(() => setTimeout(() => {
   .fullt svg{width:100%;height:100%}
   .tw-tilly svg{width:100%;height:100%}
   @media (prefers-reduced-motion: reduce){.twirl{animation:none}}
+  .gpop{position:fixed;left:50%;top:max(14px, env(safe-area-inset-top, 0px));transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:14px;
+        background:#FFF1CF;border:3px solid #F4B740;border-radius:22px;padding:10px 20px 10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);
+        font-family:var(--font-display);color:#2B2B3A;animation:gpopin .35s ease-out;max-width:92vw}
+  .gpop.out{opacity:0;transform:translateX(-50%) translateY(-12px);transition:opacity .45s,transform .45s}
+  .gpop .fullt{width:64px;height:112px}
+  .gpop .st{font-size:30px;letter-spacing:2px;line-height:1.1}
+  .gpop .msg{font-size:20px;font-weight:600}
+  @keyframes gpopin{from{opacity:0;transform:translateX(-50%) translateY(-16px) scale(.9)}to{opacity:1;transform:translateX(-50%)}}
   .gface.dance{animation:gdance .7s}
   @keyframes gdance{25%{transform:rotate(-12deg) translateY(-6px)}50%{transform:rotate(12deg) translateY(-10px)}75%{transform:rotate(-6deg)}}`;
   document.head.appendChild(st);
@@ -2527,6 +2535,19 @@ function gStarsFor(p) {
   const s = Object.values(p.steps || {}), slips = s.reduce((a, x) => a + (x.miss || 0) + (x.hints || 0) + (x.fast ? 1 : 0), 0);
   return slips === 0 ? 3 : slips === 1 ? 2 : 1;
 }
+/* a pop-up at the top of the screen, so she always sees Tilly twirl next to her stars */
+function gPop(n, newB) {
+  document.querySelectorAll(".gpop").forEach(x => x.remove());
+  const msg = n === 3 ? "Perfect first try!" : n === 2 ? "Nice work!" : "You finished it!";
+  const d = el(`<div class="gpop" role="status"><span class="twirlbox"><span class="fullt" data-twirl>${tillyFull}</span></span>
+    <div><div class="st">${"⭐".repeat(n)}</div><div class="msg">+${n} ${n === 1 ? "star" : "stars"}. ${msg}</div>
+    ${newB.map(b => `<div class="msg" style="color:#7B68D9">${b.e} New badge: ${b.t}!</div>`).join("")}</div></div>`);
+  document.body.appendChild(d);
+  d.onclick = () => d.remove();
+  setTimeout(() => gTwirl(d.querySelector("[data-twirl]")), 250);
+  setTimeout(() => gTwirl(d.querySelector("[data-twirl]")), 1700);
+  setTimeout(() => { d.classList.add("out"); setTimeout(() => d.remove(), 500); }, newB.length ? 4200 : 3400);
+}
 function gWinLine(n, newB) {
   const msg = n === 3 ? "Perfect first try!" : n === 2 ? "Nice work!" : "You finished it!";
   return `<div class="starwin"><span class="twirlbox"><span class="tw-tilly" data-twirl>${tillyFull}</span></span><span>${"⭐".repeat(n)}</span><span>+${n} ${n === 1 ? "star" : "stars"}. ${msg}</span></div>
@@ -2537,7 +2558,7 @@ function gWinLine(n, newB) {
   aD(P, fb);
   if (P._starred) return; P._starred = true;
   const n = gStarsFor(curProb); G.setMax += 3; const nb = gAdd(n, true);
-  fb.insertAdjacentHTML("afterbegin", gWinLine(n, nb)); setTimeout(() => gTwirl(fb.querySelector("[data-twirl]")), 60);
+  fb.insertAdjacentHTML("afterbegin", gWinLine(n, nb)); setTimeout(() => gTwirl(fb.querySelector("[data-twirl]")), 60); gPop(n, nb);
   gCount(P);   /* it counts the moment she finishes: today's goal, waking Tilly and her set, even if she taps Home next */
   if (n === 3 || nb.length) gBurst(n === 3 ? 14 : 22);
 }; }
@@ -2545,7 +2566,7 @@ function gWinLine(n, newB) {
 { const pN = pipNextRow; pipNextRow = function () {
   const fresh = state.pp && !state.pp.counted, n = fresh ? gStarsFor(curProb) : 0;
   const row = pN();
-  if (fresh) { const nb = gAdd(n); const w = el(`<div>${gWinLine(n, nb)}</div>`); row.prepend(w); setTimeout(() => gTwirl(w.querySelector("[data-twirl]")), 60); if (n === 3 || nb.length) gBurst(n === 3 ? 14 : 22); }
+  if (fresh) { const nb = gAdd(n); const w = el(`<div>${gWinLine(n, nb)}</div>`); row.prepend(w); setTimeout(() => gTwirl(w.querySelector("[data-twirl]")), 60); gPop(n, nb); if (n === 3 || nb.length) gBurst(n === 3 ? 14 : 22); }
   return row;
 }; }
 
@@ -2684,6 +2705,44 @@ function twEnd() {
     if (h) stage.prepend(h); if (r) stage.prepend(r.closest("section") || r);
   }
 }; }
+
+/* ---------- One wrong answer in a set (Dec 18): she goes Home and that set starts over at 0.
+   Regular activities only. Help Tilly and the Twirl Challenge work as before. Hints are OK. ---------- */
+(() => { const st = document.createElement("style"); st.textContent = `
+  .gwrap{position:fixed;inset:0;background:rgba(43,43,58,.35);display:grid;place-items:center;z-index:96;padding:16px}
+  .gwcard{background:#fff;color:#2B2B3A;border-radius:22px;max-width:440px;width:100%;padding:20px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.2);animation:gpopin2 .3s ease-out}
+  .gwcard h2{font-family:var(--font-display);margin:6px 0 4px}
+  .gwcard .face{width:76px;height:76px;margin:0 auto}
+  .gwcard .face svg{width:100%;height:100%}
+  @keyframes gpopin2{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}`; document.head.appendChild(st); })();
+let gResetPending = false;
+new MutationObserver(muts => {
+  const k = state.section, set = selfState.set;
+  if (gResetPending || !k || !set || set.key !== k || !SELF_KEYS.includes(k) || state.onBreak || Date.now() - lastPress > 1500) return;
+  for (const m of muts) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    const look = n.matches(".note.look") ? n : n.querySelector(".note.look");
+    if (!look || /^(Type a number first|Tap the line to put your dot)/.test(look.textContent.trim())) continue;
+    gResetPending = true;
+    setTimeout(() => {
+      const t = (HOME_TILES.find(x => x[0] === k) || [k, "this activity"])[1], had = set.n;
+      const w = el(`<div class="gwrap" role="dialog" aria-modal="true"><div class="gwcard">
+        <div class="face">${pipFace}</div>
+        <h2>Oops! That one wasn't right.</h2>
+        <p style="margin:0">The rule is: one wrong answer, and the set starts over.${had ? ` Your ${had} done ${had === 1 ? "goes" : "go"} back to 0.` : ""} Let's start ${t} fresh!</p>
+        <p class="sub" style="margin:8px 0 0">Go slow and check each answer. Hints are OK!</p>
+        <button class="primary" type="button" style="margin-top:14px">🏠 Back to Home</button></div></div>`);
+      document.body.appendChild(w);
+      w.querySelector("button").onclick = () => {
+        w.remove(); gResetPending = false;
+        if (selfState.set && selfState.set.key === k) { selfState.set.n = 0; saveSelf(); }
+        G.setStars = 0; G.setMax = 0; gSave();
+        state.section = null; state.step = 0; render();
+      };
+    }, 1000);
+    return;
+  }
+}).observe(stage, { childList: true, subtree: true });
 
 render();
 </script>

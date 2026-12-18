@@ -416,7 +416,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-18hh';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-18kb';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1772,6 +1772,10 @@ function normalizeMain(d){
     addLight(m);
     m.forEach(t=>{ if(/^lt_/.test(t.id) && t.on==='break') t.on='notsat'; });
     c.v = 76;
+  }
+  if(c.v < 77){                       // Bekah's Bathroom Wipe-Down is the kids' bathroom, toilet included
+    (c.tags.mech||[]).forEach(t=>{ if(t.id==='lt_bath'){ t.name="Kids' Bathroom Wipe-Down"; t.sub='Sink, counter, mirror & toilet'; } });
+    c.v = 77;
   }
   return c;
 }

@@ -2435,6 +2435,16 @@ new MutationObserver(() => setTimeout(() => {
   .twdots i.t{background:var(--lav-l);border-color:var(--lav)}
   .twdots i.now{border-color:var(--ink)}
   .gface{width:84px;height:84px;margin:0 auto}
+  .twirlbox{perspective:400px;display:inline-block;position:relative}
+  .twirl{animation:gtwirl 1.2s ease-in-out}
+  @keyframes gtwirl{0%{transform:rotateY(0) translateY(0)}20%{transform:rotateY(120deg) translateY(-8px)}50%{transform:rotateY(400deg) translateY(-16px) scale(1.06)}80%{transform:rotateY(680deg) translateY(-6px)}100%{transform:rotateY(720deg) translateY(0)}}
+  .twirlbox.sparkle::before,.twirlbox.sparkle::after{content:"✨";position:absolute;font-size:20px;animation:gspark 1.2s ease-out forwards;pointer-events:none}
+  .twirlbox.sparkle::before{left:-14px;top:6px}
+  .twirlbox.sparkle::after{right:-14px;top:-4px;animation-delay:.25s}
+  @keyframes gspark{0%{opacity:0;transform:scale(.4)}40%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(.6) translateY(-14px)}}
+  .tw-tilly{width:46px;height:46px;flex:0 0 46px}
+  .tw-tilly svg{width:100%;height:100%}
+  @media (prefers-reduced-motion: reduce){.twirl{animation:none}}
   .gface.dance{animation:gdance .7s}
   @keyframes gdance{25%{transform:rotate(-12deg) translateY(-6px)}50%{transform:rotate(12deg) translateY(-10px)}75%{transform:rotate(-6deg)}}`;
   document.head.appendChild(st);
@@ -2464,6 +2474,12 @@ function gBurst(n = 22) {
     document.body.appendChild(s); setTimeout(() => s.remove(), 1500);
   }
 }
+function gTwirl(node) {
+  if (!node) return; const box = node.closest(".twirlbox") || node;
+  node.classList.remove("twirl"); box.classList.remove("sparkle"); void node.offsetWidth;
+  node.classList.add("twirl"); box.classList.add("sparkle");
+  setTimeout(() => { node.classList.remove("twirl"); box.classList.remove("sparkle"); }, 1300);
+}
 function gAdd(n, inSet) {
   const before = G.stars; G.stars += n; if (inSet) G.setStars += n; gSave();
   const c = document.getElementById("starCount"); if (c) c.textContent = G.stars;
@@ -2478,7 +2494,7 @@ function gStarsFor(p) {
 }
 function gWinLine(n, newB) {
   const msg = n === 3 ? "Perfect first try!" : n === 2 ? "Nice work!" : "You finished it!";
-  return `<div class="starwin"><span>${"⭐".repeat(n)}</span><span>+${n} ${n === 1 ? "star" : "stars"}. ${msg}</span></div>
+  return `<div class="starwin"><span class="twirlbox"><span class="tw-tilly" data-twirl>${pipFace}</span></span><span>${"⭐".repeat(n)}</span><span>+${n} ${n === 1 ? "star" : "stars"}. ${msg}</span></div>
     ${newB.map(b => `<div class="gbadge got" style="display:inline-flex;margin-top:8px"><span class="e">${b.e}</span>New badge: ${b.t}!</div>`).join(" ")}`;
 }
 /* stars when she finishes a problem on her own */
@@ -2486,23 +2502,24 @@ function gWinLine(n, newB) {
   aD(P, fb);
   if (P._starred) return; P._starred = true;
   const n = gStarsFor(curProb); G.setMax += 3; const nb = gAdd(n, true);
-  fb.insertAdjacentHTML("afterbegin", gWinLine(n, nb));
+  fb.insertAdjacentHTML("afterbegin", gWinLine(n, nb)); setTimeout(() => gTwirl(fb.querySelector("[data-twirl]")), 60);
   if (n === 3 || nb.length) gBurst(n === 3 ? 14 : 22);
 }; }
 /* stars when she finishes a Help Tilly problem */
 { const pN = pipNextRow; pipNextRow = function () {
   const fresh = state.pp && !state.pp.counted, n = fresh ? gStarsFor(curProb) : 0;
   const row = pN();
-  if (fresh) { const nb = gAdd(n); const w = el(`<div>${gWinLine(n, nb)}</div>`); row.prepend(w); if (n === 3 || nb.length) gBurst(n === 3 ? 14 : 22); }
+  if (fresh) { const nb = gAdd(n); const w = el(`<div>${gWinLine(n, nb)}</div>`); row.prepend(w); setTimeout(() => gTwirl(w.querySelector("[data-twirl]")), 60); if (n === 3 || nb.length) gBurst(n === 3 ? 14 : 22); }
   return row;
 }; }
 
 /* home: Tilly says hi, the Twirl Challenge, and her badges */
 { const rH = renderHome; renderHome = function () {
-  const hero = el(`<section class="ghero"><div class="face">${pipFace}</div><div>
+  const hero = el(`<section class="ghero"><div class="twirlbox"><div class="face" data-twirl title="Tap me!">${pipFace}</div></div><div>
       <h2>Hi Ruth! I'm Tilly! 🩰</h2>
       <p>Let's dance through some math! Every problem earns stars. Get it right on the first try for ⭐⭐⭐!</p></div></section>`);
   stage.appendChild(hero);
+  const hf = hero.querySelector("[data-twirl]"); hf.style.cursor = "pointer"; hf.onclick = () => gTwirl(hf); setTimeout(() => gTwirl(hf), 400);
   rH();
   const next = GBADGES.find(b => G.stars < b.n), prev = [...GBADGES].reverse().find(b => G.stars >= b.n);
   const lo = prev ? prev.n : 0, pct = next ? Math.round((G.stars - lo) / (next.n - lo) * 100) : 100;
@@ -2575,7 +2592,7 @@ function renderTwirl() {
   const Q = TW.qs[TW.i];
   const c = el(`<section class="card">
     <div class="twdots">${TW.qs.map((_, i) => `<i class="${i < TW.i ? (TW.firsts[i] ? "r" : "t") : i === TW.i ? "now" : ""}"></i>`).join("")}</div>
-    <div class="gface" id="twFace">${pipFace}</div>
+    <div style="text-align:center"><span class="twirlbox"><span class="gface" id="twFace" style="display:block">${pipFace}</span></span></div>
     <p class="sub" style="text-align:center;margin:0">Question ${TW.i + 1} of 10</p>
     <div class="twq" style="${Q.small ? "font-size:1.6rem" : ""}">${Q.q}${Q.sub ? `<div style="font-size:2rem">${Q.sub}</div>` : ""}</div>
     <div class="twopts">${Q.opts.map(o => `<button type="button">${o}</button>`).join("")}</div>
@@ -2587,15 +2604,24 @@ function renderTwirl() {
     if (b.textContent === Q.ans) {
       const first = !TW.tried; TW.firsts[TW.i] = first;
       b.classList.add("right"); c.querySelectorAll(".twopts button").forEach(x => x.disabled = true);
-      const f = c.querySelector("#twFace"); f.classList.remove("dance"); void f.offsetWidth; f.classList.add("dance");
-      if (first) gAdd(1);
-      c.querySelector("#twfb").innerHTML = `<b style="font-family:var(--font-display);font-size:1.3rem">${first ? pick(["Yes! ⭐", "Twirl! ⭐", "You got it! ⭐", "Ta-da! ⭐"]) : "Yes! You fixed it."}</b>`;
-      setTimeout(() => { TW.i++; render(); }, 900);
+      gTwirl(c.querySelector("#twFace"));
+      if (first) { gAdd(1); TW.clean = (TW.clean || 0) + 1; }
+      const counted = first && TW.clean % 3 === 0;
+      if (counted) twCount();
+      c.querySelector("#twfb").innerHTML = `<b style="font-family:var(--font-display);font-size:1.3rem">${first ? pick(["Yes! ⭐", "Twirl! ⭐", "You got it! ⭐", "Ta-da! ⭐"]) : "Yes! You fixed it."}</b>${counted ? `<div class="sub" style="margin-top:4px">🎯 3 right! That counts as 1 problem toward your goal and toward waking Tilly.</div>` : ""}`;
+      setTimeout(() => { TW.i++; render(); }, counted ? 1800 : 1300);
     } else {
       TW.tried = true; b.classList.add("tried"); b.disabled = true;
       c.querySelector("#twfb").innerHTML = `<span>Not that one. Check it again and pick another.</span>`;
     }
   });
+}
+sections.twirl = { title: "Twirl Challenge", sub: "10 quick questions. No hints. Do your best!", steps: ["Twirl"] };
+function twCount() {
+  const now = Date.now();
+  curProb = { t0: now, day: dayKey(), sec: "twirl", topic: null, label: "Twirl Challenge: 3 questions right on the first try", time: 15, steps: { Twirl: { miss: 0, hints: 0, sec: 15, order: 1 } } };
+  state.solved.twirl = (state.solved.twirl || 0) + 1; save();
+  curProb = null;
 }
 function twEnd() {
   const right = TW.firsts.filter(Boolean).length, newBest = G.best == null || right > G.best;
@@ -2604,13 +2630,14 @@ function twEnd() {
   const msg = right >= 9 ? "Ta-da! A perfect pirouette!" : right >= 7 ? "Great twirling, Ruth!" : right >= 5 ? "You're getting stronger!" : "Even ballerinas wobble. Try again next time!";
   if (right >= 7) setTimeout(() => gBurst(), 150);
   const c = el(`<section class="card gresult">
-    <div class="big">${big}</div><h2>${msg}</h2>
+    <div class="twirlbox"><span class="gface" data-twirl style="display:block">${pipFace}</span></div><div class="big">${big}</div><h2>${msg}</h2>
     <p style="margin:0">You got <b>${right} / 10</b> on the first try${newBest ? " · New best! 🎉" : ""}</p>
+    ${Math.floor(right / 3) ? `<p class="sub" style="margin:4px 0 0">🎯 That counted as ${Math.floor(right / 3)} ${Math.floor(right / 3) === 1 ? "problem" : "problems"} toward your goal and toward waking Tilly.</p>` : ""}
     <div class="gstars">${"⭐".repeat(right)}</div>
     <p class="sub" style="margin:0">+${right} stars · ${G.stars} in all</p>
     <div class="row" style="margin-top:14px"><button class="primary" type="button" id="twHome">🏠 Home</button></div>
   </section>`);
-  stage.appendChild(c);
+  stage.appendChild(c); setTimeout(() => gTwirl(c.querySelector("[data-twirl]")), 300);
   c.querySelector("#twHome").onclick = () => { state.section = null; state.step = 0; render(); };
 }
 { const rT = render; render = function () {

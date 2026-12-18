@@ -416,7 +416,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-18kb';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-18ml';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -1776,6 +1776,13 @@ function normalizeMain(d){
   if(c.v < 77){                       // Bekah's Bathroom Wipe-Down is the kids' bathroom, toilet included
     (c.tags.mech||[]).forEach(t=>{ if(t.id==='lt_bath'){ t.name="Kids' Bathroom Wipe-Down"; t.sub='Sink, counter, mirror & toilet'; } });
     c.v = 77;
+  }
+  if(c.v < 78){                       // Bekah: sweeping and dusting cover the whole main level
+    (c.tags.mech||[]).forEach(t=>{
+      if(t.id==='lt_sweep'){ t.name='Sweep Main Level Floors'; t.sub='Every room on the main level'; }
+      if(t.id==='lt_dust'){ t.name='Dust Main Level'; t.sub='Shelves, tables & surfaces in every room on the main level'; }
+    });
+    c.v = 78;
   }
   return c;
 }

@@ -273,6 +273,7 @@ table.log td,table.log th{text-align:left;padding:5px 6px;border-bottom:1px soli
     <button class="mode" data-go="challenge"><div class="ic">🏆</div><h3>Big Challenge</h3><p>10 mixed questions. No hints until you answer. How many can you get?</p><div class="meta" id="metaCh">Best score: —</div></button>
   </div>
   <h2 class="sec-title fred">My Badges</h2>
+  <div id="nextBadge"></div>
   <div class="badges" id="badges"></div>
   <details class="parent">
     <summary>🔒 For grown-ups</summary>
@@ -456,9 +457,26 @@ function speakBtn(t){return canSpeak?`<button class="speak" data-say="${esc(t).r
 
 const BADGES=[
  {n:5,e:"🔎",t:"Clue Rookie"},{n:25,e:"🕵️‍♀️",t:"Junior Detective"},{n:60,e:"🧠",t:"Context Clue Pro"},
- {n:100,e:"🏅",t:"Super Sleuth"},{n:175,e:"🚀",t:"IREAD Ready"},{n:250,e:"👑",t:"Word Queen"}];
+ {n:100,e:"🏅",t:"Super Sleuth"},{n:175,e:"🚀",t:"IREAD Ready"},{n:250,e:"👑",t:"Word Queen"},
+ /* Dec 18: Ruth earned all of the first six, so here are more */
+ {n:350,e:"🪄",t:"Word Wizard"},{n:475,e:"🩰",t:"Book Ballerina"},{n:625,e:"🌟",t:"Story Star"},
+ {n:800,e:"🏆",t:"Clue Champion"},{n:1000,e:"🎆",t:"1,000-Star Reader"},{n:1250,e:"🧩",t:"Puzzle Master"},
+ {n:1500,e:"📚",t:"Dictionary Dynamo"},{n:1800,e:"🍎",t:"Tilly's Best Teacher"},{n:2200,e:"💃",t:"Prima Ballerina"},
+ {n:2600,e:"🥇",t:"Golden Reader"},{n:3000,e:"💎",t:"Reading Royalty"}];
 
-function addStars(n){S.stars+=n;save();$("#starCount").textContent=S.stars;const p=$(".pill");p.classList.remove("shake");void p.offsetWidth;p.classList.add("shake")}
+function renderNextBadge(){const el=$("#nextBadge");if(!el)return;
+  const nx=BADGES.find(b=>S.stars<b.n);
+  if(!nx){el.innerHTML=`<div class="goal done"><span><b>👑 You earned every badge!</b> Amazing reading, Ruth!</span></div>`;return}
+  const prev=[...BADGES].reverse().find(b=>S.stars>=b.n),lo=prev?prev.n:0,pct=Math.round(100*(S.stars-lo)/(nx.n-lo));
+  el.innerHTML=`<div class="goal" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b>Next badge:</b> <span style="font-size:22px">${nx.e}</span> ${nx.t}</span><span><b>${nx.n-S.stars}</b> more ⭐ to go</span></div>
+    <div class="progress" style="margin-top:8px"><i style="width:${pct}%;background:var(--lav)"></i></div></div>`}
+/* popups take turns: one at a time */
+const POPQ=[];function openPop(d){if(document.querySelector(".woke")){POPQ.push(d);return}document.body.appendChild(d);burst()}
+function closePop(d){d.remove();const n=POPQ.shift();if(n)setTimeout(()=>openPop(n),250)}
+function badgePop(b){const d=document.createElement("div");d.className="woke";
+  d.innerHTML=`<div class="card" style="text-align:center;max-width:400px"><div style="font-size:72px;line-height:1">${b.e}</div><h2 class="fred">New badge: ${b.t}!</h2><p>You have <b>${S.stars}</b> stars. Tilly is doing a happy spin for you, Ruth! 🩰</p><div class="actions" style="justify-content:center"><button class="btn lav" type="button">Yay!</button></div></div>`;
+  d.querySelector("button").onclick=()=>closePop(d);openPop(d)}
+function addStars(n){const before=S.stars;S.stars+=n;save();{const nb=BADGES.filter(b=>before<b.n&&S.stars>=b.n).pop();if(nb)setTimeout(()=>badgePop(nb),700)}$("#starCount").textContent=S.stars;const p=$(".pill");p.classList.remove("shake");void p.offsetWidth;p.classList.add("shake")}
 
 /* ---------------- NAV ---------------- */
 function show(id){if(typeof LS!=="undefined"&&LS){LS.on=false;try{LS.rec.stop()}catch(e){}LS=null}document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+id));$("#homeBtn").style.display=id==="home"?"none":"";window.scrollTo({top:0,behavior:"smooth"});try{speechSynthesis.cancel()}catch(e){}}
@@ -490,6 +508,7 @@ function renderHome(){
   $("#metaPas").textContent="4 passages per round"+(S.pas[1]?" · "+pct(S.pas):"");
   $("#metaCh").textContent="Best score: "+(S.best==null?"—":S.best+" / 10");
   renderLog();renderHelpParent();paintBat();
+  renderNextBadge();
   $("#badges").innerHTML=BADGES.map(b=>`<div class="badge ${S.stars>=b.n?"got":""}"><span class="e">${b.e}</span>${b.t}<span style="font-weight:400;opacity:.8">· ${b.n}⭐</span></div>`).join("");
 }
 function renderLearn(){
@@ -958,8 +977,7 @@ function paintBat(){const b=$("#bat");if(!b)return;const R_=rule(),p=Math.min(S.
 }
 function showWoke(){const R_=rule(),t=S.tok,more=t>R_.pip;const d=document.createElement("div");d.className="woke";
   d.innerHTML=`<div class="card" style="text-align:center;max-width:420px"><div class="wface">${TILLY_SVG()}</div><h2 class="fred">${more?"You earned another Help Tilly problem!":"Tilly is ready to dance again! 🩰"}</h2><p>You earned ${R_.pip} Help Tilly ${R_.pip===1?"problem":"problems"}. You have <b>${t}</b> saved now. Tilly will wait until you're ready.</p><div class="actions" style="justify-content:center"><button class="btn ghost" id="wk1">Keep going</button><button class="btn lav" id="wk2">Help Tilly now</button></div></div>`;
-  document.body.appendChild(d);burst();
-  d.querySelector("#wk1").onclick=()=>d.remove();d.querySelector("#wk2").onclick=()=>{d.remove();go("help")};
+  d.querySelector("#wk1").onclick=()=>closePop(d);d.querySelector("#wk2").onclick=()=>{closePop(d);go("help")};openPop(d);
 }
 let HT=null;
 function startHelp(){

@@ -4573,6 +4573,13 @@ function fofCheck() {
 
 /* ---------- mixed number × whole number (split it: wholes, then pieces, then add) ---------- */
 function makeMixw(level) {
+  if (level === "simp") for (let i = 0; i < 5000; i++) {
+    const d = pick([4, 6, 8, 9, 10, 12]), n = rint(1, d - 1), W = rint(1, 6), w = rint(2, 9);
+    if (gcd(n, d) !== 1) continue;
+    const p = n * w, extra = Math.floor(p / d), r = p % d, g = gcd(r, d);
+    if (r === 0 || g === 1 || extra === 0) continue;
+    return { level, W, n, d, w, p, extra, r, g, rs: r / g, ds: d / g, A: W * w + extra, phase: 0 };
+  }
   for (let i = 0; i < 5000; i++) {
     const d = level === "small" ? rint(2, 6) : rint(3, 10), n = rint(1, d - 1);
     const W = level === "small" ? rint(1, 4) : rint(2, 9), w = level === "small" ? rint(2, 5) : rint(3, 9);
@@ -4600,6 +4607,7 @@ function mwPick() {
     <div class="choices">
       <button class="home-pick" type="button" data-l="small"><strong>Smaller numbers</strong><span>Like 2 1/3 × 5</span></button>
       <button class="home-pick" type="button" data-l="big"><strong>Bigger numbers</strong><span>Like 6 3/8 × 7</span></button>
+      <button class="home-pick" type="button" data-l="simp"><strong>Simplify too</strong><span>Like 8 × 1 9/10</span></button>
     </div>
   </section>`);
   stage.appendChild(c);
@@ -4674,8 +4682,33 @@ function mwWhole() {
   input.focus();
 }
 
+function mwSimp() {
+  const m = state.mw, half = m.g > 2 && m.g % 2 === 0 && m.r % 2 === 0 ? [`${m.r / 2}/${m.d / 2}`, false, "Good start, but can you still divide both by the same number? Keep going until you can't."] : null;
+  const c = el(`<section class="card">
+    ${mwProb(m)}
+    <h2>${m.p}/${m.d} = ${m.extra} ${m.r}/${m.d}. Now simplify ${m.r}/${m.d}.</h2>
+    <div class="fx" style="font-size:1.4rem">${FR(m.r, m.d)}<span>=</span>${FR("?", "?")}</div>
+    <p class="sub" style="margin:0">Find a number that divides the top and the bottom.</p>
+    <div class="choices" id="sch"></div>
+    <div id="fb"></div>
+  </section>`);
+  stage.appendChild(c);
+  const fb = c.querySelector("#fb"), box = c.querySelector("#sch");
+  cShuffle([[`${m.rs}/${m.ds}`, true], [`${m.r}/${m.ds}`, false, `You divided the bottom by ${m.g} but not the top. Whatever you do to the bottom, do to the top too.`],
+            [`${m.rs}/${m.d}`, false, `You divided the top by ${m.g} but not the bottom. Do the same to both.`], half].filter(Boolean)).forEach(([t, right, why]) => {
+    const b = el(`<button type="button">${t}</button>`);
+    b.onclick = () => {
+      if (!right) { fb.innerHTML = `<div class="note look">${why}</div>`; return; }
+      box.querySelectorAll("button").forEach(x => x.disabled = x !== b); b.classList.add("picked");
+      fb.innerHTML = `<div class="note ok">Yes! ${m.r} ÷ ${m.g} = ${m.rs} and ${m.d} ÷ ${m.g} = ${m.ds}. Same amount, bigger pieces.</div>`;
+      fb.appendChild(nextBtn(() => { state.step = 4; render(); }));
+    };
+    box.appendChild(b);
+  });
+}
 function mwPiece() {
   const m = state.mw, k = m.phase;
+  if (k === 2) return mwSimp();
   const pieces = `<div class="bar-track" style="gap:4px">${Array.from({ length: m.w }, () => `<i style="width:auto;min-width:44px;height:38px;padding:0 6px">${m.n}/${m.d}</i>`).join("")}</div>`;
   const ask = k === 0
     ? { q: `Now the pieces: ${m.n}/${m.d} × ${m.w}. How many ${m.d === 2 ? "halves" : `${m.d}ths`} is that?`, pre: `${FR(m.n, m.d)}<span>×</span><span>${m.w}</span><span>=</span>${FR("?", m.d)}`, ans: m.p, label: `${m.n} × ${m.w} =` }
@@ -4708,6 +4741,7 @@ function mwPiece() {
     const v = Number(input.value);
     if (v === ask.ans) {
       if (k === 0 && m.p >= m.d) { m.phase = 1; render(); return; }
+      if (k === 1 && m.g > 1) { m.phase = 2; render(); return; }
       state.step = 4; render(); return;
     }
     if (k === 0) fb.innerHTML = v === m.n
@@ -4721,7 +4755,7 @@ function mwPiece() {
 }
 
 function mwAdd() {
-  const m = state.mw, base = m.W * m.w;
+  const m0 = state.mw, m = m0.g > 1 ? Object.assign({}, m0, { r: m0.rs, d: m0.ds }) : m0, base = m.W * m.w;
   const part = m.extra ? MX(m.extra, m.r, m.d) : FR(m.r, m.d);
   const c = el(`<section class="card">
     ${mwProb(m)}
@@ -4751,12 +4785,12 @@ function mwAdd() {
 }
 
 function mwCheck() {
-  const m = state.mw, lo = m.W * m.w, hi = (m.W + 1) * m.w;
+  const m = state.mw, lo = m.W * m.w, hi = (m.W + 1) * m.w, R = m.g > 1 ? m.rs : m.r, Dd = m.g > 1 ? m.ds : m.d;
   const c = el(`<section class="card">
-    <div class="fx">${MX(m.W, m.n, m.d)}<span>×</span><span>${m.w}</span><span>=</span>${MX(m.A, m.r, m.d, "hi")}</div>
-    <h2>The answer is ${m.A} ${m.r}/${m.d}.</h2>
-    <div class="note ok">Sense check: you said it would be between ${lo} and ${hi}. ${m.A} ${m.r}/${m.d} is between them, so it fits.</div>
-    <ol class="trail"><li>Wholes: ${m.W} × ${m.w} = ${lo}</li><li>Pieces: ${m.n}/${m.d} × ${m.w} = ${m.p}/${m.d}${m.extra ? ` = ${m.extra} ${m.r}/${m.d}` : ""}</li><li>Add: ${lo} + ${m.extra ? `${m.extra} ${m.r}/${m.d}` : `${m.r}/${m.d}`} = ${m.A} ${m.r}/${m.d}</li></ol>
+    <div class="fx">${MX(m.W, m.n, m.d)}<span>×</span><span>${m.w}</span><span>=</span>${MX(m.A, R, Dd, "hi")}</div>
+    <h2>The answer is ${m.A} ${R}/${Dd}.</h2>
+    <div class="note ok">Sense check: you said it would be between ${lo} and ${hi}. ${m.A} ${R}/${Dd} is between them, so it fits.</div>
+    <ol class="trail"><li>Wholes: ${m.W} × ${m.w} = ${lo}</li><li>Pieces: ${m.n}/${m.d} × ${m.w} = ${m.p}/${m.d}${m.extra ? ` = ${m.extra} ${m.r}/${m.d}` : ""}${m.g > 1 ? ` = ${m.extra} ${R}/${Dd}` : ""}</li><li>Add: ${lo} + ${m.extra ? `${m.extra} ${R}/${Dd}` : `${R}/${Dd}`} = ${m.A} ${R}/${Dd}</li></ol>
     <p class="sub">Watch out: the fraction part gets multiplied too. If you only do ${m.W} × ${m.w} and keep the ${m.n}/${m.d}, you'd get ${lo} ${m.n}/${m.d}, which is too small.</p>
     <div class="row">
       <button class="primary" id="again" type="button">Another one</button>
@@ -6346,14 +6380,16 @@ act("urate", { title: "Unit Rates", sub: "A unit rate is how many for 1. Divide 
 
 /* 2. percents ↔ decimals */
 act("pctdec", { title: "Percents & Decimals", sub: "Percent means out of 100. Think first, then move the dot 2 places the right way.", sym: "%↔.", group: "num",
-  steps: ["Think first", "Which way?", "Move the dot"],
-  levels: [["pd", "Percent → decimal", "Like 28.5% = 0.285"], ["dp", "Decimal → percent", "Like 0.4 = 40%"]],
+  steps: ["Think first", "Which way?", "Move the dot", "Check it"],
+  levels: [["pd", "Percent → decimal", "Like 28.5% = 0.285"], ["dp", "Decimal → percent", "Like 0.4 = 40%"], ["tiny", "Tiny decimals & big percents", "Like 0.0037 = 0.37% or 720% = 7.2"]],
   recipe: [["100% is one whole. Is it more or less than 1 whole?", "That tells you if the answer is less than 1 (or less than 100%)."],
            ["Percent → decimal: divide by 100. Decimal → percent: multiply by 100.", "Percent means out of 100."],
-           ["Move the dot 2 places. Check it with your think-first.", "The dot moves left to divide, right to multiply."]],
+           ["Move the dot 2 places. Check it with your think-first.", "The dot moves left to divide, right to multiply."],
+           ["Check it backward: go the other way and see if you get the start number.", "× 100 and ÷ 100 undo each other."]],
   make(level) {
+    let big = false; if (level === "tiny") { big = true; level = Math.random() < .5 ? "pd" : "dp"; }
     if (level === "pd") {
-      let p; do { p = rint(1, 160) + (Math.random() < .4 ? .5 : 0); } while (p === 100);
+      let p; do { p = big ? (Math.random() < .75 ? rint(11, 99) * 10 + (Math.random() < .3 ? rint(1, 9) : 0) : rint(1, 9) / 10) : rint(1, 160) + (Math.random() < .4 ? .5 : 0); } while (p === 100 || p % 100 === 0);
       const d = p / 100, less = p < 100, D = dnum6(d);
       return {
         nums: { pd: true, p, d }, show: `<div class="fx"><span>${p}%</span><span>=</span><span>?</span></div>`, q: `Write <b>${p}%</b> as a decimal.`, ans: D, ansLine: `${p}% = ${D}`,
@@ -6365,12 +6401,14 @@ act("pctdec", { title: "Percents & Decimals", sub: "Percent means out of 100. Th
             ok: "Yes. Out of 100 means ÷ 100.", work: "÷ 100, dot 2 places left" },
           { q: `${p}% = ?`, num: d, hint: `${p} → move the dot 2 places left. Add zeros in front if you need them.`,
             test: v => Math.abs(v - p * 100) < 1e-6 ? `That moved the dot the wrong way. Your think-first said ${less ? "less" : "more"} than 1.` : Math.abs(v - p) < 1e-6 ? "That just took off the % sign. Divide by 100: move the dot 2 places left." : Math.abs(v - p / 1000) < 1e-9 ? "That moved the dot 3 places. Percent is 2 places." : "Move the dot 2 places left.",
-            ok: `Yes! ${p}% = ${D}.`, work: `${p}% = ${D}` }],
+            ok: `Yes! ${p}% = ${D}.`, work: `${p}% = ${D}` },
+          { q: `Check it backward. Decimal → percent is × 100: ${D} × 100 = ?`, num: p, unit: "%", hint: "Move the dot 2 places right.",
+            test: v => `Move the dot in ${D} 2 places to the right. Do you get back to ${p}?`, ok: `Yes! ${D} × 100 = ${p}. It goes right back to ${p}%.`, work: `${D} × 100 = ${p}` }],
         bads: [{ at: 1, work: "× 100, dot 2 places right", then: { 2: `${p}% = ${dnum6(p * 100)}` }, ans: dnum6(p * 100), why: "Percent means out of 100, so divide.",
           test: `Check it backward: ${dnum6(p * 100)} as a percent is ${dnum6(p * 10000)}%, not ${p}%.` }]
       };
     }
-    let d; do { d = rint(1, 300) / (Math.random() < .5 ? 10 : 100); } while (d === 1 || d === 2 || d === 3);
+    let d; do { d = big ? rint(2, 99) / (Math.random() < .5 ? 1000 : 10000) : rint(1, 300) / (Math.random() < .5 ? 10 : 100); } while (d === 1 || d === 2 || d === 3 || (big && d * 1000 % 10 === 0 && d >= .01));
     const pc = Number((d * 100).toFixed(6)), less = d < 1;
     return {
       nums: { pd: false, d, pc }, show: `<div class="fx"><span>${d}</span><span>=</span><span>?%</span></div>`, q: `Write <b>${d}</b> as a percent.`, ans: `${pc}%`, ansLine: `${d} = ${pc}%`,
@@ -6382,7 +6420,9 @@ act("pctdec", { title: "Percents & Decimals", sub: "Percent means out of 100. Th
           ok: "Yes. One whole is 100%, so × 100.", work: "× 100, dot 2 places right" },
         { q: `${d} = ?%`, num: pc, unit: "%", hint: `${d} → move the dot 2 places right. Add a zero if you run out of digits.`,
           test: v => Math.abs(v - d / 100) < 1e-9 ? `That moved the dot the wrong way. Your think-first said ${less ? "less" : "more"} than 100%.` : Math.abs(v - d) < 1e-9 ? "That just added the % sign. Multiply by 100." : Math.abs(v - d * 10) < 1e-9 ? "That moved the dot only 1 place. Move it 2." : "Move the dot 2 places right.",
-          ok: `Yes! ${d} = ${pc}%.`, work: `${d} = ${pc}%` }],
+          ok: `Yes! ${d} = ${pc}%.`, work: `${d} = ${pc}%` },
+        { q: `Check it backward. Percent → decimal is ÷ 100: ${pc} ÷ 100 = ?`, num: d, hint: "Move the dot 2 places left. Add zeros in front if you need them.",
+          test: v => `Move the dot in ${pc} 2 places to the left. Do you get back to ${d}?`, ok: `Yes! ${pc} ÷ 100 = ${d}. It goes right back to where you started.`, work: `${pc} ÷ 100 = ${d}` }],
       bads: [{ at: 1, work: "÷ 100, dot 2 places left", then: { 2: `${d} = ${dnum6(d / 100)}%` }, ans: `${dnum6(d / 100)}%`, why: "One whole is 100%, so multiply.",
         test: `Check it backward: ${dnum6(d / 100)}% as a decimal is ${dnum6(d / 10000)}, not ${d}.` }]
     };
@@ -7298,6 +7338,7 @@ const RULE_AT = {
   mixdiv: { "Estimate": 23, "Change to improper": 4, "Keep, change, flip": 10, "Multiply & simplify": 9, "Mixed number": 4, card: 1 },
   eqdec: { "Undo it": 15, "Estimate": 23, "Divide": 8, "Check": 15, card: 15 }, sense: { "*": 23 } };
 function ruleNow() {
+  if (state.section === "mixw" && state.mw && state.mw.phase === 2 && state.step === 3) return 11;   // the simplify step
   const m = RULE_AT[state.section]; if (!m || state.onBreak || !state.step) return 0;
   const lb = stage.querySelector(".label"), onCard = lb && /picture it first/i.test(lb.textContent);
   if (m.card && onCard && (!window.STORIES || !STORIES[state.section] || /· 1 of/.test(lb.textContent))) return m.card;

@@ -416,7 +416,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-18cb';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-18wk';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -907,6 +907,9 @@ const appDone = i => !!(i && i.app && APPS[i.app] && (S.apps||{})[i.app]);
 const isOn = i => !!S.data.checks[i.id] || appDone(i);
 /* "Ask Mom": from the date in askMom, she can't check it off herself; she asks out loud and Mom checks it off on her login */
 const askOn = i => !!(i && i.askMom && S.date >= i.askMom);
+/* Saturday jobs: she asks Mom out loud, and Mom picks the job */
+const ASK_JOB = 'Mom, what job should I do?';
+const askJob = i => !!(i && i.slot==='mech' && i.askSat && fromKey(S.date).getDay()===6);
 const askLine = i => i.ask || ('May I have ' + (/snack/i.test(i.id+' '+i.t) ? 'a snack' : /breakfast/i.test(i.id+' '+i.t) ? 'breakfast' : /lunch/i.test(i.id+' '+i.t) ? 'lunch' : /dinner/i.test(i.id+' '+i.t) ? 'dinner' : 'this') + ' now?');
 const appTime = i => { const t=new Date((S.apps||{})[i.app]); return isNaN(t) ? 'earlier' : t.toLocaleTimeString(undefined,{hour:'numeric', minute:'2-digit'}); };
 /* Mom can take back a box an app checked off (for example, one sent by mistake) */
@@ -1798,6 +1801,17 @@ function normalizeMain(d){
     (c.tags.mech||[]).forEach(t=>{ if(t.id==='lt_bath'){ t.name="Clean Kids' Bathroom"; t.sub='Scrub the sink, counter & toilet (inside, seat & outside), clean the mirror'; } });
     c.v = 81;
   }
+  if(c.v < 82){                       // Saturdays: Bekah asks Mom for her Helping Hands jobs, and Mom picks them
+    (c.satBlocks||[]).forEach(b=>(b.items||[]).forEach(i=>{ if(i.slot==='mech') i.askSat=true; }));
+    c.v = 82;
+  }
+  if(c.v < 83){                       // Bekah: bathroom and sweeping go on her board as must-dos once a week (never Saturday)
+    (c.tags.mech||[]).forEach(t=>{
+      if(t.id==='lt_bath'){ t.must=7; t.on='notsat'; if(!t.lastDone) t.lastDone='2026-12-15'; t.sub='Quick clean: scrub the sink, counter & toilet (inside, seat & outside), clean the mirror'; }
+      if(t.id==='lt_sweep'){ t.must=7; t.on='notsat'; if(!t.lastDone) t.lastDone='2026-12-16'; }   // first due Tue 12/22 and Wed 12/23, so they don't pile up with Dishes and Snack Box on Monday
+    });
+    c.v = 83;
+  }
   return c;
 }
 const BOARD_OF_DAY = {6:'satBlocks', 0:'sunBlocks'};
@@ -2272,8 +2286,9 @@ function rowHTML(i, ord){
     const none = D.slots[i.id]===NONE;
     const tag = !none && D.slots[i.id] && findTag(i.slot, D.slots[i.id]);
     extra = `<div class="slot"><button class="slotbtn ${i.slot} ${tag||none?'filled':''} ${none?'nonepick':''}" data-slot="${esc(i.id)}">${
-      none ? 'None today<small>Chose to skip this one</small>' : tag ? esc(tag.name)+(isLocked(i.id)?`<small>Today's must-do job</small>`:tag.sub?`<small>${esc(tag.sub)}</small>`:'') : (PICK_TEXT[i.slot]||'+ Pick a tag')
+      none ? 'None today<small>Chose to skip this one</small>' : tag ? esc(tag.name)+(isLocked(i.id)?`<small>Today's must-do job</small>`:tag.sub?`<small>${esc(tag.sub)}</small>`:'') : askJob(i) ? (S.role==='parent' ? '+ Pick her job' : '🗣 Ask Mom for your job') : (PICK_TEXT[i.slot]||'+ Pick a tag')
     }</button></div>`;
+    if(askJob(i) && !D.slots[i.id]) extra += `<div class="asknote">🗣 <b>Ask Mom:</b> “${esc(ASK_JOB)}”${S.role==='parent' ? ' <span>Pick the job for her when she asks.</span>' : ''}</div>`;
     if(tag && tag.snack) extra += snackBoxes(i.id);
     if(tag && tag.note) extra += noteHTML(tag.note);
     if(tag && tag.recipe) extra += recipeBtn(tag.recipe);
@@ -2418,7 +2433,8 @@ function openPicker(slotId){
   S.picking=slotId;
   $('#sheetTitle').textContent = item.t;
   const dow=tagDow(S.date);
-  const list=(TAGS[kind]||[]).filter(t=>kind==='flag' || tagToday(t,dow) || D.slots[slotId]===t.id);
+  const momPicks = askJob(item) && S.role==='parent';   // Saturday: Mom can give her any job that isn't turned off
+  const list=(TAGS[kind]||[]).filter(t=>kind==='flag' || tagToday(t,dow) || (momPicks && t.on!=='off') || D.slots[slotId]===t.id);
   const capOf = t => kind!=='flag' && +t.perDay>1 ? +t.perDay : 1;   // Christian Radio: up to 2 Fun Choices a day
   const usedOf = t => { const ids=(kind==='flag'?CHG_IDS:SLOT_IDS).filter(s=>s!==slotId && D.slots[s]===t.id); return ids.length>=capOf(t) ? ids[0] : undefined; };
   // No repeats: a Helping Hands job done yesterday can't be picked today (unless nothing else would be left)
@@ -2466,7 +2482,7 @@ $('#app').addEventListener('click', async e=>{
     if(k===LOCK_ID && S.role!=='parent'){
       if(D.checks[k]){ toast(LOCK_MSG, 3500); return; }
       const miss=openPicks();
-      if(miss.length){ toast(`Make all your choices first. Still to pick: ${miss.map(i=>i.t.replace(/ Slot /,' ')).join(', ')}.`, 4500); return; }
+      if(miss.length){ toast(`Make all your choices first. Still to pick: ${miss.map(i=>i.t.replace(/ Slot /,' ')).join(', ')}.${miss.some(askJob)?` Ask Mom: "${ASK_JOB}"`:''}`, 4500); return; }
       D.checks[k]=true; S.just=k; (S.ck=S.ck||{})[k]=1; save(); render(); toast('Locked in! Have a great day.', 2600); return; }
     if(appDone(it)){
       if(S.role!=='parent'){ toast(`This was checked off when you finished a lesson in ${APPS[it.app].name}.`, 3200); return; }
@@ -2491,6 +2507,7 @@ $('#app').addEventListener('click', async e=>{
   if(t.dataset.slot){ if(isChg(t.dataset.slot) && S.role!=='parent') return;
     if(lockedIn()){ toast(LOCK_MSG, 3500); return; }
     if(isLocked(t.dataset.slot) && S.role!=='parent'){ toast(`${findTag('mech',D.slots[t.dataset.slot]).name} is today's must-do job.`, 3000); return; }
+    if(askJob(itemById(t.dataset.slot)) && S.role!=='parent'){ toast(D.slots[t.dataset.slot] ? 'Mom picked this job for you.' : `Ask Mom out loud: "${ASK_JOB}" Mom picks it.`, 4200); return; }
     openPicker(t.dataset.slot); return; }
   if(t.dataset.tact){ const id=t.dataset.tid, a=t.dataset.tact, info=timerInfo(id); if(!info) return;
     if(a==='start' && S.role!=='parent' && (S.ended||{})[id]){ const tg=findTag((itemById(id)||{}).slot, D.slots[id]);

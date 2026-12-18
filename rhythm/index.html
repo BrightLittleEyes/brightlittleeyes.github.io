@@ -416,7 +416,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-18sm';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-18hh';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -947,7 +947,7 @@ const openPicks = () => ALL_ITEMS.filter(i=>i.slot && !S.data.slots[i.id]);
 const DOWN = {id:'downtime', t:'Down Time', d:'Quiet, calm time until bedtime.', momOnly:true};
 const downOn = () => !!(S.kid==='main' ? CFG.downTime : ((CFG.kids||{})[S.kid]||{}).downTime);
 const noneOK = () => !!(S.kid==='main' ? CFG.funNone : ((CFG.kids||{})[S.kid]||{}).funNone);
-const DAY_OPTS = {all:'Every day', notsat:'Every day but Saturday', weekdays:'Weekdays', sat:'Saturdays', sun:'Sundays', weekend:'Weekends', break:'Break days only'};
+const DAY_OPTS = {all:'Every day', notsat:'Every day but Saturday', weekdays:'Weekdays', sat:'Saturdays', sun:'Sundays', weekend:'Weekends', break:'Break days only', off:'Turned off'};
 /* Light jobs for break days (no school, but not a Saturday deep clean) */
 const LIGHT_JOBS = [['lt_bath','Bathroom Wipe-Down','Sink, counter & mirror'],['lt_kitchen','Kitchen Counters','Clear & wipe counters and table'],
   ['lt_sweep','Quick Sweep','Sweep or vacuum one room'],['lt_dust','Dust a Room','Shelves & surfaces']].map(([id,name,sub])=>({id,name,sub,on:'break'}));
@@ -956,6 +956,7 @@ function addLight(mech){ LIGHT_JOBS.forEach(j=>{ if(!mech.some(t=>t.id===j.id)) 
 const tagDow = k => isBreak(k) ? fromKey(k).getDay() : dowOf(k);
 function tagToday(t, dow, brk=isBreak(S.date)){
   if((t.on||'all')==='break') return brk;
+  if(t.on==='off') return false;
   switch(t.on||'all'){ case 'notsat': return dow!==6; case 'weekdays': return dow>=1&&dow<=5; case 'sat': return dow===6; case 'sun': return dow===0; case 'weekend': return dow===0||dow===6; default: return true; }
 }
 const CHG_IDS = ['chg','chg2','chg3'];      // up to 3 red tags a day
@@ -1760,6 +1761,17 @@ function normalizeMain(d){
     const eat = i => !i.slot && !i.brain && i.id!=='snackbox' && /breakfast|lunch|dinner|snack/i.test(i.id||'');
     [...(c.blocks||[]),...(c.satBlocks||[]),...(c.sunBlocks||[])].forEach(b=>b.items.forEach(i=>{ if(eat(i) && !i.askMom) i.askMom='2026-12-23'; }));
     c.v = 75;
+  }
+  if(c.v < 76){                       // Bekah's Helping Hands: harder jobs. No plants or room; Quick Tidy only every 3 days; Laundry is a full load
+    const m = c.tags.mech = c.tags.mech||[];
+    m.forEach(t=>{
+      if(t.id==='plants' || t.id==='cleanroom' || /plant care|clean room/i.test(t.name||'')) t.on='off';
+      if(t.id==='tidy' || /quick tidy/i.test(t.name||'')) t.every=3;
+      if(t.id==='laundry' || /^laundry$/i.test(t.name||'')) t.sub='One full load: wash, dry, fold & put away';
+    });
+    addLight(m);
+    m.forEach(t=>{ if(/^lt_/.test(t.id) && t.on==='break') t.on='notsat'; });
+    c.v = 76;
   }
   return c;
 }

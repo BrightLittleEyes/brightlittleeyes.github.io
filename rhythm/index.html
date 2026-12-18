@@ -255,6 +255,17 @@ body.theme-dance .block.weekend h2{font-family:"Fredoka",sans-serif}
 .asknote{margin-top:8px;padding:9px 12px;border-radius:10px;background:#EEF2FF;border-left:4px solid #5B6BD6;color:#25307A;font-size:.95em;line-height:1.4}
 .asknote span{display:block;font-size:.9em;color:#4B5590}
 .row .check.askmom{border-style:dashed;border-color:#5B6BD6}
+.asknote.no{background:#FFF4E5;border-left-color:#E08A1E;color:#7A4A0B}
+.asknote.no span{color:#8A5A1E}
+.okbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.okbtn{border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700;font-size:16px;cursor:pointer}
+.okbtn.yes{background:#1E7A43;color:#fff}
+.okbtn.no{background:var(--surface);color:#7A4A0B;border:2px solid #E08A1E}
+.streak{margin-top:8px;padding:9px 12px;border-radius:10px;background:#FFF9E3;border-left:4px solid #E5B800;color:#5C4A00;font-size:.95em;line-height:1.4}
+.streak span{display:block;font-size:.9em;color:#6E5C14}
+.streak .stars{font-size:22px;letter-spacing:3px;line-height:1;margin-bottom:4px}
+.streak .stars span{display:inline;font-size:inherit;color:#D9D2B8}
+.streak .stars span.on{color:#F2B705;text-shadow:0 1px 0 #C99400}
 .brainbox{margin-top:8px;padding:10px 12px;border-radius:10px;background:#EAF6EE;border-left:4px solid #2E9E5B;font-size:.95em;line-height:1.45;display:flex;flex-direction:column;gap:6px}
 .brainswap{align-self:flex-start;min-height:40px;padding:6px 14px;border-radius:10px;border:2px solid #2E9E5B;background:#fff;color:#1E6B3D;font-weight:700;cursor:pointer}
 .recipebox{background:#FFFDF8;border-radius:18px;width:min(640px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)}
@@ -907,6 +918,9 @@ const appDone = i => !!(i && i.app && APPS[i.app] && (S.apps||{})[i.app]);
 const isOn = i => !!S.data.checks[i.id] || appDone(i);
 /* "Ask Mom": from the date in askMom, she can't check it off herself; she asks out loud and Mom checks it off on her login */
 const askOn = i => !!(i && i.askMom && S.date >= i.askMom);
+/* "Mom approves it" (Ruth's ALEKS): she taps the box when she's done, it waits, and Mom approves it on her login */
+const OKKEY = id => 'ok:'+id;
+const needsOk = i => !!(i && i.approve && !i.slot);
 /* Saturday jobs: she asks Mom out loud, and Mom picks the job */
 const ASK_JOB = 'Mom, what job should I do?';
 const askJob = i => !!(i && i.slot==='mech' && i.askSat && fromKey(S.date).getDay()===6);
@@ -1156,6 +1170,12 @@ function normalize(d){
   if(ruth && Array.isArray(ruth.blocks) && !(ruth.breakDaysV>=1)){   // Ruth's winter break starts Dec 21 (Bekah's Dec 23)
     ruth.breakDays = [...new Set([...(c.breakDays||[]).filter(d=>d<'2026-12-01'), ...["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04"]])].sort();
     ruth.breakDaysV=1;
+  }
+  if(ruth && Array.isArray(ruth.blocks) && !(ruth.aleksV>=1)){   // Ruth: her Math Block is ALEKS, 30 minutes, Mom approves it, a prize for 5 school days in a row
+    ruth.blocks.forEach(b=>b.items.forEach(i=>{ if(i.id==='math') Object.assign(i, {t:'ALEKS Math',
+      d:'Do 30 minutes in ALEKS. When you finish, tap the box and Mom will check your time.',
+      url:'https://www.aleks.com/', approve:true, streak:5, since:'2026-12-18', prize:'Pick a special treat or a Mom & Me activity'}); }));
+    ruth.aleksV=1;
   }
   if(ruth && Array.isArray(ruth.blocks) && !(ruth.snackV>=1)){   // Ruth: food and water about every two hours, each snack followed by a Brain Break
     const W='Drink a glass of water too.', blk=id=>ruth.blocks.find(b=>b.id===id);
@@ -2015,6 +2035,7 @@ function watchDay(){
   S.ready={hist:false, day:false};
   useDay();
   loadYesterday();
+  loadStreak();
   S.data = Object.assign(blank(), readLocal(lkey(S.date))||{}); S.base = clone(S.data.slots||{});
   S.apps = readLocal('apps:'+S.date)||{};
   render();
@@ -2316,6 +2337,7 @@ function rowHTML(i, ord){
     }
   } else {
     if(askOn(i) && !on) extra += `<div class="asknote">🗣 <b>Ask Mom:</b> “${esc(askLine(i))}”${S.role==='parent' ? ' <span>Check it off when she asks.</span>' : ''}</div>`;
+    if(needsOk(i)) extra += okHTML(i, on);
     if(i.note) extra += noteHTML(i.note);
     if(i.brain) extra += brainHTML(i);
     if(i.snack) extra += snackBoxes(i.id);
@@ -2333,9 +2355,55 @@ function rowHTML(i, ord){
   const label = i.slot || !i.d ? `<b>${esc(i.t)}</b>` : `<b>${esc(i.t)}:</b> <span class="d">${esc(i.d)}</span>`;
   const arrows = ord ? `<span class="ord"><button data-ord="up" data-ob="${esc(ord.b)}" data-oid="${esc(i.id)}" aria-label="Move ${esc(i.t)} up" ${ord.first?'disabled':''}>▲</button><button data-ord="down" data-ob="${esc(ord.b)}" data-oid="${esc(i.id)}" aria-label="Move ${esc(i.t)} down" ${ord.last?'disabled':''}>▼</button></span>` : '';
   return `<div class="row ${on?'done':''} ${on&&S.just===i.id?'pop':''}">
-    <button class="check ${i.app&&APPS[i.app]?'bylesson':''} ${askOn(i)?'askmom':''}" data-check="${esc(i.id)}" role="checkbox" aria-checked="${on}" aria-label="${esc(i.t)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <button class="check ${i.app&&APPS[i.app]?'bylesson':''} ${askOn(i)||needsOk(i)&&!on?'askmom':''}" data-check="${esc(i.id)}" role="checkbox" aria-checked="${on}" aria-label="${esc(i.t)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
     <div class="txt">${label}${extra}</div>${arrows}
   </div>`;
+}
+function okHTML(i, on){
+  const st = (S.data.slots||{})[OKKEY(i.id)], mom = S.role==='parent', who = esc(kidLabel(S.kid));
+  let h = '';
+  if(on) h = `<div class="appnote ok">✓ Mom approved it</div>`;
+  else if(st==='wait') h = mom
+    ? `<div class="asknote">⏳ <b>${who} says she's finished.</b> <span>Check her time in ${esc(i.t)}, then approve it or send her back to keep going.</span><div class="okbtns"><button class="okbtn yes" data-ok="${esc(i.id)}" data-v="yes">✓ Approve</button><button class="okbtn no" data-ok="${esc(i.id)}" data-v="no">Not yet</button></div></div>`
+    : `<div class="asknote">⏳ <b>Waiting for Mom to check.</b> <span>Mom will look at your time and approve it.</span></div>`;
+  else if(st==='no') h = `<div class="asknote no">↺ <b>Mom says not yet.</b> <span>${mom ? 'She can tap the box again when she has finished.' : 'Keep going, then tap the box again when you finish.'}</span></div>`;
+  else h = `<div class="momonly">${mom ? '✓ Waits for you to approve it. Tap the box to approve it now.' : '✓ When you finish, tap the box. Mom approves it.'}</div>`;
+  if(+i.streak>0) h += streakHTML(i, on);
+  return h;
+}
+/* Days in a row: school days (not weekends or break days) where Mom approved it. A school day without it starts over. */
+function streakHTML(i, on){
+  const st = (S.streak||{})[i.id];
+  if(!st || st.key!==S.date+':'+S.kid) return '';
+  const goal = +i.streak, n = st.past + (on?1:0), r = n % goal, full = n>0 && r===0;
+  const lit = full ? goal : r;
+  const stars = Array.from({length:goal}, (_,k)=>`<span class="${k<lit?'on':''}">★</span>`).join('');
+  const prize = i.prize ? esc(i.prize) : '';
+  const msg = full ? `🎁 <b>${n} school days in a row. Prize earned!</b>${prize?`<span>${prize}</span>`:''}`
+    : n ? `<b>${n} school day${n>1?'s':''} in a row!</b><span>${goal-r} more for a prize${prize?': '+prize:''}.</span>`
+    : `<b>Start a streak!</b><span>${goal} school days in a row earns a prize${prize?': '+prize:''}.</span>`;
+  return `<div class="streak"><div class="stars" aria-hidden="true">${stars}</div>${msg}</div>`;
+}
+const streakDay = (dk, i) => { const dow=fromKey(dk).getDay(), brk=isBreak(dk);
+  return !(dow===0 || dow===6 || brk && (i.offOnBreak || !breakLight()) || Array.isArray(i.days) && !i.days.includes(dow) || i.until && dk>i.until); };
+function loadStreak(){
+  S.streak = {};
+  const items = ALL_ITEMS.filter(i=>needsOk(i) && +i.streak>0);
+  if(!items.length) return;
+  const k=S.date, kid=S.kid, days=[];
+  for(let n=1;n<=30;n++){ const dk=shift(k,-n); if(items.every(i=>i.since && dk<i.since)) break; days.push(dk); }
+  const local = dk => readLocal(lkey(dk));
+  const get = dk => S.db ? S.db.doc(COL+'/'+dk).get().then(s=> s.exists ? pickDay(s.data()) : null).catch(()=>local(dk)) : Promise.resolve(local(dk));
+  Promise.all(days.map(get)).then(res=>{
+    if(k!==S.date || kid!==S.kid) return;
+    items.forEach(i=>{ let past=0;
+      for(let n=0;n<days.length;n++){ const dk=days[n], d=res[n];
+        if(i.since && dk<i.since) break;
+        if(d && d.checks && d.checks[i.id]){ past++; continue; }
+        if(streakDay(dk, i)) break; }
+      S.streak[i.id] = {key:k+':'+kid, past}; });
+    if(!S.picking) render();
+  });
 }
 function snackBoxes(id){
   const D=S.data, n=D.snack.filter(Boolean).length;
@@ -2493,7 +2561,16 @@ $('#app').addEventListener('click', async e=>{
       if(!await ask(`Uncheck ${it.t}? ${APPS[it.app].name} checked it off at ${appTime(it)}. It will check itself again if she finishes another lesson today.`)) return;
       unApp(it.app); return; }
     if(it && it.app && APPS[it.app] && S.role!=='parent'){ toast(`To check this off, ${APPS[it.app].how} in ${APPS[it.app].name}. It checks itself!`, 4200); return; }
+    if(needsOk(it) && S.role!=='parent'){
+      if(D.checks[k]){ toast('Mom approved this. Great work!', 2500); return; }
+      if(D.slots[OKKEY(k)]==='wait'){ toast('Mom will check it soon.', 2500); return; }
+      D.slots[OKKEY(k)]='wait'; save(); render(); toast(`Great! Mom will check your ${it.t} time.`, 3500); return; }
+    if(needsOk(it)) delete D.slots[OKKEY(k)];
     if(D.checks[k]) delete D.checks[k]; else { D.checks[k]=true; S.just=k; if(D.slots[RKEY(k)]==='on') D.slots[RKEY(k)]='done'; } (S.ck=S.ck||{})[k]=1; save(); render(); return; }
+  if(t.dataset.ok){ if(S.role!=='parent') return; const k=t.dataset.ok;
+    if(t.dataset.v==='yes'){ D.checks[k]=true; S.just=k; (S.ck=S.ck||{})[k]=1; delete D.slots[OKKEY(k)]; toast('Approved!', 2000); }
+    else D.slots[OKKEY(k)]='no';
+    save(); render(); return; }
   if(t.dataset.radio){ const id=t.dataset.radio, k=RKEY(id), D=S.data;
     if(D.slots[k]==='on') delete D.slots[k];
     else if(!D.slots[k]){ if(radiosUsed(id)>=2){ toast('Radio can only go with 2 Fun Choices a day.', 3000); return; } D.slots[k]='on'; }
@@ -2534,6 +2611,7 @@ $('#app').addEventListener('click', async e=>{
       if(lockedIn()){ toast(LOCK_MSG, 3500); break; }
       if(!Object.keys(D.slots).length){ toast('No tags placed yet today.'); break; }
       if(await ask('Take all tags off today\'s board?')){ const keep={}; if(S.role!=='parent') CHG_IDS.forEach(k=>{ if(D.slots[k]) keep[k]=D.slots[k]; }); if(S.role!=='parent') Object.keys(D.slots).forEach(k=>{ if(isLocked(k)) keep[k]=D.slots[k]; }); else if(Object.keys(D.slots).some(isLocked)) D.noMust=true;
+        Object.keys(D.slots).forEach(k=>{ if(k.startsWith('ok:')) keep[k]=D.slots[k]; });
         D.slots=keep; S.timers={}; S.paused={}; saveTimers(); save(); render(); }
       break;
     case 'editBtn': if(S.role==='parent') openEditor(); break;
@@ -2566,6 +2644,7 @@ async function copyYesterday(){
   const fits = Object.keys(prev.slots).filter(k=>!isChg(k) && prev.slots[k]!==NONE && SLOT_IDS.includes(k) && !(noRep && (itemById(k)||{}).slot==='mech'));
   if(!fits.length){ toast(noRep && Object.keys(prev.slots).some(k=>SLOT_IDS.includes(k)) ? 'Nothing to copy. Helping Hands jobs need new picks each day.' : 'Yesterday used a different board, so there are no tags to copy.', 3500); return; }
   const keep={}; CHG_IDS.forEach(k=>{ if(S.data.slots[k]) keep[k]=S.data.slots[k]; });
+  Object.keys(S.data.slots).forEach(k=>{ if(k.startsWith('ok:')) keep[k]=S.data.slots[k]; });
   const keepHH={}; if(noRep) Object.keys(S.data.slots).forEach(k=>{ if((itemById(k)||{}).slot==='mech') keepHH[k]=S.data.slots[k]; });
   S.data.slots={}; fits.forEach(k=>S.data.slots[k]=prev.slots[k]); Object.assign(S.data.slots, keepHH, keep); save(); render();
   toast(noRep ? 'Yesterday\'s Fun tags are on the board. Helping Hands jobs need new picks today.' : 'Yesterday\'s tags are on the board.', 4000);
@@ -2623,6 +2702,10 @@ function itemEd(it, bi, ii, len, R='blocks'){
         ${Object.entries(APPS).map(([k,a])=>`<option value="${k}" ${it.app===k?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>
       <label class="ed-min" title="Shows a 'Set my iPad timer' button (no countdown on the board), for apps like ALEKS">iPad timer reminder <input type="number" min="1" max="300" inputmode="numeric" data-path="${p}.remind" data-type="int" value="${it.remind||''}" placeholder="none"> min</label>
       <label class="ed-min">Timer <input type="number" min="1" max="300" inputmode="numeric" data-path="${p}.timer" data-type="min" value="${it.timer?Math.round(it.timer/60):''}" placeholder="none"> min</label>
+    </div><div class="ed-row2">
+      <label class="ed-min" title="She taps the box when she's done. It waits for you to approve it on your login."><input type="checkbox" data-path="${p}.approve" data-type="bool" ${it.approve?'checked':''}> Mom approves it</label>
+      <label class="ed-min" title="Only for items Mom approves. Counts school days in a row (not weekends or break days).">Prize every <input type="number" min="1" max="60" inputmode="numeric" data-path="${p}.streak" data-type="int" value="${it.streak||''}" placeholder="none"> days in a row</label>
+      <input data-path="${p}.prize" value="${esc(it.prize)}" placeholder="Prize (optional), e.g. pick a special treat" style="flex:1 1 220px">
     </div>${it.timer?`<div class="ed-row2"><input data-path="${p}.endMsg" value="${esc(it.endMsg)}" placeholder="Message when the timer ends, e.g. &quot;${esc(it.t||'Math')} time is finished!&quot;"></div>`:''}`;
   } else {
     more = `<div class="ed-note">She picks a ${KIND_NAME[kind]||''} tag here.</div>`;
@@ -2807,7 +2890,7 @@ async function saveEditor(){
     trim(b,'sub'); if(!b.sub) b.sub='';
     for(const it of b.items){
       it.t=(it.t||'').trim(); if(!it.t) return toast(`Something in ${b.name} needs a title.`, 3500);
-      trim(it,'d'); trim(it,'endMsg');
+      trim(it,'d'); trim(it,'endMsg'); trim(it,'prize');
     }
   }
   for(const k of KINDS) for(const t of (E.tags[k]||[])){

@@ -6786,6 +6786,71 @@ act("ineq", { title: "Solve Inequalities", sub: "Undo it on both sides, then tes
     };
   } });
 
+
+/* ---------- Sale price: "% OFF" means take that part away; "costs % OF" means that's what you pay ---------- */
+const $f = v => "$" + v.toFixed(2);
+act("sale", { title: "Sale Price", sub: "Read the story: % OFF or % OF? You decide the math.", sym: "🏷️%", group: "num",
+  steps: ["What do you pay?", "Think first", "As a decimal", "Sale price", "Check it"],
+  levels: [["off", "Percent OFF", "Like $25, 85% off"], ["of", "Costs percent OF", "Like costs 45% of $39"], ["sub", "Find the part off, then subtract", "Like $55, 35% off"], ["mix", "Mixed", "All kinds. Read carefully!"]],
+  recipe: [["Read the story. “% off” is the part taken away. “Costs % of” is the part you pay.", "The words decide which percent you pay."],
+           ["A sale always costs less than the regular price.", "Your think-first catches a backward answer."],
+           ["Change the percent you pay into a decimal: ÷ 100.", "Percent means out of 100."],
+           ["Sale price = regular price × the decimal you pay.", "You pay that part of the price."],
+           ["Check: the part taken off + the sale price = the regular price.", "The two parts make the whole price."]],
+  make(level) {
+    const kind = level === "mix" ? pick(["off", "of", "sub"]) : level, price = rint(10, 99); let p; do { p = rint(1, 19) * 5; } while (p === 50);
+    const pay = kind === "of" ? p : 100 - p, off = 100 - pay;
+    const sale = Math.round(price * pay) / 100, cut = Math.round(price * off) / 100;
+    const item = pick(["A backpack", "A game", "A pair of shoes", "A jacket", "A lamp", "A puzzle", "A book set", "A scooter"]);
+    const story = kind !== "of"
+      ? `${item} is regularly priced at <b>$${price}</b>. It is on sale for <b>${p}% off</b> the regular price. What is the sale price?`
+      : `${item} on sale costs <b>${p}% of</b> the original price. The original price was <b>$${price}</b>. What is the sale price?`;
+    const dec = n => dnum6(n / 100);
+    if (kind === "sub") return {
+      nums: { price, p, kind, pay, sale, cut }, show: `<p class="story">${story}</p>`, q: story, ans: $f(sale), ansLine: `$${price} − ${$f(cut)} = ${$f(sale)}`,
+      check: `${p}% off $${price} is ${$f(cut)} off. $${price} − ${$f(cut)} = ${$f(sale)}. Same as $${price} × ${dec(pay)} = ${$f(sale)}.`,
+      steps: [
+        { q: "What percent is taken off?", opts: opts(ok(`${p}% of the price`), no(`${pay}% of the price`, `That's the part you pay. Which part does the story say is taken OFF?`), no("100% of the price", "Would the item be free?")),
+          ok: `Yes. ${p}% is taken off.`, work: `${p}% off` },
+        { q: `Will the sale price be more or less than $${price}?`, opts: opts(ok("Less"), no("More", "A sale never costs more than the regular price."), no("The same", "Is anything taken off on a sale?")),
+          ok: `Yes. And it can't be less than $0 either. It's somewhere between $0 and $${price}.`, work: `between $0 and $${price}` },
+        { q: "The part taken off = ? dollars", num: cut, unit: "dollars", hint: `${p}% → ${dec(p)}. Multiply the price by it.`,
+          how: ["Which math finds the part taken off?", [[`${price} × ${dec(p)}`, true], [`${price} × ${dec(pay)}`, false, "That finds the part you pay. Which part is taken off?"], [`${price} − ${p}`, false, "Percent isn't dollars. Change it to a decimal and multiply."]]],
+          test: v => Math.abs(v - sale) < 1e-6 ? "That's what you pay. Find the part taken OFF first." : "Check your multiplying.", ok: `Yes: ${$f(cut)} is taken off.`, work: `$${price} × ${dec(p)} = ${$f(cut)}` },
+        { q: "Sale price = ? dollars", num: sale, unit: "dollars", hint: "Start with the regular price. Take the part off away.",
+          how: ["Which math finds the sale price?", [[`${price} − ${dnum6(cut)}`, true], [`${dnum6(cut)} − ${price}`, false, "That starts with the part off, and it would give a negative price! Which number do you start with?"], [`${price} + ${dnum6(cut)}`, false, "Adding makes it cost more. A sale takes money off."]]],
+          test: v => v < 0 ? "A price can't be less than $0. Start with the regular price, then take the part off away." : v > price ? "That's more than the regular price. A sale takes money off." : "Check your subtracting. Line up the dots.",
+          ok: `Yes! The sale price is ${$f(sale)}.`, work: `$${price} − ${$f(cut)} = ${$f(sale)}` },
+        { q: `Check it the other way. You pay ${pay}% of $${price}. What is $${price} × ${dec(pay)}?`, num: sale, unit: "dollars", hint: "Multiply. It should match your sale price.",
+          test: v => "Multiply carefully. It should match your sale price.", ok: `Yes! Both ways give ${$f(sale)}. Your answer checks out.`, work: `$${price} × ${dec(pay)} = ${$f(sale)}` }],
+      bads: [{ at: 3, work: `${$f(cut)} − $${price} = −${$f(sale)}`, ans: `−${$f(sale)}`, why: "Pip subtracted backward.",
+        test: `A price can't be negative. Start with the regular price: $${price} − ${$f(cut)} = ${$f(sale)}.` }]
+    };
+    return {
+      nums: { price, p, kind, pay, sale, cut }, show: `<p class="story">${story}</p>`, q: story, ans: $f(sale), ansLine: `$${price} × ${dec(pay)} = ${$f(sale)}`,
+      check: `You pay ${pay}% of $${price}: $${price} × ${dec(pay)} = ${$f(sale)}. The part off is ${$f(cut)}, and ${$f(sale)} + ${$f(cut)} = $${price}.`,
+      steps: [
+        { q: "What percent of the price do you pay?", opts: kind === "off"
+            ? opts(ok(`${pay}% of the price`), no(`${p}% of the price`, `Read it again: ${p}% is taken OFF. Do you pay the part taken off, or the part that's left?`), no("100% of the price", "It's on sale. Does all of the price stay?"))
+            : opts(ok(`${pay}% of the price`), no(`${100 - p}% of the price`, `Read it again: it COSTS ${p}% of the price. Does the story say “off”?`), no("100% of the price", "It's on sale. Does it cost the whole price?")),
+          ok: kind === "off" ? `Yes. ${p}% is taken off, so you pay what's left: 100% − ${p}% = ${pay}%.` : `Yes. It costs ${p}% of the price, so you pay ${p}%.`, work: `pay ${pay}%` },
+        { q: `Will the sale price be more or less than $${price}?`, opts: opts(ok("Less"), no("More", "A sale never costs more than the regular price."), no("The same", "Is anything taken off on a sale?")),
+          ok: `Yes. You pay only ${pay}% of $${price}, so it's less. ${pay < 50 ? "Less than half, even." : "More than half, though."}`, work: `less than $${price}` },
+        { q: `Write ${pay}% as a decimal.`, num: pay / 100, hint: "Percent → decimal: ÷ 100. Move the dot 2 places left.",
+          test: v => Math.abs(v - pay) < 1e-9 ? "That's still the percent. Percent → decimal is ÷ 100." : Math.abs(v - off / 100) < 1e-9 ? "That's the part taken OFF. Which part do you pay?" : `Move the dot in ${pay} two places left. Do you get ${v}?`,
+          ok: `Yes: ${pay}% = ${dec(pay)}.`, work: `${pay}% = ${dec(pay)}` },
+        { q: "Sale price = ? dollars", num: sale, unit: "dollars", hint: "Multiply the regular price by the decimal you pay.",
+          how: ["Which math finds the sale price?", [[`${price} × ${dec(pay)}`, true], [`${price} × ${dec(off)}`, false, "That finds the part taken off. Which part do you pay?"], [`${p} × ${dnum6(price / 100)}`, false, "Which number is the price? Multiply the price by the decimal you pay."], [`${price} − ${pay}`, false, "Percent isn't dollars. Change it to a decimal and multiply."]]],
+          test: v => v < 0 ? "A price can't be less than $0. Check your math." : Math.abs(v - cut) < 1e-6 ? "That's the part taken off. You pay what's left." : v > price ? "That's more than the regular price. Can a sale cost more?" : "Check your multiplying. Then compare with your think-first.",
+          ok: `Yes! The sale price is ${$f(sale)}.`, work: `$${price} × ${dec(pay)} = ${$f(sale)}` },
+        { q: `Check it: the part taken off is ${off}% of $${price}. How many dollars is that?`, num: cut, unit: "dollars", hint: `$${price} × ${dec(off)}`,
+          test: v => Math.abs(v - sale) < 1e-6 ? "That's the sale price. Find the part taken OFF." : "Multiply the price by the decimal for the part taken off.",
+          ok: `Yes: ${$f(cut)} off. And ${$f(sale)} + ${$f(cut)} = $${price}. The two parts make the whole price, so your answer checks out!`, work: `${$f(cut)} + ${$f(sale)} = $${price}` }],
+      bads: [{ at: 3, work: `$${price} × ${dec(off)} = ${$f(cut)}`, ans: $f(cut), why: "Pip used the part taken off, not the part you pay.",
+        test: `Pip found ${$f(cut)}, but that's the ${off}% taken off. You pay the other ${pay}%: $${price} × ${dec(pay)} = ${$f(sale)}.` }]
+    };
+  } });
+
 /* ---------- Phase 1: Does It Make Sense? Two answers from any topic. Pick the one that makes sense, then how you know. ---------- */
 act("sense", { title: "Does It Make Sense?", sub: "Don't work it all out. Estimate or test it to find the answer that makes sense.", sym: "✓?", group: "alg",
   steps: ["Which makes sense?", "How do you know?"],
@@ -7385,6 +7450,8 @@ new MutationObserver(() => setTimeout(() => {
 
 RULES.push(["A triangle is half of the box around it: width × height ÷ 2.", "The slanted side cuts the box into 2 matching halves.", "Draw the box first, then take half."]);
 RULES.push(["Inequalities: undo it on both sides, just like an equation. × or ÷ by a positive number keeps the sign the same.", "Only a negative number flips the sign.", "Test a number in the start to check."]);
+RULES.push(["Sale prices: “% OFF” is the part taken away, so you pay what's left (100% − off). “Costs % OF” is the part you pay.", "Read the words. They decide which percent you pay.", "Check: part off + sale price = regular price."]);
+RULE_AT.sale = { "What do you pay?": 26, "Think first": 23, "As a decimal": 16, "Sale price": 26, "Check it": 26 };
 RULE_AT.ineq = { "What's happening?": 15, "Undo it": 15, "Number side": 15, "The sign": 25, "Answer": 25, "Test it": 25 };
 RULE_AT.trap = { "Rectangle": 22, "Rectangle area": 22, "Left triangle": 24, "Left area": 24, "Right area": 24, "Whole figure": 22 };
 
@@ -7490,6 +7557,80 @@ new MutationObserver(muts => {
   if (m === 1) setTimeout(stopRuleCheck, 700);
   else if (m === 2) setTimeout(stopPipShows, 700);
 }).observe(stage, { childList: true, subtree: true });
+
+/* ---------- Sale Price logic check (Dec 21): only after a wrong answer. She uses a picture, an estimate and sense rules before she tries again. ---------- */
+(() => { const st = document.createElement("style"); st.textContent = `
+  .pbar{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin:10px 0 4px}
+  .pbar button{height:44px;padding:0;border-radius:6px;border:2px solid var(--line);background:#D9F0EF;min-width:0}
+  .pbar button.x{background:repeating-linear-gradient(45deg,#f2eee6,#f2eee6 5px,#e2dccf 5px,#e2dccf 10px);border-color:#b9b2a5}
+  .pbar.lock button{pointer-events:none}
+  .pbar-lab{display:flex;justify-content:space-between;font-size:.9rem;color:var(--soft)}
+  .lstep{margin-top:14px;padding-top:12px;border-top:2px dashed var(--line)}`; document.head.appendChild(st); })();
+function saleLogic(P) {
+  const ansEl = document.querySelector("#stage #ans"), typedV = ansEl && ansEl.value !== "" && !ansEl.closest("[style*=\"display: none\"]") ? Number(ansEl.value) : null;
+  const { price, p, kind, pay, sale, cut } = P.nums, strip = price / 20, $ = v => "$" + (Math.round(v * 100) / 100).toFixed(2);
+  const tapOff = kind !== "of", need = (tapOff ? p : pay) / 5;
+  const w = stopOpen(`<h2>🛑 Logic check</h2>
+    <p style="margin:0">Before you try again, let's <b>see</b> it. This bar is the whole price, <b>$${price}</b>. Each strip is 5% of the price, or <b>${$(strip)}</b>.</p>
+    <p style="margin:8px 0 0"><b>Tap the strips ${tapOff ? `that are taken OFF (${p}%)` : `you PAY (${pay}%)`}.</b></p>
+    <div class="pbar" id="pb">${Array.from({ length: 20 }, (_, i) => `<button type="button" data-i="${i}" aria-label="strip ${i + 1}"></button>`).join("")}</div>
+    <div class="pbar-lab"><span>$0</span><span id="pbc">0 strips = 0%</span><span>$${price}</span></div>
+    <button class="primary" type="button" id="pbok" style="margin-top:8px">Done</button>
+    <div id="lfb"></div><div id="l2"></div><div id="l3"></div>`);
+  const on = new Set(), pb = w.querySelector("#pb"), lfb = w.querySelector("#lfb");
+  const paint = () => { pb.querySelectorAll("button").forEach(b => b.classList.toggle("x", tapOff ? on.has(+b.dataset.i) : !on.has(+b.dataset.i) && on.size > 0 && false)); w.querySelector("#pbc").textContent = `${on.size} strips = ${on.size * 5}%`; };
+  pb.querySelectorAll("button").forEach(b => b.onclick = () => { const i = +b.dataset.i; on.has(i) ? on.delete(i) : on.add(i); if (!tapOff) b.style.background = on.has(i) ? "#F4B740" : ""; paint(); });
+  w.querySelector("#pbok").onclick = () => {
+    if (on.size !== need) { lfb.innerHTML = `<div class="note look">You tapped ${on.size * 5}%. Read the story again: how many percent ${tapOff ? "are taken off" : "do you pay"}? Each strip is 5%.</div>`; return; }
+    pb.classList.add("lock"); w.querySelector("#pbok").remove();
+    lfb.innerHTML = `<div class="note ok">Yes! ${tapOff ? `${need} strips taken off. You pay the ${20 - need} strips left, ${pay}% of the price.` : `You pay ${need} strips, ${pay}% of the price.`} Each strip is ${$(strip)}.</div>`;
+    estimate();
+  };
+  function estimate() {
+    const q = [0, price / 4, price / 2, 3 * price / 4, price], band = Math.min(3, Math.floor(sale / (price / 4) - 1e-9 < 0 ? 0 : sale / (price / 4) - 1e-9));
+    const lab = i => `${$(q[i])} to ${$(q[i + 1])}`;
+    const hint = pay < 25 ? "less than a quarter" : pay < 50 ? "less than half" : pay < 75 ? "more than half, less than three quarters" : "more than three quarters";
+    const box = w.querySelector("#l2");
+    box.innerHTML = `<div class="lstep"><p style="margin:0"><b>Estimate.</b> You pay ${pay}%: that's ${hint} of the price. Easy helpers: half of $${price} is ${$(price / 2)}, a quarter is ${$(price / 4)}.</p>
+      <p style="margin:6px 0 0"><b>About how much do you pay?</b></p><div class="choices" id="eb"></div><div id="efb"></div></div>`;
+    const eb = box.querySelector("#eb");
+    [0, 1, 2, 3].forEach(i => { const b = el(`<button type="button">${lab(i)}</button>`); b.onclick = () => {
+      if (i !== band) { b.classList.add("tried"); b.disabled = true; box.querySelector("#efb").innerHTML = `<div class="note look">Look at your bar. How much of it is left to pay? Is that ${hint.split(",")[0]}?</div>`; return; }
+      eb.querySelectorAll("button").forEach(x => x.disabled = x !== b); b.classList.add("picked");
+      box.querySelector("#efb").innerHTML = `<div class="note ok">Yes. The sale price has to land between ${lab(i).replace(" to ", " and ")}.</div>`;
+      sense(i);
+    }; eb.appendChild(b); });
+  }
+  function sense(bandI) {
+    const box = w.querySelector("#l3"), lo = price / 4 * bandI, hi = price / 4 * (bandI + 1);
+    if (!(typedV != null && isFinite(typedV))) {   // the miss wasn't a typed price: the picture and estimate are the logic
+      box.innerHTML = `<div class="lstep"><div class="note ok">Keep this in mind: the sale price is more than $0, less than $${price}, and about ${$(lo)} to ${$(hi)}.</div>
+        <p style="margin:10px 0 6px">Now go back and try the step again. You get <b>one more try</b>.</p><button class="primary" type="button" id="lgo">One more try</button></div>`;
+      box.querySelector("#lgo").onclick = () => w.remove(); return;
+    }
+    const v = typedV, r = [
+      ["It's less than $0", v < 0, "Is your answer below $0?"],
+      [`It's more than the regular price, $${price}`, v > price, `Is your answer more than $${price}?`],
+      [`It's the part taken off, not the part you pay`, Math.abs(v - (tapOff ? cut : price - sale)) < .005 && v >= 0 && v <= price, "Look at your bar. Which part did you find?"],
+      [`It's outside my estimate (${$(lo)} to ${$(hi)})`, v < lo - .005 || v > hi + .005, "Is it inside your estimate?"],
+      ["It breaks no sense rule, so the math slipped", v >= 0 && v <= price && v >= lo - .005 && v <= hi + .005, "Check each sense rule against your answer."]];
+    const list = cShuffle(r.map(x => [x[0], x[1], x[2]]));   /* any rule her answer really breaks counts as right */
+    box.innerHTML = `<div class="lstep"><p style="margin:0"><b>Your answer was ${v < 0 ? "−" + $(-v) : $(v)}.</b> Which sense rule does it break?</p><div class="choices" id="sb"></div><div id="sfb"></div></div>`;
+    const sb = box.querySelector("#sb");
+    list.forEach(([t, right, why]) => { const b = el(`<button type="button">${t}</button>`); b.onclick = () => {
+      if (!right) { b.classList.add("tried"); b.disabled = true; box.querySelector("#sfb").innerHTML = `<div class="note look">Not that one. ${why}</div>`; return; }
+      sb.querySelectorAll("button").forEach(x => x.disabled = x !== b); b.classList.add("picked");
+      box.querySelector("#sfb").innerHTML = `<div class="note ok">Yes. That's how you know it's wrong, before doing any math. That's logic!</div>
+        <p style="margin:10px 0 6px">Now do the step again. Your answer must be more than $0, less than $${price}, and about ${$(lo)} to ${$(hi)}. You get <b>one more try</b>.</p><button class="primary" type="button" id="lgo">One more try</button>`;
+      box.querySelector("#lgo").onclick = () => w.remove();
+    }; sb.appendChild(b); });
+  }
+}
+{ const sRC = stopRuleCheck; stopRuleCheck = function () {
+  if (state.section === "sale" && state.ap && state.ap.key === "sale" && state.ap.nums) return saleLogic(state.ap);
+  return sRC();
+}; }
+RULES.push(["Sense rules for prices: a sale price is more than $0 and less than the regular price. Less than half off means you pay more than half.", "If an answer breaks a sense rule, it's wrong, even before you check the math.", ""]);
 
 render();
 </script>

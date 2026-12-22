@@ -131,9 +131,9 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ---------- things to learn ---------- */
 const NUM=[['하나','hana','hah-nah'],['둘','dul','dool'],['셋','set','set'],['넷','net','net'],['다섯','daseot','dah-sut'],['여섯','yeoseot','yuh-sut'],['일곱','ilgop','eel-gope'],['여덟','yeodeol','yuh-dull'],['아홉','ahop','ah-hope'],['열','yeol','yull']];
 const KICKS={
- round:{n:'Roundhouse kick',k:'dollyeo chagi',h:'돌려차기',how:['Lift your knee up high, foot tucked behind it.','Turn on your standing foot so your hip rolls over.','Snap your foot around. Hit with the top of your foot.','Snap it back and set it down.']},
+ round:{n:'Roundhouse kick',k:'dollyeo chagi',h:'돌려차기',how:['Lift your knee and aim it at the target. Tuck your heel back.','Turn your standing foot until that heel points at the target. Your hip rolls over.','Whip your foot around from the side, toes pointed. Hit with the top of your foot.','Fold it back and set it down.']},
  front:{n:'Front kick',k:'ap chagi',h:'앞차기',how:['Lift your knee straight up, as high as your belt.','Snap your foot out in front.','Pull your toes back. Hit with the ball of your foot.','Snap it back and set it down.']},
- side:{n:'Side kick',k:'yeop chagi',h:'옆차기',how:['Pull your knee up tight to your chest.','Turn on your standing foot so your side faces the target.','Push your foot straight out. Hit with your heel.','Pull your knee back in and set it down.']}};
+ side:{n:'Side kick',k:'yeop chagi',h:'옆차기',how:['Pull your knee up tight to your chest.','Turn your standing foot all the way around, until that heel points at the target. Your hips and chest turn sideways too.','Look over your shoulder and push your foot straight out. Hit with your heel.','Pull your knee back in and set it down.']}};
 const FORM=`Turn left 90, left low block
 Step forward, right middle punch
 Turn right 180, right low block
@@ -267,7 +267,7 @@ const KO={low:'arae makgi',high:'eolgul makgi',mid:'momtong makgi',punch:'momton
 
 /* ---------- Ziggy: a robot made of joints ----------
    Angles: 0 points down, 90 points forward, 180 points up. */
-const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1};
+const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1,pl:0,pk:0,tn:0,rh:0,rg:-.5};
 const pose=o=>({...base,...o});
 const hip=[-58,62];
 const fs=s=>s==='left'?{l:[52,2],k:[-36,-36]}:{k:[52,2],l:[-36,-36]};
@@ -277,15 +277,21 @@ const PO={
  ready:pose({}),
  low:s=>pose({...fs(s),...arm(s,[34,34])}),lowUp:s=>pose({...fs(s),...arm(s,[60,170])}),
  punch:s=>pose({...fs(s),...arm(s,[88,88])}),high:s=>pose({...fs(s),...arm(s,[118,168])}),mid:s=>pose({...fs(s),...arm(s,[58,148])}),
+ /* halfway through a step: feet pass each other, knees bent, fist loaded on the hip */
+ step:s=>pose({l:[24,-22],k:[14,-26],t:4,...arm(s==='left'?'right':'left',[70,80]),[s==='left'?'L':'R']:hip}),
  cham:pose({...guard,k:[108,10],l:[2,-4],t:-4}),
  front:pose({...guard,k:[97,97],l:[2,-4],t:-10,rf:85}),
- rcham:pose({...guard,k:[100,-20],l:[0,-6],t:-24,rf:20}),
- round:pose({L:[40,140],R:[-50,-20],k:[112,116],l:[4,-8],t:-36,rf:8}),
- scham:pose({...guard,k:[118,30],l:[0,-6],t:-30}),
- side:pose({L:[60,150],R:[20,70],k:[96,96],l:[8,-10],t:-62,hd:38,rf:92}),
+ /* roundhouse: knee up and aimed, standing foot turns, hip rolls over, then the lower leg whips around from the side */
+ rturn:pose({L:[45,145],R:[25,135],l:[58,-55],k:[0,-2],t:-8,pk:.35,tn:.4,hd:4}),
+ rcham:pose({L:[30,140],R:[35,150],l:[101,-55],k:[2,-4],t:-27,pk:.7,tn:.9,pl:0,rh:1,rg:-.5,hd:14}),
+ round:pose({L:[66,142],R:[48,158],l:[101,101],k:[5,-7],t:-40,pk:.95,tn:1,rh:1,rg:1,hd:24}),
+ /* side kick: the back (left) leg kicks, the standing foot turns until its heel points at the target, chest turns with it */
+ sturn:pose({L:[40,140],R:[25,130],l:[70,-20],k:[0,0],t:-10,pk:.5,tn:.55,pl:.2,hd:8}),
+ scham:pose({L:[50,150],R:[30,150],l:[122,30],k:[2,-2],t:-30,pk:.85,tn:1,pl:.5,hd:24}),
+ side:pose({L:[78,96],R:[62,168],l:[97,97],k:[6,-7],t:-60,pk:1,tn:1,pl:.5,hd:36,lf:92}),
  bow:pose({t:52,hd:12,L:[6,6],R:[0,0],l:[-3,-3],k:[3,3]}),stand:pose({L:[6,6],R:[-4,-4],l:[-3,-3],k:[3,3]}),
  crouch:pose({l:[45,-45],k:[60,-30],t:22,L:[-40,-20],R:[-60,-30]}),
- fly:pose({j:48,t:-48,hd:28,L:[60,150],R:[-70,-60],k:[94,94],l:[82,-62],rf:92}),
+ fly:pose({j:48,t:-46,hd:27,L:[78,96],R:[62,168],l:[95,95],k:[84,-64],tn:1,pl:.5,pk:1}),
  tuck:pose({j:46,t:28,L:[70,110],R:[70,110],l:[110,-25],k:[118,-15]}),
  yayUp:pose({j:34,L:[158,178],R:[-158,-178],l:[-32,-60],k:[32,60]}),
 };
@@ -294,7 +300,10 @@ const pt=(o,n,a)=>[o[0]+n*Math.sin(a*Math.PI/180),o[1]+n*Math.cos(a*Math.PI/180)
 const beltHue=b=>{const f=[];for(const w of String(b).toLowerCase().split(/[^a-z]+/))if(HUE[w])f.push(HUE[w]);return f.length?f:['#8b8d98']};
 function draw(p,flap=0){
   const O='#3E1D6E',V='#8A4FD8',G='#F2B705',wb=wearing(),[c1,c2]=beltHue(wb||'White');
-  const kn=[pt([0,0],43,p.l[0]),pt([0,0],43,p.k[0])],an=[pt(kn[0],42,p.l[1]),pt(kn[1],42,p.k[1])];
+  const tilt=p.t*Math.PI/180,hp=[1,-1].map(d=>[9*d*p.tn*Math.cos(tilt),9*d*p.tn*Math.sin(tilt)]);
+  const kn=[pt(hp[0],43,p.l[0]),pt(hp[1],43,p.k[0])],an=[pt(kn[0],42,p.l[1]),pt(kn[1],42,p.k[1])];
+  const whip=()=>{const e=pt(kn[0],42*p.rg,p.l[0]);e[1]+=24*(1-p.rg*p.rg);return e};
+  if(p.rh)an[0]=[an[0][0]+(whip()[0]-an[0][0])*p.rh,an[0][1]+(whip()[1]-an[0][1])*p.rh];
   const hy=262-Math.max(an[0][1],an[1][1],kn[0][1],kn[1][1])-p.j;
   const up=(n,s=0)=>{const a=p.t*Math.PI/180;return[n*Math.sin(a)+s*Math.cos(a),-n*Math.cos(a)+s*Math.sin(a)]};
   const q=a=>a.map(v=>v.toFixed(1)).join(' '),ln=(ps,c,w)=>`<path d="M${ps.map(q).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -306,12 +315,16 @@ function draw(p,flap=0){
     const o=(p,n,r)=>[p[0]+n[0]*r,p[1]+n[1]*r];
     return shape([o(a,n1,wa),o(b,m,wk),o(d,n2,wd),o(d,n2,-wd),o(b,m,-wk),o(a,n1,-wa)],c)};
   const box=(a,b,r,c)=>{const x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1,u=[-y/n*r,x/n*r];return shape([[a[0]+u[0],a[1]+u[1]],[b[0]+u[0],b[1]+u[1]],[b[0]-u[0],b[1]-u[1]],[a[0]-u[0],a[1]-u[1]]],c,4)};
-  const leg=(i,th,f,c)=>box(pt(an[i],-9,th[1]+f),pt(an[i],24,th[1]+f),7.5,V)+cloth([0,0],kn[i],pt(kn[i],36,th[1]),14,14,17,c);
-  const armm=(a,c,s)=>{const sh=up(55,s),e=pt(sh,31,a[0]),h=pt(e,31,a[1]);
+  const tube=(a,b,ra,rb,c)=>{const x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1,u=[-y/n,x/n];return shape([[a[0]+u[0]*ra,a[1]+u[1]*ra],[b[0]+u[0]*rb,b[1]+u[1]*rb],[b[0]-u[0]*rb,b[1]-u[1]*rb],[a[0]-u[0]*ra,a[1]-u[1]*ra]],c)};
+  const leg=(i,th,f,c)=>{const g=Math.cos(Math.PI*(i?p.pk:p.pl)),h1=-9*g-9*(1-Math.abs(g)),h2=24*g+10*(1-Math.abs(g));const hem=[kn[i][0]+(an[i][0]-kn[i][0])*.86,kn[i][1]+(an[i][1]-kn[i][1])*.86];let f1=pt(an[i],h1,th[1]+f),f2=pt(an[i],h2,th[1]+f);
+    if(!i&&p.rh){const g1=pt(an[0],-6*p.rg,p.l[0]),g2=pt(an[0],23*p.rg,p.l[0]);g2[1]+=13*(1-Math.abs(p.rg));f1=[f1[0]+(g1[0]-f1[0])*p.rh,f1[1]+(g1[1]-f1[1])*p.rh];f2=[f2[0]+(g2[0]-f2[0])*p.rh,f2[1]+(g2[1]-f2[1])*p.rh]}
+    return box(f1,f2,7.5,V)+(!i&&p.rh>.05&&p.rg<.75?tube(kn[0],hem,14,16,c)+tube(hp[0],pt(kn[0],7,p.l[0]),14,14,c):cloth(hp[i],kn[i],hem,14,14,17,c))};
+  const armm=(a,c,s)=>{s=s*(1-p.tn)+(s>0?25:-22)*p.tn;const sh=up(55,s),e=pt(sh,31,a[0]),h=pt(e,31,a[1]);
     return box(pt(e,8,a[1]),pt(h,-6,a[1]),6,V)+box(pt(h,-9,a[1]),pt(h,11,a[1]),10,G)+cloth(up(60,s),e,pt(e,15,a[1]),12,12,14.5,c)};
+  const far=v=>'#'+['dd','d5','f0'].map(h=>Math.round(parseInt(h,16)+(255-parseInt(h,16))*p.tn).toString(16)).join('');
   const body=shape([up(66,-24),up(66,24),up(4,24),up(-15,29),up(-15,-29),up(4,-24)],'#fff')+
-    `<path d="M${q(up(65,-15))}L${q(up(6,12))}M${q(up(65,18))}L${q(up(32,1))}" fill="none" stroke="${/black/i.test(wb||'')?'#1c1c22':'#b9aed6'}" stroke-width="6"/><path d="M${q(up(-15,14))}L${q(up(2,12))}" stroke="${O}" stroke-width="2.5"/>`; /* black collar once he is a black belt */
-  const k=up(4,12),bl=[up(4,-22),up(4,22)];
+    `<path d="M${q(up(65,-15))}L${q(up(6,12-8*p.tn))}M${q(up(65,18-3*p.tn))}L${q(up(32,1-3*p.tn))}" fill="none" stroke="${/black/i.test(wb||'')?'#1c1c22':'#b9aed6'}" stroke-width="6"/><path d="M${q(up(-15,14))}L${q(up(2,12))}" stroke="${O}" stroke-width="2.5"/>`; /* black collar once he is a black belt */
+  const k=up(4,12-9*p.tn),bl=[up(4,-22),up(4,22)];
   /* no belt until Sam earns one */
   const bt=!wb?'':ln(bl,O,15)+ln(bl,c1,10.5)+(c2?ln(bl,c2,3.5):'')+[[-14],[16]].map(([a])=>{const e=pt(k,26,p.t*.4+a+flap*6);return ln([k,e],O,11)+ln([k,e],c1,7)}).join('')+`<circle cx="${k[0].toFixed(1)}" cy="${k[1].toFixed(1)}" r="7" fill="${c1}" stroke="${O}" stroke-width="2.5"/>`;
   const head=`<g transform="translate(${q(up(68,2))}) rotate(${(p.t*.55+p.hd).toFixed(1)}) scale(2) translate(-28 -32.5)">
@@ -321,7 +334,7 @@ function draw(p,flap=0){
    <path d="M20 26Q28 33 36 26Z" fill="#fff" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/></g>`;
   let board='';
   if(p.b>=0){const y=p.b,half=s=>`<g transform="translate(${112+y*(s>0?16:8)} ${166+s*(23+y*26)}) rotate(${s*y*38})"><path d="M-6-22H6V22H-6Z" fill="#e0ac6b" stroke="#7a4a25" stroke-width="2.5"/><path d="M-1-14V14" stroke="#b97f3f" stroke-width="2"/></g>`;board=half(-1)+half(1)}
-  return `${board}<ellipse cx="${p.x}" cy="274" rx="${Math.max(24,58-p.j*.6)}" ry="7" fill="#000" opacity=".2"/><g transform="translate(${p.x.toFixed(1)} ${hy.toFixed(1)}) scale(${p.sx.toFixed(3)} 1) rotate(${p.r.toFixed(1)} 0 -20)">${armm(p.L,'#ddd5f0',4)}${leg(0,p.l,p.lf,'#ddd5f0')}${leg(1,p.k,p.rf,'#fff')}${body}${bt}${head}${armm(p.R,'#fff',-4)}</g>`;
+  return `${board}<ellipse cx="${p.x}" cy="274" rx="${Math.max(24,58-p.j*.6)}" ry="7" fill="#000" opacity=".2"/><g transform="translate(${p.x.toFixed(1)} ${hy.toFixed(1)}) scale(${p.sx.toFixed(3)} 1) rotate(${p.r.toFixed(1)} 0 -20)">${armm(p.L,far(),4)}${leg(0,p.l,p.lf,far())}${leg(1,p.k,p.rf,'#fff')}${body}${bt}${head}${armm(p.R,'#fff',-4)}</g>`;
 }
 const zig=(p,cls='',lab='Ziggy the robot')=>`<svg class="zig ${cls}" viewBox="-150 -14 300 300" role="img" aria-label="${lab}">${draw(p)}</svg>`;
 const w=(o,x)=>({...o,...x});
@@ -329,15 +342,15 @@ const kick=(a,b,m=1)=>[[PO.ready,120*m],[a,230*m],[b,130*m],[b,330*m],[a,170*m],
 const bump=(k,n)=>[[PO.ready,120],[w(PO.crouch),220]].concat(k,n||[[PO.crouch,140],[PO.ready,260]]);
 const M={
  bow:{n:'Bow',how:'Yours from the start',ok:()=>1,still:PO.bow,q:[[PO.stand,250],[PO.bow,450],[PO.bow,500],[PO.stand,400],[PO.ready,250]]},
- combo:{n:'Fast punches',how:'Count to 10 in Korean',ok:p=>p.count,still:PO.punch('right'),q:[[PO.punch('left'),200],...['right','left','right','left','right'].map(s=>[w(PO.punch('left'),arm(s,[88,88])),130]),[PO.punch('right'),260],[PO.punch('right'),350],[PO.ready,280]]},
- round:{n:'Roundhouse kick',how:'10 roundhouse kicks, each leg',ok:p=>kDone(p,'round'),still:PO.round,q:kick(PO.rcham,PO.round)},
+ combo:{n:'Fast punches',how:'Count to 10 in Korean',ok:p=>p.count,still:PO.punch('right'),q:[[w(PO.ready,{x:-62}),200],...['left','right','left','right','left','right'].flatMap((d,i)=>[[w(PO.step(d),{x:-60+i*20}),105],[w(PO.punch(d),{x:-50+i*20}),105],[w(PO.punch(d),{x:-50+i*20}),i===5?420:70]]),[w(PO.ready,{x:46}),260],[PO.ready,380]]},
+ round:{n:'Roundhouse kick',how:'10 roundhouse kicks, each leg',ok:p=>kDone(p,'round'),still:PO.round,q:[[PO.ready,100],[PO.rturn,170],[PO.rcham,170],[PO.round,170],[PO.round,320],[PO.rcham,170],[PO.rturn,150],[PO.ready,220]]},
  front:{n:'Front kick',how:'10 front kicks, each leg',ok:p=>kDone(p,'front'),still:PO.front,q:kick(PO.cham,PO.front)},
- side:{n:'Side kick',how:'10 side kicks, each leg',ok:p=>kDone(p,'side'),still:PO.side,q:kick(PO.scham,PO.side)},
+ side:{n:'Side kick',how:'10 side kicks, each leg',ok:p=>kDone(p,'side'),still:PO.side,q:[[PO.ready,100],[PO.sturn,190],[PO.scham,190],[PO.side,130],[PO.side,360],[PO.scham,180],[PO.sturn,160],[PO.ready,220]]},
  board:{n:'Board break',how:'5 acts of self-discipline',ok:p=>p.service.length>=5,still:w(PO.front,{b:.7}),q:[[w(PO.ready,{b:0}),0],[w(PO.ready,{b:0}),450],[w(PO.cham,{b:0}),260],[w(PO.front,{b:0,x:4}),110],[w(PO.front,{b:1,x:8}),170],[w(PO.front,{b:1.25,x:8}),450],[w(PO.cham,{b:1.4}),200],[w(PO.ready,{b:1.5}),260],[w(PO.ready,{b:1.5}),500],[PO.ready,0]]},
  tornado:{n:'Tornado kick',how:'Learn the whole form',ok:p=>pct(p).form>=1,still:w(PO.rcham,{j:26}),q:bump([-1,1,-1,1].map((s,i)=>[w(PO.tuck,{sx:s,t:0,j:[24,36,36,24][i],l:[20,-40],k:[60,-30]}),190]).concat([[w(PO.round,{j:12}),140],[PO.round,380],[PO.rcham,180]]),[[PO.ready,260]])},
  fly:{n:'Flying side kick',how:'10 acts of self-discipline',ok:p=>p.service.length>=10,still:PO.fly,q:[[w(PO.ready,{x:-55}),220],[w(PO.crouch,{x:-55}),240],[w(PO.fly,{x:-5}),240],[w(PO.fly,{x:18,j:54}),420],[w(PO.crouch,{x:30}),240],[PO.ready,380]]},
  hero:{n:'Jumping front kick',how:'Finish all 4 missions',ok:p=>allDone(p),still:w(PO.front,{j:44,l:[70,-50]}),q:bump([[w(PO.cham,{j:34,l:[70,-50]}),200],[w(PO.front,{j:48,l:[70,-50]}),150],[w(PO.front,{j:48,l:[70,-50]}),320],[w(PO.cham,{j:14}),180]])},
- flip:{n:'Double roundhouse kick',how:'Earn a belt',ok:()=>S.belts.some(b=>S.earned[id(b)]),still:w(PO.round,{j:30,l:[60,-55]}),q:[...kick(PO.rcham,PO.round),[PO.crouch,220],[w(PO.rcham,{j:32,l:[60,-55]}),200],[w(PO.round,{j:46,l:[60,-55]}),140],[w(PO.round,{j:46,l:[60,-55]}),340],[w(PO.rcham,{j:14}),180],[PO.crouch,150],[PO.ready,260]]},
+ flip:{n:'Double roundhouse kick',how:'Earn a belt',ok:()=>S.belts.some(b=>S.earned[id(b)]),still:w(PO.round,{j:30,k:[60,-55]}),q:[[PO.ready,100],[PO.rturn,170],[PO.rcham,170],[PO.round,170],[PO.round,300],[PO.rcham,170],[PO.crouch,220],[w(PO.rcham,{j:32,k:[60,-55]}),200],[w(PO.round,{j:46,k:[60,-55]}),160],[w(PO.round,{j:46,k:[60,-55]}),340],[w(PO.rcham,{j:14}),180],[PO.crouch,150],[PO.ready,260]]},
 };
 const open=k=>[P(),...Object.values(S.prog).map(x=>Object.assign(blank(),x))].some(M[k].ok);
 /* play a list of [pose, milliseconds] on one svg */
@@ -600,12 +613,12 @@ function plan(kind){
   if(kind==='all'){
     rest('Warm up!','10 star jumps with me.');
     for(let i=0;i<10;i++)say1(NUM[i][1]+'!','Star jump '+(i+1)+' of 10',[[PO.crouch,180],[PO.yayUp,260],[PO.crouch,200],[PO.ready,160]],1300,{i});
-    rest('Punches','Front stance. Fists tight, 10 punches.');
-    for(let i=0;i<10;i++){const a=PO.punch('left');say1(NUM[i][1]+'!','Punch '+(i+1)+' of 10',[[w(a,arm(i%2?'left':'right',[88,88])),150]],1300,{i})}
+    rest('Punches','Step into each one. Other fist pulls back to your hip.');
+    for(let i=0;i<10;i++){const d=i%2?'left':'right';say1(NUM[i][1]+'!',(i%2?'Step back, left':'Step forward, right')+' punch '+(i+1)+' of 10',[[w(PO.step(d),{x:0}),200],[w(PO.punch(d),{x:i%2?-22:22}),150],[w(PO.punch(d),{x:i%2?-22:22}),60]],1500,{i})}
   }
   if(kind!=='form')for(const k in KICKS)for(const l of[0,1]){
     rest(KICKS[k].n+'s',(l?'Now the right leg. ':'Left leg first. ')+KICKS[k].how[0]);
-    for(let i=0;i<10;i++)say1(NUM[i][1]+'!',(l?'Right':'Left')+' leg '+KICKS[k].n.toLowerCase()+' '+(i+1)+' of 10',M[k].q.map(([a,m])=>[a,m*1.2]),2300,{i,f:!l})}
+    for(let i=0;i<10;i++)say1(NUM[i][1]+'!',(l?'Right':'Left')+' leg '+KICKS[k].n.toLowerCase()+' '+(i+1)+' of 10',M[k].q.map(([a,m])=>[a,m*1.2]),2300,{i,f:!l!==(k!=='front')})}
   if(kind!=='kicks'){rest(S.formName,'Ready stance. Follow my moves.');
     steps().forEach((s,i)=>say1(s.name+(s.kihap?'. KIHAP!':''),(i+1)+' of '+steps().length+': '+s.move,moveQ(s),4000,{form:i+1}))}
   rest('Shake it out','Take 3 slow, deep breaths.');
@@ -651,7 +664,7 @@ const A={
   else{paint(true);reward('combo','You got to 10!','Ziggy counted '+m+' mix-ups. Play again with 2 or fewer to finish the mission.')}},
  kick(d){kickNow=d.k;paint(true);face($('.stage svg'),false);play($('.stage svg'),M[kickNow].q)},
  demo(){const v=$('.stage svg');face(v,false);play(v,slow(M[kickNow].q))},
- rep(d){const p=P().kicks[kickNow],i=+d.i,kq=M[kickNow].q.map(([a,m])=>[a,m*.75]),hit=()=>{const v=$('.stage svg');after(v,()=>{face(v,i===0);play(v,kq)})};if(p[i]>=GOAL){hit();return}
+ rep(d){const p=P().kicks[kickNow],i=+d.i,kq=M[kickNow].q.map(([a,m])=>[a,m*.75]),hit=()=>{const v=$('.stage svg');after(v,()=>{face(v,(i===0)!==(kickNow!=='front'));play(v,kq)})};if(p[i]>=GOAL){hit();return}
   say(p[i]);const was=kDone(P(),kickNow);
   change(()=>{p[i]++},null);
   if($('#pop').hidden){if(!was&&kDone(P(),kickNow))reward(kickNow,KICKS[kickNow].n+'s done!','10 on each leg. Strong work!');else hit()}

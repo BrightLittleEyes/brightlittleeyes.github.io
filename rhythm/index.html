@@ -427,7 +427,7 @@ window.FIREBASE_CONFIG = {
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const BUILD = '2026-12-21rs';   // change this with every update, so open boards reload to the new version
+const BUILD = '2026-12-22pl';   // change this with every update, so open boards reload to the new version
 const COL = 'rhythm_days', CFG_DOC = 'rhythm_config/main';
 
 /* ---------- the starting board (used until you save your own) ---------- */
@@ -922,9 +922,9 @@ const askOn = i => !!(i && i.askMom && S.date >= i.askMom);
 const OKKEY = id => 'ok:'+id;
 const needsOk = i => !!(i && i.approve && !i.slot);
 /* Saturday jobs: she asks Mom out loud, and Mom picks the job */
-const ASK_JOB = 'Mom, what job should I do?';
+const ASK_JOB = 'Excuse me, Mom, what job should I do, please?';
 const askJob = i => !!(i && i.slot==='mech' && i.askSat && fromKey(S.date).getDay()===6);
-const askLine = i => i.ask || ('May I have ' + (/snack/i.test(i.id+' '+i.t) ? 'a snack' : /breakfast/i.test(i.id+' '+i.t) ? 'breakfast' : /lunch/i.test(i.id+' '+i.t) ? 'lunch' : /dinner/i.test(i.id+' '+i.t) ? 'dinner' : 'this') + ' now?');
+const askLine = i => i.ask || ('Excuse me, may I have ' + (/snack/i.test(i.id+' '+i.t) ? 'a snack' : /breakfast/i.test(i.id+' '+i.t) ? 'breakfast' : /lunch/i.test(i.id+' '+i.t) ? 'lunch' : /dinner/i.test(i.id+' '+i.t) ? 'dinner' : 'this') + ' now, please?');
 const appTime = i => { const t=new Date((S.apps||{})[i.app]); return isNaN(t) ? 'earlier' : t.toLocaleTimeString(undefined,{hour:'numeric', minute:'2-digit'}); };
 /* Mom can take back a box an app checked off (for example, one sent by mistake) */
 /* Apps' "finished" notes: kept in the day's checks as "app_<app>" (a separate "apps" field made the day's record too big

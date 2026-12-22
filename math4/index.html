@@ -2316,7 +2316,7 @@ let BELT=null; try{BELT=JSON.parse(localStorage.getItem('math4Belt'))}catch(e){}
 const wearing=()=>BELT&&BELT.b||null;
 /* ---------- Ziggy: a robot made of joints ----------
    Angles: 0 points down, 90 points forward, 180 points up. */
-const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1,pl:0,pk:0,tn:0,rh:0,rg:-.5};
+const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1,pl:0,pk:0,tn:0,rh:0,rg:-.5,fa:0,lk:.6,kh:0,ar:1};
 const pose=o=>({...base,...o});
 const hip=[-58,62];
 const fs=s=>s==='left'?{l:[52,2],k:[-36,-36]}:{k:[52,2],l:[-36,-36]};
@@ -2324,23 +2324,31 @@ const arm=(s,a)=>s==='left'?{L:a,R:hip}:{R:a,L:hip};
 const guard={L:[35,140],R:[15,130]};
 const PO={
  ready:pose({}),
+ /* juchum seogi (horse stance): feet wide, knees bent, back straight, fists in front */
+ horse:pose({l:[60,-3],k:[-60,3],L:[24,-128],R:[-24,128],pl:.5,pk:.5,tn:1,fa:1,hd:0,lk:0}),
  low:s=>pose({...fs(s),...arm(s,[34,34])}),lowUp:s=>pose({...fs(s),...arm(s,[60,170])}),
  punch:s=>pose({...fs(s),...arm(s,[88,88])}),high:s=>pose({...fs(s),...arm(s,[118,168])}),mid:s=>pose({...fs(s),...arm(s,[58,148])}),
+ /* stances, hands resting on the belt */
+ att:pose({L:[10,4],R:[-10,-4],l:[4,2],k:[-4,-2],pl:.5,pk:.5,tn:1,fa:1,lk:0}),par:pose({L:[16,-52],R:[-16,52],l:[14,3],k:[-14,-3],pl:.5,pk:.5,tn:1,fa:1,lk:0}),moa:pose({L:[16,-52],R:[-16,52],l:[-2,-2],k:[2,2],pl:.5,pk:.5,tn:1,fa:1,lk:0}),
+ walk:pose({L:hip,R:hip,l:[22,10],k:[-16,-20]}),apk:pose({L:hip,R:hip,l:[56,0],k:[-36,-36]}),dwk:pose({L:[52,140],R:[20,95],l:[60,18],k:[22,-50],t:-3}),beom:pose({L:[52,140],R:[20,95],l:[42,-6],k:[30,-36],lf:138}),
+ /* blocks from horse stance, facing us. d is his own arm: his left is on our right */
+ blk:(k,d)=>{const E={low:[34,38],mid:[12,-160],high:[156,-122],out:[52,172],knife:[60,158]}[k],H=[46,-34],n=a=>a.map(v=>-v),b=PO.horse;return pose({...b,ar:k==='high'?1.28:1,kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
+ bup:(k,d)=>{const E={low:[-24,-158],mid:[96,176],high:[-22,-74],out:[-34,-150],knife:[-34,-150]}[k],H={low:[20,-20],mid:[12,-60],high:[14,-150],out:[14,-60],knife:[14,-60]}[k],n=a=>a.map(v=>-v),b=PO.horse;return pose({...b,ar:k==='high'?1.28:1,kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
  /* halfway through a step: feet pass each other, knees bent, fist loaded on the hip */
  step:s=>pose({l:[24,-22],k:[14,-26],t:4,...arm(s==='left'?'right':'left',[70,80]),[s==='left'?'L':'R']:hip}),
  cham:pose({...guard,k:[108,10],l:[2,-4],t:-4}),
  front:pose({...guard,k:[97,97],l:[2,-4],t:-10,rf:85}),
  /* roundhouse: knee up and aimed, standing foot turns, hip rolls over, then the lower leg whips around from the side */
- rturn:pose({L:[45,145],R:[25,135],l:[58,-55],k:[0,-2],t:-8,pk:.35,tn:.4,hd:4}),
- rcham:pose({L:[30,140],R:[35,150],l:[101,-55],k:[2,-4],t:-27,pk:.7,tn:.9,pl:0,rh:1,rg:-.5,hd:14}),
- round:pose({L:[66,142],R:[48,158],l:[101,101],k:[5,-7],t:-40,pk:.95,tn:1,rh:1,rg:1,hd:24}),
+ rturn:pose({lk:1,L:[45,145],R:[25,135],l:[58,-55],k:[0,-2],t:-8,pk:.35,tn:.4,hd:4}),
+ rcham:pose({lk:1,L:[30,140],R:[35,150],l:[101,-55],k:[2,-4],t:-27,pk:.7,tn:.9,pl:0,rh:1,rg:-.5,hd:14}),
+ round:pose({lk:1,L:[66,142],R:[48,158],l:[101,101],k:[5,-7],t:-40,pk:.95,tn:1,rh:1,rg:1,hd:24}),
  /* side kick: the back (left) leg kicks, the standing foot turns until its heel points at the target, chest turns with it */
- sturn:pose({L:[40,140],R:[25,130],l:[70,-20],k:[0,0],t:-10,pk:.5,tn:.55,pl:.2,hd:8}),
- scham:pose({L:[50,150],R:[30,150],l:[122,30],k:[2,-2],t:-30,pk:.85,tn:1,pl:.5,hd:24}),
- side:pose({L:[78,96],R:[62,168],l:[97,97],k:[6,-7],t:-60,pk:1,tn:1,pl:.5,hd:36,lf:92}),
- bow:pose({t:52,hd:12,L:[6,6],R:[0,0],l:[-3,-3],k:[3,3]}),stand:pose({L:[6,6],R:[-4,-4],l:[-3,-3],k:[3,3]}),
+ sturn:pose({lk:1,L:[40,140],R:[25,130],l:[70,-20],k:[0,0],t:-10,pk:.5,tn:.55,pl:.2,hd:8}),
+ scham:pose({lk:1,L:[50,150],R:[30,150],l:[122,30],k:[2,-2],t:-30,pk:.85,tn:1,pl:.5,hd:24}),
+ side:pose({lk:1,L:[78,96],R:[62,168],l:[97,97],k:[6,-7],t:-60,pk:1,tn:1,pl:.5,hd:36,lf:92}),
+ bow:pose({lk:.3,t:52,hd:12,L:[6,6],R:[0,0],l:[-3,-3],k:[3,3]}),stand:pose({L:[6,6],R:[-4,-4],l:[-3,-3],k:[3,3]}),
  crouch:pose({l:[45,-45],k:[60,-30],t:22,L:[-40,-20],R:[-60,-30]}),
- fly:pose({j:48,t:-46,hd:27,L:[78,96],R:[62,168],l:[95,95],k:[84,-64],tn:1,pl:.5,pk:1}),
+ fly:pose({lk:1,j:48,t:-46,hd:27,L:[78,96],R:[62,168],l:[95,95],k:[84,-64],tn:1,pl:.5,pk:1}),
  tuck:pose({j:46,t:28,L:[70,110],R:[70,110],l:[110,-25],k:[118,-15]}),
  yayUp:pose({j:34,L:[158,178],R:[-158,-178],l:[-32,-60],k:[32,60]}),
 };
@@ -2358,18 +2366,19 @@ function draw(p,flap=0){
   const q=a=>a.map(v=>v.toFixed(1)).join(' '),ln=(ps,c,w)=>`<path d="M${ps.map(q).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   /* cloth: straight-sided tube through 3 points, with a flat hem, like a real uniform */
   const shape=(ps,c,sw=3)=>`<path d="M${ps.map(q).join('L')}Z" fill="${c}" stroke="${O}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  const tube=(a,b,ra,rb,c)=>{const x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1,u=[-y/n,x/n];return shape([[a[0]+u[0]*ra,a[1]+u[1]*ra],[b[0]+u[0]*rb,b[1]+u[1]*rb],[b[0]-u[0]*rb,b[1]-u[1]*rb],[a[0]-u[0]*ra,a[1]-u[1]*ra]],c)};
   const cloth=(a,b,d,wa,wk,wd,c)=>{
+    {const u=[b[0]-a[0],b[1]-a[1]],v=[d[0]-b[0],d[1]-b[1]],m=Math.hypot(...u)*Math.hypot(...v)||1;if((u[0]*v[0]+u[1]*v[1])/m<-.45){const e=Math.hypot(...u)||1;return tube(a,[b[0]+u[0]/e*7,b[1]+u[1]/e*7],wa,wk,c)+tube(b,d,wk,wd,c)}}
     const nr=(u,v)=>{const x=v[0]-u[0],y=v[1]-u[1],n=Math.hypot(x,y)||1;return[-y/n,x/n]},n1=nr(a,b),n2=nr(b,d);
     let m=[n1[0]+n2[0],n1[1]+n2[1]];const ml=Math.hypot(...m)||1,k=Math.min(1.3,2/ml);m=[m[0]/ml*k,m[1]/ml*k];
     const o=(p,n,r)=>[p[0]+n[0]*r,p[1]+n[1]*r];
     return shape([o(a,n1,wa),o(b,m,wk),o(d,n2,wd),o(d,n2,-wd),o(b,m,-wk),o(a,n1,-wa)],c)};
   const box=(a,b,r,c)=>{const x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1,u=[-y/n*r,x/n*r];return shape([[a[0]+u[0],a[1]+u[1]],[b[0]+u[0],b[1]+u[1]],[b[0]-u[0],b[1]-u[1]],[a[0]-u[0],a[1]-u[1]]],c,4)};
-  const tube=(a,b,ra,rb,c)=>{const x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1,u=[-y/n,x/n];return shape([[a[0]+u[0]*ra,a[1]+u[1]*ra],[b[0]+u[0]*rb,b[1]+u[1]*rb],[b[0]-u[0]*rb,b[1]-u[1]*rb],[a[0]-u[0]*ra,a[1]-u[1]*ra]],c)};
   const leg=(i,th,f,c)=>{const g=Math.cos(Math.PI*(i?p.pk:p.pl)),h1=-9*g-9*(1-Math.abs(g)),h2=24*g+10*(1-Math.abs(g));const hem=[kn[i][0]+(an[i][0]-kn[i][0])*.86,kn[i][1]+(an[i][1]-kn[i][1])*.86];let f1=pt(an[i],h1,th[1]+f),f2=pt(an[i],h2,th[1]+f);
     if(!i&&p.rh){const g1=pt(an[0],-6*p.rg,p.l[0]),g2=pt(an[0],23*p.rg,p.l[0]);g2[1]+=13*(1-Math.abs(p.rg));f1=[f1[0]+(g1[0]-f1[0])*p.rh,f1[1]+(g1[1]-f1[1])*p.rh];f2=[f2[0]+(g2[0]-f2[0])*p.rh,f2[1]+(g2[1]-f2[1])*p.rh]}
     return box(f1,f2,7.5,V)+(!i&&p.rh>.05&&p.rg<.75?tube(kn[0],hem,14,16,c)+tube(hp[0],pt(kn[0],7,p.l[0]),14,14,c):cloth(hp[i],kn[i],hem,14,14,17,c))};
-  const armm=(a,c,s)=>{s=s*(1-p.tn)+(s>0?25:-22)*p.tn;const sh=up(55,s),e=pt(sh,31,a[0]),h=pt(e,31,a[1]);
-    return box(pt(e,8,a[1]),pt(h,-6,a[1]),6,V)+box(pt(h,-9,a[1]),pt(h,11,a[1]),10,G)+cloth(up(60,s),e,pt(e,15,a[1]),12,12,14.5,c)};
+  const armm=(a,c,s)=>{s=s*(1-p.tn)+(s>0?25:-22)*p.tn;const sh=up(55,s),e=pt(sh,31*p.ar,a[0]),h=pt(e,31*p.ar,a[1]);
+    const fold=Math.cos((a[0]-a[1])*Math.PI/180)<-.45;return (fold?tube(up(60,s),pt(e,7,a[0]),12,12,c):'')+box(pt(e,8,a[1]),pt(h,-6,a[1]),6,V)+(p.kh>.5?box(pt(h,-8,a[1]),pt(h,19,a[1]),5.5,G):box(pt(h,-9,a[1]),pt(h,11,a[1]),10,G))+(fold?tube(e,pt(e,15*p.ar,a[1]),12,14.5,c):cloth(up(60,s),e,pt(e,15*p.ar,a[1]),12,12,14.5,c))};
   const far=v=>'#'+['dd','d5','f0'].map(h=>Math.round(parseInt(h,16)+(255-parseInt(h,16))*p.tn).toString(16)).join('');
   const body=shape([up(66,-24),up(66,24),up(4,24),up(-15,29),up(-15,-29),up(4,-24)],'#fff')+
     `<path d="M${q(up(65,-15))}L${q(up(6,12-8*p.tn))}M${q(up(65,18-3*p.tn))}L${q(up(32,1-3*p.tn))}" fill="none" stroke="${/black/i.test(wb||'')?'#1c1c22':'#b9aed6'}" stroke-width="6"/><path d="M${q(up(-15,14))}L${q(up(2,12))}" stroke="${O}" stroke-width="2.5"/>`; /* black collar once he is a black belt */
@@ -2378,12 +2387,12 @@ function draw(p,flap=0){
   const bt=!wb?'':ln(bl,O,15)+ln(bl,c1,10.5)+(c2?ln(bl,c2,3.5):'')+[[-14],[16]].map(([a])=>{const e=pt(k,26,p.t*.4+a+flap*6);return ln([k,e],O,11)+ln([k,e],c1,7)}).join('')+`<circle cx="${k[0].toFixed(1)}" cy="${k[1].toFixed(1)}" r="7" fill="${c1}" stroke="${O}" stroke-width="2.5"/>`;
   const head=`<g transform="translate(${q(up(68,2))}) rotate(${(p.t*.55+p.hd).toFixed(1)}) scale(2) translate(-28 -32.5)">
    <path d="M29 0 L24.5 6 L28 6 L26 10 L31.5 4 L28 4 Z" fill="${G}" stroke="#8A6500" stroke-width=".8"/><path d="M28 7.5V10" stroke="${O}" stroke-width="2"/>
-   <rect x="12" y="9" width="32" height="24" rx="9" fill="${V}" stroke="${O}" stroke-width="1.2"/><path d="M18 13.4Q21 11.2 24.5 12.2M31.5 12.2Q35 11.2 38 13.4" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/>
+   <rect x="12" y="9" width="32" height="24" rx="9" fill="${V}" stroke="${O}" stroke-width="1.2"/><g transform="translate(${(p.lk*4).toFixed(2)} 0)"><path d="M18 13.4Q21 11.2 24.5 12.2M31.5 12.2Q35 11.2 38 13.4" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/>
    <circle cx="21.5" cy="18.5" r="4" fill="#fff"/><circle cx="34.5" cy="18.5" r="4" fill="#fff"/><circle cx="23" cy="19" r="1.9" fill="#1A1A2E"/><circle cx="35.4" cy="18.4" r="1.9" fill="#1A1A2E"/>
-   <path d="M20 26Q28 33 36 26Z" fill="#fff" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/></g>`;
+   <path d="M20 26Q28 33 36 26Z" fill="#fff" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/></g></g>`;
   let board='';
   if(p.b>=0){const y=p.b,half=s=>`<g transform="translate(${112+y*(s>0?16:8)} ${166+s*(23+y*26)}) rotate(${s*y*38})"><path d="M-6-22H6V22H-6Z" fill="#e0ac6b" stroke="#7a4a25" stroke-width="2.5"/><path d="M-1-14V14" stroke="#b97f3f" stroke-width="2"/></g>`;board=half(-1)+half(1)}
-  return `${board}<ellipse cx="${p.x}" cy="274" rx="${Math.max(24,58-p.j*.6)}" ry="7" fill="#000" opacity=".2"/><g transform="translate(${p.x.toFixed(1)} ${hy.toFixed(1)}) scale(${p.sx.toFixed(3)} 1) rotate(${p.r.toFixed(1)} 0 -20)">${armm(p.L,far(),4)}${leg(0,p.l,p.lf,far())}${leg(1,p.k,p.rf,'#fff')}${body}${bt}${head}${armm(p.R,'#fff',-4)}</g>`;
+  return `${board}<ellipse cx="${p.x}" cy="274" rx="${Math.max(24,58-p.j*.6)}" ry="7" fill="#000" opacity=".2"/><g transform="translate(${p.x.toFixed(1)} ${hy.toFixed(1)}) scale(${p.sx.toFixed(3)} 1) rotate(${p.r.toFixed(1)} 0 -20)">${p.fa>.5?'':armm(p.L,far(),4)}${leg(0,p.l,p.lf,far())}${leg(1,p.k,p.rf,'#fff')}${body}${bt}${head}${p.fa>.5?armm(p.L,far(),4):''}${armm(p.R,'#fff',-4)}</g>`;
 }
 const zig=(p,cls='',lab='Ziggy the robot')=>`<svg class="zig ${cls}" viewBox="-150 -14 300 300" role="img" aria-label="${lab}">${draw(p)}</svg>`;
 const w=(o,x)=>({...o,...x});
@@ -2391,6 +2400,8 @@ const kick=(a,b,m=1)=>[[PO.ready,120*m],[a,230*m],[b,130*m],[b,330*m],[a,170*m],
 const bump=(k,n)=>[[PO.ready,120],[w(PO.crouch),220]].concat(k,n||[[PO.crouch,140],[PO.ready,260]]);
 const M={
  bow:{n:'Bow',still:PO.bow,q:[[PO.stand,250],[PO.bow,450],[PO.bow,500],[PO.stand,400],[PO.ready,250]]},
+ horse:{n:'Horse stance',still:PO.horse,q:[[PO.ready,120],[PO.horse,420],[PO.horse,1300],[PO.ready,320]]},
+ blocks:{n:'Triple block',still:PO.blk('high','left'),q:[[PO.ready,80],[PO.horse,260],...[['low','left'],['mid','right'],['high','left']].flatMap(([k,d])=>[[PO.bup(k,d),230],[PO.blk(k,d),130],[PO.blk(k,d),280]]),[PO.horse,240],[PO.ready,300]]},
  combo:{n:'Fast punches',still:PO.punch('right'),q:[[w(PO.ready,{x:-62}),200],...['left','right','left','right','left','right'].flatMap((d,i)=>[[w(PO.step(d),{x:-60+i*20}),105],[w(PO.punch(d),{x:-50+i*20}),105],[w(PO.punch(d),{x:-50+i*20}),i===5?420:70]]),[w(PO.ready,{x:46}),260],[PO.ready,380]]},
  round:{n:'Roundhouse kick',still:PO.round,q:[[PO.ready,100],[PO.rturn,170],[PO.rcham,170],[PO.round,170],[PO.round,320],[PO.rcham,170],[PO.rturn,150],[PO.ready,220]]},
  front:{n:'Front kick',still:PO.front,q:kick(PO.cham,PO.front)},
@@ -2413,7 +2424,8 @@ function play(svg,q,end){
     if(i>=q.length){const z=w(from,{r:0});svg._p=z;svg.innerHTML=draw(z);svg._busy=false;const n=svg._q;if(n){svg._q=null;n()}else end?end():idle(svg);return}
     const a=q[i][0].b>=0&&from.b<0?w(from,{b:q[i][0].b}):q[i][0].b<0&&from.b>=0?w(from,{b:-1}):from;
     let u=Math.max(0,(t-t0)/q[i][1]);u=u*u*(3-2*u);
-    svg._p=lerp(a,q[i][0],u);svg.innerHTML=draw(svg._p,Math.sin(t/110));runs.set(svg,requestAnimationFrame(f))};
+    svg._p=lerp(a,q[i][0],u);{const z=q[i][0],v=Math.min(1,(t-t0)/q[i][1]*2.2),e=v*v*(3-2*v);svg._p.hd=a.hd+(z.hd-a.hd)*e;svg._p.lk=a.lk+(z.lk-a.lk)*e} /* he looks first, then moves */
+    svg.innerHTML=draw(svg._p,Math.sin(t/110));runs.set(svg,requestAnimationFrame(f))};
   runs.set(svg,requestAnimationFrame(f));
 }
 /* let him finish the move he is doing, then do the newest one asked for */
@@ -2444,7 +2456,7 @@ async function look(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});
 const BIG=['tornado','fly','hero','flip','round','side'], MID=['front','round','side'], SMALL=['combo','front','bow'];
-return{full,PO,M,wearing,look,do(node,mv){const v=node&&(node.matches('svg.zig')?node:node.querySelector('svg.zig'));if(v&&M[mv])play(v,M[mv].q,()=>{runs.delete(v)})},
+return{full,PO,M,wearing,look,do(node,mv){const v=node&&(node.matches('svg.zig')?node:node.querySelector('svg.zig'));if(v&&M[mv])play(v,node.closest('.ghero')?M[mv].q.concat([[PO.horse,380]]):M[mv].q,()=>{runs.delete(v)})},
   forStars:n=>pick(n===3?BIG:n===2?MID:SMALL)};
 })();
 
@@ -2613,11 +2625,11 @@ document.addEventListener("ziggybelt", e => {
 });
 /* home: Ziggy says hi, the Board Break Challenge, and her badges */
 { const rH = renderHome; renderHome = function () {
-  const hero = el(`<section class="ghero"><div class="twirlbox"><div class="fullt" data-twirl title="Tap me!">${Zig.full()}</div></div><div>
+  const hero = el(`<section class="ghero"><div class="twirlbox"><div class="fullt" data-twirl title="Tap me!">${Zig.full(Zig.PO.horse)}</div></div><div>
       <h2>Hi Sam! I'm Ziggy!</h2>
       <p>${Zig.wearing() ? `We both have our ${esc4(Zig.wearing().toLowerCase())} belts!` : "We're training for our white belts!"} Every problem earns stars. Get it right on the first try for ⭐⭐⭐ and my biggest kicks!</p></div></section>`);
   stage.appendChild(hero);
-  const hf = hero.querySelector("[data-twirl]"); hf.style.cursor = "pointer"; const mvs = ["flip", "front", "side", "tornado", "fly", "combo", "hero", "round", "board"]; hf.onclick = () => gTwirl(hf, mvs[(G.tap = ((G.tap || 0) + 1)) % mvs.length]); setTimeout(() => gTwirl(hf, "bow"), 400);
+  const hf = hero.querySelector("[data-twirl]"); hf.style.cursor = "pointer"; const mvs = ["flip", "horse", "front", "side", "tornado", "fly", "combo", "hero", "round", "board"]; hf.onclick = () => gTwirl(hf, mvs[(G.tap = ((G.tap || 0) + 1)) % mvs.length]); setTimeout(() => gTwirl(hf, "bow"), 400);
   rH();
   const next = GBADGES.find(b => G.stars < b.n), prev = [...GBADGES].reverse().find(b => G.stars >= b.n);
   const lo = prev ? prev.n : 0, pct = next ? Math.round((G.stars - lo) / (next.n - lo) * 100) : 100;

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Math 4">
@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
-<title>4th Grade Math</title>
+<title>Math Kicks with Ziggy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Lexend:wght@400;500;600&display=swap">
@@ -324,6 +324,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
   addEventListener('compositionend',function(e){ if(isField(e.target)) clean(e.target); },true);
 })();
 </script>
+<style id="noZoom">/* no double-tap zoom on the iPad */ html, body { touch-action: manipulation; }</style>
 </head>
 <body>
 
@@ -331,7 +332,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 <div class="wrap">
   <div class="top">
     <div>
-      <h1 id="title">4th Grade Math</h1>
+      <h1 id="title">Math Kicks with Ziggy</h1>
       <p class="sub" id="subtitle">You pick what to work on.</p>
     </div>
     <div class="row">
@@ -432,7 +433,7 @@ const stage = document.getElementById("stage");
 
 const sections = {
   parent: { title: "Parent area", sub: "Daily totals, the problem log, and backups.", steps: [] },
-  pip:  { title: "Help Ziggy", sub: "Ziggy the super robot did some math. You're the super-teacher.", steps: ["Meet Ziggy", "Does it make sense?", "Find the step", "Fix it"] }
+  pip:  { title: "Help Ziggy", sub: "Ziggy the taekwondo robot did some math. You're his coach.", steps: ["Meet Ziggy", "Does it make sense?", "Find the step", "Fix it"] }
 };
 /* ===================== activity engine =====================
    Every activity is a short list of steps. Each step is one question: tap a choice, or type a number.
@@ -584,12 +585,62 @@ function actPick(A, k) {
   stage.appendChild(c);
   c.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { state.actLevel[k] = b.dataset.l; state.ap = newProb(k, b.dataset.l); state.step = 1; render(); });
 }
+
+/* ---------- choose the math first, and never hand over the answer ---------- */
+function cRedact(why, right, seen) {
+  if (!why) return why;
+  const plain = x => String(x || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  const S = plain(seen), R = plain(right), esc = t => t.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+  const has = (txt, t) => new RegExp(`(^|[^\\d./,])${esc(t)}(?![\\d/]|[.,]\\d)`).test(txt);
+  const toks = new Set();
+  (R.match(/\d+(?:,\d{3})*(?:\.\d+)?(?:\/\d+)?/g) || []).forEach(t => { toks.add(t); if (t.includes("/")) t.split("/").forEach(x => toks.add(x)); });
+  [...toks].filter(t => (t.length >= 2 || t.includes("/")) && !has(S, t)).sort((a, b) => b.length - a.length)
+    .forEach(t => { why = why.replace(new RegExp(`(^|[^\\d./,])${esc(t)}(?![\\d/]|[.,]\\d)`, "g"), "$1?"); });
+  return why;
+}
+const NO_GATE = new Set(["addbig|3", "addfrac|2"]);   // the problem itself already shows the sign there
+const SIGN_WHY = "Look at the words and the picture again. Equal groups or \"times as many\" is ×. Putting together is +. Taking away is −. Sharing or splitting is ÷.";
+function mathGateFor(P, S) {
+  if (S.opts || S.noGate || NO_GATE.has(P.key + "|" + state.step)) return null;
+  const q = String(S.q), m = q.match(/(?<![\d.,/])(\d[\d,]*) ([×÷+−]) (\d[\d,]*) = \?/);
+  if (!m || /^(Ones|Tens|Hundreds):/.test(q) || /[×÷+−]\s*$/.test(q.slice(0, m.index))) return null;
+  const [all, a, op, b] = m, A = +a.replace(/,/g, ""), B = +b.replace(/,/g, ""), expr = `${a} ${op} ${b}`;
+  const prev = P.steps[state.step - 2];
+  if (prev && prev.opts) { const r = (prev.opts.find(o => o && o[1]) || [])[0]; if (r && String(r).replace(/<[^>]*>/g, "").includes(expr)) return null; }
+  const pref = { "×": ["+", "−", "÷"], "÷": ["×", "−", "+"], "+": ["−", "×", "÷"], "−": ["+", "×", "÷"] }[op];
+  const okAlt = o => A === 2 && B === 2 && (o === "+" || o === "×") ? false : o === "−" ? A > B : o === "÷" ? B > 1 && A > B && A % B === 0 : o === "×" ? A <= 12 || B <= 12 : true;
+  const opts = [[expr, true]].concat(pref.filter(okAlt).slice(0, 2).map(o => [`${a} ${o} ${b}`, false, SIGN_WHY]));
+  if (op === "÷" && A !== B) opts.push([`${b} ${op} ${a}`, false, "Look at the order. Which number gets split up?"]);
+  if (opts.length < 2) return null;
+  let rest = q.replace(all, "").replace(/[\s:,.]+$/, "").trim();
+  return { q: rest ? rest + ": how many?" : "How many?", expr, opts, key: "_g" + state.step };
+}
+function gateIt(c, P, G) {
+  if (P[G.key]) { c.querySelector("h2").insertAdjacentHTML("afterend", `<p class="ask"><b>${G.expr} = ?</b></p>`); return; }
+  const row = c.querySelector("#ans").closest(".row"), hide = [row, c.querySelector("#hintBtn")].filter(Boolean);
+  hide.forEach(x => { x.dataset.gd = x.style.display; x.style.display = "none"; });
+  const g = el(`<div class="gate"><p class="ask" style="margin:6px 0"><b>Which math finds it?</b></p><div class="choices"></div></div>`);
+  row.before(g);
+  const box = g.querySelector(".choices");
+  shuffle(G.opts).forEach(([label, right, why]) => {
+    const b = el(`<button type="button">${label}</button>`);
+    b.onclick = () => {
+      const fb = c.querySelector("#fb");
+      if (!right) { fb.innerHTML = `<div class="note look">${why}</div>`; return; }
+      P[G.key] = true; fb.innerHTML = "";
+      box.querySelectorAll("button").forEach(x => x.disabled = x !== b); b.classList.add("picked");
+      row.insertAdjacentHTML("beforebegin", `<p class="ask"><b>${G.expr} = ?</b></p>`);
+      hide.forEach(x => x.style.display = x.dataset.gd || "");
+    };
+    box.appendChild(b);
+  });
+}
 function actStep(A, P, S) {
-  const last = state.step === P.steps.length;
+  const last = state.step === P.steps.length, G = mathGateFor(P, S);
   const c = el(`<section class="card">
     ${P.show}
     ${S.pic || ""}
-    <h2>${S.q}</h2>
+    <h2>${G ? G.q : S.q}</h2>
     ${S.sub ? `<p class="sub" style="margin:0">${S.sub}</p>` : ""}
     ${S.opts ? `<div class="choices" id="opts"></div>`
       : `<div class="row" style="align-items:center"><input type="number" id="ans" inputmode="decimal" step="any" aria-label="Your answer">${S.unit ? `<span class="ask">${S.unit}</span>` : ""}<button class="primary" id="chk" type="button">Check</button></div>`}
@@ -614,7 +665,11 @@ function actStep(A, P, S) {
           if (S.any && S.anyOk) S.ok = S.anyOk(t);
           return right();
         }
-        fb.innerHTML = `<div class="note look">${why || "Let's look at it again."} Pick again whenever you're ready.</div>`;
+        const rt = (S.opts.find(o => o && o[1]) || [])[0], mk = "_m" + state.step;
+        P[mk] = (P[mk] || 0) + 1;
+        fb.innerHTML = P[mk] === 1
+          ? `<div class="note look">Not yet. Read it again and look at the picture. Check it yourself, then pick again.</div>`
+          : `<div class="note look">${cRedact(why, rt, P.show + " " + S.q) || "Let's look at it again."} Pick again whenever you're ready.</div>`;
       };
       c.querySelector("#opts").appendChild(b);
     });
@@ -630,14 +685,15 @@ function actStep(A, P, S) {
     input.addEventListener("keydown", e => { if (e.key === "Enter") check(); });
     input.focus();
   }
+  if (G) gateIt(c, P, G);
 }
 function actDone(P, fb) {
   const k = P.key;
   fb.insertAdjacentHTML("beforeend", `<div style="margin-top:10px"><span class="label">The answer</span><div class="fx" style="font-size:1.6rem">${P.ansLine || P.ans}</div></div>
     ${P.check ? `<div class="note ok">${P.check}</div>` : ""}`);
   const row = el(`<div class="row" style="margin-top:10px"></div>`), again = el(`<button class="primary" type="button">Another one</button>`), other = el(`<button type="button">Change level</button>`);
-  again.onclick = () => { state.solved[k]++; save(); state.ap = newProb(k, P.level); state.step = 1; render(); };
-  other.onclick = () => { state.solved[k]++; save(); state.step = 0; render(); };
+  again.onclick = () => { gCount(P); state.ap = newProb(k, P.level); state.step = 1; render(); };
+  other.onclick = () => { gCount(P); state.step = 0; render(); };
   row.append(again, other); fb.appendChild(row);
 }
 
@@ -1496,7 +1552,7 @@ function gateCount() {
   if (!pipGate.resting) return pm0();
   const left = pipRule.other - pipGate.others;
   const c = el(`<section class="card">
-    ${pipSay(`My super-battery is empty! Zzzt... Go solve ${left} more ${left === 1 ? "problem" : "problems"} in other activities with no wrong answers to power me back up. Hints are OK!`)}
+    ${pipSay(`Whew, I need a water break after all those kicks! Go solve ${left} more ${left === 1 ? "problem" : "problems"} in other activities with no wrong answers, and I'll be ready to train again. Hints are OK!`)}
     <div class="meter"><span style="width:${pipGate.others / pipRule.other * 100}%"></span></div>
     <p class="sub" style="margin:0">${pipGate.others} of ${pipRule.other} done</p>
     <button class="primary" type="button" id="pipHome">Pick another activity</button>
@@ -1507,7 +1563,7 @@ function gateCount() {
 { const rh0 = renderHome; renderHome = function () {
   rh0();
   const t = stage.querySelector('[data-s="pip"] .ct');
-  if (t && pipGate.resting) { const left = pipRule.other - pipGate.others; t.textContent = `Ziggy is recharging 🔋 Finish ${left} more ${left === 1 ? "problem" : "problems"} with no wrong answers to wake him. Hints are OK.`; }
+  if (t && pipGate.resting) { const left = pipRule.other - pipGate.others; t.textContent = `Ziggy is taking a water break. Finish ${left} more ${left === 1 ? "problem" : "problems"} with no wrong answers to get him going again. Hints are OK.`; }
 }; }
 function renderSettingsCard() {
   const d = el(`<details class="card backup" open><summary>Settings</summary>
@@ -1569,7 +1625,7 @@ function renderHome() {
     <div class="tiles">
       <button class="tile wide" type="button" data-s="pip" style="--c:var(--g-think)">
         <span class="sym">${pipFace}</span>
-        <span><span class="nm">Help Ziggy</span><span class="ct" style="display:block">Ziggy's math powers glitched! Be the super-teacher!${state.solved.pip ? ` · ${state.solved.pip} finished` : ""}</span></span>
+        <span><span class="nm">Help Ziggy</span><span class="ct" style="display:block">Ziggy's math got mixed up while he was kicking! Be his coach!${state.solved.pip ? ` · ${state.solved.pip} finished` : ""}</span></span>
       </button>
       ${HOME_TILES.map(([k, n, sym, g]) => {
       const done = state.solved[k] || 0;
@@ -1583,7 +1639,7 @@ function renderHome() {
 }
 
 /* ---------- home: Help Ziggy, or "Do it yourself" with the same rotation as Ziggy ----------
-   She picks between the 2 activities she has done the least, does 3 problems there, then picks again. */
+   She picks between the 2 activities he has done the least, does 3 problems there, then picks again. */
 let selfRule = { per: 3 }, selfState = { done: {}, set: null, offer: null };
 try { const r = JSON.parse(localStorage.getItem("math4SelfRule")); if (r && r.per > 0) selfRule = r; } catch (e) {}
 try { const s = JSON.parse(localStorage.getItem("math4Self")); if (s) selfState = Object.assign(selfState, s); } catch (e) {}
@@ -1623,8 +1679,8 @@ renderHome = function () {
       <button class="tile wide" type="button" data-s="pip" style="--c:var(--g-think)">
         <span class="sym">${pipFace}</span>
         <span><span class="nm">Help Ziggy</span><span class="ct" style="display:block">${pipGate.resting
-          ? `Ziggy is recharging 🔋 Finish ${leftPip} more ${leftPip === 1 ? "problem" : "problems"} on your own with no wrong answers to wake him. Hints are OK.`
-          : `Ziggy's math powers glitched! Be the super-teacher! ${pipGate.tokens} ready.`}</span></span>
+          ? `Ziggy is taking a water break. Finish ${leftPip} more ${leftPip === 1 ? "problem" : "problems"} on your own with no wrong answers to get him going again. Hints are OK.`
+          : `Ziggy's math got mixed up while he was kicking! Be his coach! ${pipGate.tokens} ready.`}</span></span>
       </button>
     </div>
     <h2 style="margin-top:6px">Or do it yourself: ${set ? "finish what you started" : "pick one"}</h2>
@@ -1725,13 +1781,13 @@ function paintPipBat() {
   b.classList.toggle("awake", ready > 0);
   b.innerHTML = ready > 0
     ? `<span class="pf">${pipFace}</span><span>${ready} Help Ziggy ${ready === 1 ? "problem" : "problems"} ready</span><span>·</span>${cells}<span>${left} more with no wrong answers for another!</span>`
-    : `<span class="pf">${pipFace}</span><span>Ziggy:</span>${cells}<span>${left} more with no wrong answers to wake Ziggy!</span>`;
+    : `<span class="pf">${pipFace}</span><span>Ziggy:</span>${cells}<span>${left} more with no wrong answers to get Ziggy training again!</span>`;
 }
 function showWoke() {
   const n = pipRule.pip, t = pipGate.tokens, more = t > n;
   const d = el(`<div class="woke" role="dialog" aria-modal="true" aria-labelledby="wokeT"><section class="card">
     <div class="big pf">${pipFace}</div>
-    <h2 id="wokeT">${more ? "You earned another Help Ziggy problem!" : "You powered up Ziggy!"}</h2>
+    <h2 id="wokeT">${more ? "You earned another Help Ziggy problem!" : "Ziggy is ready to train again!"}</h2>
     <p>You earned ${n} Help Ziggy ${n === 1 ? "problem" : "problems"}. You have <b>${t}</b> saved now. Ziggy will wait until you're ready.</p>
     <div class="row" style="width:100%"><button class="primary" type="button" id="wokeGo">Help Ziggy now</button><button type="button" id="wokeLater">Keep going here first</button></div>
   </section></div>`);
@@ -1771,7 +1827,7 @@ new MutationObserver(muts => {
   curProb.asked[stepKey] = true;
   const choice = lastChoice || "that";
   const box = el(`<div class="card" style="padding:14px;gap:8px;margin-top:10px">
-    ${pipSay(`Hmm, why do you think “${String(choice).replace(/"/g, "&quot;")}” wasn't right? Tell me in your own words, so my math powers get stronger too!`)}
+    ${pipSay(`Hmm, why do you think “${String(choice).replace(/"/g, "&quot;")}” wasn't right? Tell me in your own words, so I can learn too, coach!`)}
     <textarea id="whyIn2" rows="3" aria-label="Tell Ziggy why" style="font:inherit;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%;min-width:0"></textarea>
     <div class="row" style="align-items:center"><button class="primary" type="button" id="whyGo2" disabled>Tell Ziggy</button>
       <span class="sub" id="whyMsg2" style="margin:0">Write at least a few words.</span></div>
@@ -1835,7 +1891,7 @@ function renderLog() {
   const rushed = r => Object.values(r.steps).reduce((a, s) => a + (s.fast || 0), 0);
   const result = r => (!r.done ? "Left unfinished" : clean(r) ? "Right first try"
     : Object.entries(r.steps).filter(([, s]) => s.miss).map(([k, s]) => `${s.miss} wrong at ${k}`).join(", ")) + (rushed(r) ? ` · rushed ${rushed(r)}×` : "")
-    + (r.why && r.why.length ? r.why.map(w => `<br><i>Picked “${w.choice.replace(/[&<>]/g, "")}”. Her words: “${w.said.replace(/[&<>]/g, "")}”</i>`).join("") : "");
+    + (r.why && r.why.length ? r.why.map(w => `<br><i>Picked “${w.choice.replace(/[&<>]/g, "")}”. His words: “${w.said.replace(/[&<>]/g, "")}”</i>`).join("") : "");
   const recent = rows.slice(-25).reverse();
   stage.appendChild(el(`<details class="card backup">
     <summary>Problem log · accuracy and time, last 30 days</summary>
@@ -1937,19 +1993,13 @@ document.getElementById("homeBtn").onclick = () => { state.section = null; state
 
 /* ---------- help pip (teacher-student swap) ---------- */
 const pipFace = `<svg viewBox="0 0 56 56" aria-hidden="true">
-  <path d="M14 33 L3 56 L53 56 L42 33 Z" fill="#F2B705" stroke="#B07F00" stroke-width="1.2" stroke-linejoin="round"/>
-  <rect x="15" y="32" width="26" height="24" rx="7" fill="#8A4FD8"/>
-  <path d="M15 40 Q28 36 41 40" fill="none" stroke="#3E1D6E" stroke-width="1.2" opacity=".5"/>
-  <circle cx="28" cy="45" r="6.5" fill="#F2B705" stroke="#B07F00" stroke-width="1"/>
-  <path d="M29.5 39.5 L25 46 L28 46 L26.5 50.5 L31 44 L28 44 Z" fill="#3E1D6E"/>
-  <circle cx="16.5" cy="35" r="2" fill="#F2B705" stroke="#B07F00" stroke-width=".8"/><circle cx="39.5" cy="35" r="2" fill="#F2B705" stroke="#B07F00" stroke-width=".8"/>
-  <path d="M29 0 L24.5 6 L28 6 L26 10 L31.5 4 L28 4 Z" fill="#F2B705" stroke="#8A6500" stroke-width=".8"/>
-  <line x1="28" y1="7.5" x2="28" y2="10" stroke="#3E1D6E" stroke-width="2"/>
-  <rect x="12" y="9" width="32" height="24" rx="9" fill="#8A4FD8"/>
-  <path d="M12 15 Q28 11 44 15 L44 23 Q28 20 12 23 Z" fill="#3E1D6E"/>
-  <circle cx="21.5" cy="18.5" r="4" fill="#fff"/><circle cx="34.5" cy="18.5" r="4" fill="#fff"/>
-  <circle cx="22.3" cy="19" r="1.9" fill="#1A1A2E"/><circle cx="33.7" cy="18.2" r="1.9" fill="#1A1A2E"/>
-  <path d="M20 26 Q28 33 36 26 Z" fill="#fff" stroke="#3E1D6E" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M9 56 L11 38 Q12 34 17 34 L39 34 Q44 34 45 38 L47 56 Z" fill="#fff" stroke="#3E1D6E" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M20 34 L33 56 M36 34 L28 47" fill="none" stroke="#b9aed6" stroke-width="3.4"/>
+  <path d="M29 0 L24.5 6 L28 6 L26 10 L31.5 4 L28 4 Z" fill="#F2B705" stroke="#8A6500" stroke-width=".8"/><path d="M28 7.5V10" stroke="#3E1D6E" stroke-width="2"/>
+  <rect x="11" y="9" width="34" height="26" rx="9" fill="#8A4FD8" stroke="#3E1D6E" stroke-width="1.4"/>
+  <path d="M17 13.6Q20.5 11.4 24 12.4M32 12.4Q35.5 11.4 39 13.6" fill="none" stroke="#3E1D6E" stroke-width="1.7" stroke-linecap="round"/>
+  <circle cx="21" cy="19.5" r="4.2" fill="#fff"/><circle cx="35" cy="19.5" r="4.2" fill="#fff"/><circle cx="21.8" cy="20" r="1.9" fill="#1A1A2E"/><circle cx="34.6" cy="20" r="1.9" fill="#1A1A2E"/>
+  <path d="M20 27Q28 34 36 27Z" fill="#fff" stroke="#3E1D6E" stroke-width="1.5" stroke-linejoin="round"/>
 </svg>`;
 const pipSay = t => `<div class="pip">${pipFace}<div class="bubble">${t}</div></div>`;
 const pipPeople = ["Maya", "Leo", "Grandpa Joe", "Aunt Rosa", "Christine", "Frank", "Omar", "Jessica"];
@@ -1986,7 +2036,7 @@ function pipMeet() {
   const keys = Object.keys(PIP_TOPICS), counts = keys.map(k => state.pipDone[k] || 0), low = Math.min(...counts);
   const round = low + 1, helped = counts.filter(n => n > low).length;
   const c = el(`<section class="card">
-    ${pipSay("ZIGGY TO THE RESCUE! I'm Ziggy, the super robot of math. Well... super-ish. My math powers glitch sometimes. Will you be my super-teacher and check my work? Pick our mission!")}
+    ${pipSay("Hi! I'm Ziggy, and I'm training to be a taekwondo master! Sometimes I kick so fast that my math gets mixed up. Will you be my math coach and check my work? Pick one!")}
     <div class="tiles small" id="topics"></div>
     <p class="sub">Round ${round}: you've helped Ziggy with ${helped} of ${keys.length} topics. When you've done them all, a new round starts.</p>
     <div class="meter"><span style="width:${helped / keys.length * 100}%"></span></div>
@@ -2075,7 +2125,7 @@ function pipSense() {
   const c = el(`<section class="card">
     ${pipQ(pp)}
     ${pipWork(pp)}
-    ${pipSay(pp.claim + " Did I save the day?")}
+    ${pipSay(pp.claim + " Did I get it right, coach?")}
     <h2>Does Ziggy's answer make sense?</h2>
     <p class="sub">You get one try, so check before you tap.</p>
     <div class="choices">
@@ -2085,7 +2135,7 @@ function pipSense() {
     <div id="fb"></div>
   </section>`);
   stage.appendChild(c);
-  const done = () => { const fb = c.querySelector("#fb"); fb.innerHTML = `${pipAnswer(pp)}<div class="note ok">${pp.yesRight}</div>${pipSay("Thanks, super-teacher! Ziggy salutes you. *beep boop salute*")}`; fb.appendChild(pipNextRow()); };
+  const done = () => { const fb = c.querySelector("#fb"); fb.innerHTML = `${pipAnswer(pp)}<div class="note ok">${pp.yesRight}</div>${pipSay("Thank you, coach! *bows*")}`; fb.appendChild(pipNextRow()); };
   const toFind = () => { const fb = c.querySelector("#fb"); fb.appendChild(nextBtn(() => { state.step = 2; render(); }, "Find Ziggy's mistake")); };
   c.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
     const fb = c.querySelector("#fb"), saysOk = b.dataset.a === "yes", right = (pp.wrong < 0) === saysOk;
@@ -2109,7 +2159,7 @@ function pipFind() {
   const pp = state.pp;
   const c = el(`<section class="card">
     ${pipQ(pp)}
-    ${pipSay("Uh-oh! My math powers glitched! Which step went kablooey? Tap it.")}
+    ${pipSay("Oops! I missed one somewhere. Which step did I get wrong? Tap it.")}
     <p class="sub">One try. Check each step before you tap.</p>
     <div class="work" id="steps"></div>
     <div id="fb"></div>
@@ -2140,7 +2190,7 @@ function pipFix() {
     <div id="fb"></div>
   </section>`);
   stage.appendChild(c);
-  const finish = fb => { fb.insertAdjacentHTML("beforeend", `${pipAnswer(pp)}${pipWork(pp, true)}<div class="note ok">${pp.fixed}</div>${pipSay("KA-POW! Math powers restored! Thanks, super-teacher. Ziggy is back in action!")}`); fb.appendChild(pipNextRow()); };
+  const finish = fb => { fb.insertAdjacentHTML("beforeend", `${pipAnswer(pp)}${pipWork(pp, true)}<div class="note ok">${pp.fixed}</div>${pipSay("Yes! Now my math is as strong as my side kick. Thank you, coach!")}`); fb.appendChild(pipNextRow()); };
   const opts = [...pp.fixes].sort(() => Math.random() - .5), btns = [];
   opts.forEach(([t, ok, why]) => {
     const b = el(`<button type="button">${t}</button>`);
@@ -2170,10 +2220,9 @@ function pipNextRow() {
    she goes back Home and picks her next activity, so she can't stay in one activity all day. */
 { const rS = render; render = function () {
   const k = selfDoneKey; selfDoneKey = null;
-  if (k && state.section === k) {
+  if (k && (state.section === k || !state.section)) {   /* also when she taps Home after her last problem */
+    const msg = gSetCard(k);
     state.section = null; state.step = 0; rS();
-    const t = (HOME_TILES.find(x => x[0] === k) || [k, "that activity"])[1];
-    const msg = el(`<section class="card" style="padding:14px"><div class="note ok" style="margin:0"><b>Nice work! You finished ${selfRule.per} ${t} problems.</b> Pick your next activity below.</div></section>`);
     stage.prepend(msg);
     return;
   }
@@ -2183,8 +2232,551 @@ function pipNextRow() {
 /* ---------- Steps card wording, rewritten in plain words for a 4th grader (Nov 30) ---------- */
 Object.assign(RECIPES, {"pip": [["Read Ziggy's answer. Does it make sense? Check it.", "A quick check catches answers that are way off."], ["Look at Ziggy's steps one at a time. Tap the first one that's wrong.", "Once one step is wrong, the steps after it are wrong too."], ["Pick the right way to do that step.", "Fixing the first mistake fixes Ziggy's answer."]], "comp": [["Who has more? Who has less?", "That tells you if the answer is bigger or smaller."], ["'Times as many' → ×. 'More than' → +. (3 times as many as 4 → 4 × 3. 3 more than 4 → 4 + 3.)", "Times as many makes groups. More than just adds."], ["Solve it. Does it match your think-first answer?", "It should fit who has more."]], "remain": [["How many full groups fit? Don't go over the total. (17 ÷ 5 → 3 full groups.)", "Full groups only."], ["How many are left over? (17 − 15 = 2.)", "Too few to make another full group."], ["Read the question. Does the leftover need one more group, get left out, or is it the answer?", "The story tells what to do with the leftovers."]], "factors": [["1 × the number always works.", "1 and the number are always factors."], ["Try 2, 3, 4… Which ones multiply to make the number? (12: 1 × 12, 2 × 6, 3 × 4.)", "Factors come in pairs."], ["Only 2 factors → prime. More than 2 → composite.", "A prime number can only be made as 1 × itself."]], "rule": [["Do the rule once. (Start at 3, add 4 → 7.)", "The rule tells exactly what to do."], ["Keep going. Count the numbers as you write them.", "Counting keeps you on the right number."], ["Look at odd and even.", "Some patterns hide another pattern."]], "pv": [["Count places from the right: ones, tens, hundreds, thousands…", "The place tells what the digit is worth."], ["Digit × its place. (A 7 in the thousands place = 7,000.)", "Same digit, different place, different value."], ["Each place is 10 times the place to its right. (700 × 10 = 7,000.)", "That's why moving left adds a zero."]], "cmpbig": [["Line up the places. Start on the left, the biggest place.", "The biggest place is worth the most."], ["Move right until the digits are different.", "Everything before that is the same."], ["The bigger digit there means the bigger number.", "The digits after it can't catch up."]], "round4": [["Find the digit in the place you're rounding to. (4,721 to the nearest thousand → the 4.)", "That digit stays the same or goes up 1."], ["Look at the digit just to its right. 5 or more → round up. 4 or less → stay.", "That digit tells if you're past halfway."], ["Change every digit after the rounding place to 0. (4,721 → 5,000.)", "Rounding makes a friendly number."]], "addbig": [["Round each number and add or subtract. (4,567 + 832 → about 4,600 + 800.)", "The estimate catches big mistakes."], ["Line up the ones under the ones.", "Each digit goes under its own place."], ["Work right to left: ones, tens, hundreds… Carry or trade when you need to.", "One place at a time."], ["Check with the opposite: subtract to check adding, add to check subtracting.", "They undo each other."]], "mul1": [["Round the big number and multiply. (3,426 × 4 → about 3,000 × 4 = 12,000.)", "This catches mistakes at the end."], ["Break the big number into its places. (3,426 = 3,000 + 400 + 20 + 6.)", "Small parts are easier to multiply."], ["Multiply the biggest part. Do the small fact, then add the zeros. (3,000 × 4: 3 × 4 = 12 → 12,000.)", "The zeros keep the place value."], ["Multiply each part, then add them all up.", "All the parts together make the whole answer."]], "mul2": [["Round both to the nearest ten and multiply. (23 × 46 → about 20 × 50 = 1,000.)", "This catches mistakes."], ["Break each number into tens and ones. (23 = 20 + 3.)", "Smaller parts are easier."], ["Fill all 4 boxes: each part times each part.", "Every part has to meet every other part."], ["Add all 4 boxes.", "Together they make the whole answer."]], "div1": [["Is the answer more or less than 100?", "This helps you check."], ["Divide the hundreds. Leftover hundreds become tens.", "1 hundred = 10 tens."], ["Add the leftover tens, then divide.", "Leftover tens become ones."], ["Add the leftover ones, then divide. What's left is the remainder.", "It's too small for another group."], ["Check: answer × the number you divided by, plus the remainder.", "It should be the number you started with."]], "eqfrac": [["To make an equal fraction, do the same thing to the top and the bottom.", "Same amount, just cut into different pieces."], ["What was the bottom multiplied (or divided) by? (3 → 12 is × 4.)", "That tells how the pieces were cut."], ["Do the same to the top. (2 × 4 = 8, so 2/3 = 8/12.)", "More pieces cut means more pieces shaded."]], "cmpfrac4": [["Guess which is bigger. Any guess is OK.", "Then you get to check."], ["What turns the small bottom into the big bottom? (4 → 8 is × 2.)", "Then both have the same size pieces."], ["Do the same to the top. (3/4 → 6/8.)", "Same thing to the top and bottom."], ["Same bottom → more pieces is bigger.", "Now you're just counting pieces."]], "addfrac": [["Add or subtract the tops. Keep the bottom. (2/5 + 1/5 = 3/5.)", "The bottom is the piece size. It doesn't change."], ["Work out the tops.", "The tops count the pieces."], ["Is the top bigger than the bottom? Then it's more than 1 whole.", "The bottom is how many pieces make 1 whole."]], "fracwhole": [["3 × 2/5 means 3 groups of 2/5.", "× means equal groups, even with fractions."], ["Count the pieces: groups × top. (3 × 2 = 6 pieces.)", "Each group has the same pieces."], ["Keep the same bottom. (6/5.)", "The pieces are still the same size."]], "decimal": [["Count the shaded squares. Each full column is 10.", "100 squares make 1 whole."], ["Hundredths have 2 digits after the dot. (37 hundredths = 0.37.)", "0.37 means 37 out of 100."], ["Write tenths as hundredths before comparing. (0.4 = 0.40.)", "Now both use the same size pieces."]], "convert": [["Going to a smaller unit? You'll need more of them.", "It takes more small steps than big steps."], ["How many small units are in 1 big unit? (1 foot = 12 inches.)", "That's the number you multiply by."], ["Multiply. (3 feet × 12 = 36 inches.)", "Each big unit turns into that many small ones."]], "sides": [["Covering the inside → area. Going around the edge → perimeter.", "The story's words tell you which."], ["Area: length × width. Perimeter: add all 4 sides. Put ? for the missing side.", "Writing it down shows what's missing."], ["Work backward to find the ?. Then put it back to check.", "If it fits, you're right."]], "angle": [["Is the angle smaller or wider than a square corner (90°)?", "This catches reading the wrong numbers."], ["Use the row of numbers that starts at 0 on the bottom line.", "A protractor has two rows of numbers."], ["Read where the other line crosses. Check it with your guess.", "Smaller than a corner means less than 90."]], "anglesum": [["Find the whole angle. Square corner = 90°. Straight line = 180°.", "The parts add up to the whole."], ["Whole − the part you know = the missing part.", "Take away the part you know."], ["Subtract. Then add the parts to check.", "They should add back to the whole."]]});
 
-render();
-</script>
+/* ---------- My Rule Book: a small set of math rules that are always true, each with a because ---------- */
+const RULES = [
+  ["The story picks the sign: “times as many” ×, “more than” +, taking away −, sharing or splitting ÷.", "The words tell you what is happening to the numbers.", "“3 times as many as 4” is 3 × 4. “3 more than 4” is 4 + 3."],
+  ["× means equal groups.", "3 × 4 means 3 groups with 4 in each.", ""],
+  ["÷ splits a total into equal groups. What's left over is always smaller than a group.", "If the leftover were bigger, another group would fit.", ""],
+  ["× and ÷ undo each other.", "Use a times fact you know to solve a ÷ problem.", "To find 32 ÷ 8, think 8 × ? = 32."],
+  ["+ and − undo each other.", "Use the opposite to check. It should take you right back to the start.", ""],
+  ["Estimate first.", "If your answer is far from your estimate, check it again.", ""],
+  ["The story tells you what to do with a leftover.", "Sometimes it needs one more group, sometimes you drop it, and sometimes it is the answer.", ""],
+  ["Factors come in pairs. Exactly 2 factors is prime. More than 2 is composite.", "The two numbers in a pair multiply to make the number.", ""],
+  ["Patterns: do the same rule every time, and count the numbers as you go.", "A rule has to work every time.", ""],
+  ["Each place is worth 10 times the place to its right.", "10 ones make 1 ten, 10 tens make 1 hundred, and it keeps going.", ""],
+  ["To compare, start at the biggest place. The first place that's different decides.", "The digits after it can't catch up.", ""],
+  ["To round, look at the digit just to the right. 5 or more rounds up. 4 or less stays.", "That digit tells you if you're past halfway.", ""],
+  ["Line up the places. Work from the ones, one place at a time.", "Each place holds up to 9. Ten of one place trades for 1 of the next.", ""],
+  ["To multiply a big number, break it apart by place, multiply every part, then add.", "All the parts together make the whole answer.", ""],
+  ["To divide a big number, start at the biggest place and pass the leftovers along.", "1 leftover hundred is 10 tens. 1 leftover ten is 10 ones.", ""],
+  ["Do the same × or ÷ to the top and the bottom, and the fraction stays equal.", "It's the same amount, cut into different pieces.", ""],
+  ["Compare fractions when the pieces are the same size.", "Then the one with more pieces is bigger.", ""],
+  ["To add or subtract fractions with the same bottom, use the tops. The bottom stays.", "The bottom is the size of the pieces, and that doesn't change.", ""],
+  ["Whole number × fraction: groups × the top. The bottom stays.", "You get more pieces, but they're the same size.", ""],
+  ["Hundredths have 2 digits after the dot. Tenths can be written as hundredths.", "0.4 and 0.40 are the same amount.", ""],
+  ["Going from a bigger unit to a smaller unit: there will be more of them, so multiply.", "It takes lots of small units to fill one big one.", ""],
+  ["Area = length × width. Perimeter = add every side all the way around.", "Area covers the inside. Perimeter is the edge.", ""],
+  ["A square corner is 90°. Smaller than that is acute. Bigger is obtuse.", "Deciding this first tells you which number to read.", ""],
+  ["The parts of an angle add up to the whole angle.", "So the missing part is the whole take away the part you know.", ""]];
+const RULE_AT = {
+  comp: { "× or +?": 1, "Solve": 2, "*": 1 }, remain: { "Divide": 3, "Left over": 3, "*": 7 }, factors: { "*": 8 }, rule: { "*": 9 }, pv: { "*": 10 },
+  cmpbig: { "*": 11 }, round4: { "*": 12 }, addbig: { "Estimate": 6, "Check": 5, "*": 13 }, mul1: { "Estimate": 6, "*": 14 }, mul2: { "Estimate": 6, "*": 14 },
+  div1: { "Estimate": 6, "Check": 4, "*": 15 }, eqfrac: { "*": 16 }, cmpfrac4: { "Find the times": 16, "New top": 16, "*": 17 }, addfrac: { "*": 18 },
+  fracwhole: { "*": 19 }, decimal: { "*": 20 }, convert: { "*": 21 }, sides: { "Missing side": 4, "*": 22 }, angle: { "*": 23 }, anglesum: { "*": 24 } };
+function ruleNow() {
+  const m = RULE_AT[state.section]; if (!m || state.onBreak || !state.step) return 0;
+  const lab = ((sections[state.section] || {}).steps || [])[state.step];
+  return m[lab] || m["*"] || 0;
+}
+const ruleLine = n => `Rule ${n}: ${RULES[n - 1][0]}`;
+(() => { const st = document.createElement("style"); st.textContent = `
+  .rulebook{padding:8px 14px;align-self:flex-start;gap:8px}
+  .rulebook[open]{align-self:stretch;padding:12px 16px}
+  .rulebook summary{cursor:pointer;font-weight:700;font-family:var(--font-display);font-size:.95rem;color:var(--soft)}
+  .rulebook[open] summary{color:var(--ink);font-size:1.05rem}
+  .rulebook ol{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+  .rulebook li{padding:8px 10px;border-radius:10px;border:1.5px solid var(--line)}
+  .rulebook li.here{border-color:var(--accent);background:var(--look-wash)}
+  .rulebook li b{display:block}
+  .rulebook li span{display:block;color:var(--soft);font-size:.92rem;margin-top:2px}
+  .ruleref{margin-top:8px;font-weight:600;font-size:.95rem}`; document.head.appendChild(st); })();
+let ruleOpen = false;
+{ const r7 = render; render = function () {
+  r7();
+  if (!RULE_AT[state.section] || !state.step || state.onBreak) return;
+  const here = ruleNow(), used = new Set(Object.values(RULE_AT[state.section]));
+  const item = (r, i) => `<li class="${i + 1 === here ? "here" : ""}"><b>Rule ${i + 1}. ${r[0]}</b><span>Because: ${r[1]}</span>${r[2] ? `<span>${r[2]}</span>` : ""}</li>`;
+  const mine = RULES.map((r, i) => used.has(i + 1) ? item(r, i) : "").join(""), rest = RULES.map((r, i) => used.has(i + 1) ? "" : item(r, i)).join("");
+  const card = el(`<details class="card rulebook" ${ruleOpen ? "open" : ""}><summary>📘 My Rule Book</summary>
+    <p class="sub" style="margin:0">These rules are always true. Looking here is never a wrong try.</p>
+    <ol>${mine}</ol>
+    <details style="margin-top:8px"><summary style="font-size:.95rem">All the other rules</summary><ol>${rest}</ol></details>
+  </details>`);
+  card.addEventListener("toggle", e => { if (e.target === card) ruleOpen = card.open; });
+  const rec = stage.querySelector(".recipe");
+  rec ? rec.after(card) : stage.prepend(card);
+}; }
+/* wrong try: point to the rule. Right answer: name the rule she used. */
+new MutationObserver(() => setTimeout(() => {
+  const n = ruleNow(); if (!n) return;
+  stage.querySelectorAll(".note.look, .note.ok").forEach(note => {
+    if (note.querySelector(".ruleref") || note.closest(".rulebook")) return;
+    if (note.classList.contains("ok") && !/^(yes|right|good|that's right)/i.test(note.textContent.trim())) return;
+    note.insertAdjacentHTML("beforeend", `<div class="ruleref">${note.classList.contains("ok") ? "✓ You used" : "📘 Check"} ${ruleLine(n)}</div>`);
+  });
+}, 0)).observe(stage, { childList: true, subtree: true });
 
+
+/* ================= ZIGGY: the same taekwondo robot as in the taekwondo app (Dec 22) =================
+   His belt follows the belts Sam checks off there. */
+const Zig = (() => {
+const $=s=>document.querySelector(s), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const HUE={white:'#ffffff',yellow:'#ffd92e',gold:'#f2b705',orange:'#f58220',green:'#1f9d4d',blue:'#2468d6',purple:'#7d3fc4',brown:'#7a4a25',red:'#d92b20',black:'#1c1c22',camo:'#6b7a45',pink:'#f27fb2',gray:'#8b8d98',grey:'#8b8d98',tan:'#d2a86c'};
+let BELT=null; try{BELT=JSON.parse(localStorage.getItem('math4Belt'))}catch(e){}
+const wearing=()=>BELT&&BELT.b||null;
+/* ---------- Ziggy: a robot made of joints ----------
+   Angles: 0 points down, 90 points forward, 180 points up. */
+const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1};
+const pose=o=>({...base,...o});
+const hip=[-58,62];
+const fs=s=>s==='left'?{l:[52,2],k:[-36,-36]}:{k:[52,2],l:[-36,-36]};
+const arm=(s,a)=>s==='left'?{L:a,R:hip}:{R:a,L:hip};
+const guard={L:[35,140],R:[15,130]};
+const PO={
+ ready:pose({}),
+ low:s=>pose({...fs(s),...arm(s,[34,34])}),lowUp:s=>pose({...fs(s),...arm(s,[60,170])}),
+ punch:s=>pose({...fs(s),...arm(s,[88,88])}),high:s=>pose({...fs(s),...arm(s,[118,168])}),mid:s=>pose({...fs(s),...arm(s,[58,148])}),
+ cham:pose({...guard,k:[108,10],l:[2,-4],t:-4}),
+ front:pose({...guard,k:[97,97],l:[2,-4],t:-10,rf:85}),
+ rcham:pose({...guard,k:[100,-20],l:[0,-6],t:-24,rf:20}),
+ round:pose({L:[40,140],R:[-50,-20],k:[112,116],l:[4,-8],t:-36,rf:8}),
+ scham:pose({...guard,k:[118,30],l:[0,-6],t:-30}),
+ side:pose({L:[60,150],R:[20,70],k:[96,96],l:[8,-10],t:-62,hd:38,rf:92}),
+ bow:pose({t:52,hd:12,L:[6,6],R:[0,0],l:[-3,-3],k:[3,3]}),stand:pose({L:[6,6],R:[-4,-4],l:[-3,-3],k:[3,3]}),
+ crouch:pose({l:[45,-45],k:[60,-30],t:22,L:[-40,-20],R:[-60,-30]}),
+ fly:pose({j:48,t:-48,hd:28,L:[60,150],R:[-70,-60],k:[94,94],l:[82,-62],rf:92}),
+ tuck:pose({j:46,t:28,L:[70,110],R:[70,110],l:[110,-25],k:[118,-15]}),
+ yayUp:pose({j:34,L:[158,178],R:[-158,-178],l:[-32,-60],k:[32,60]}),
+};
+const lerp=(a,b,u)=>{const o={};for(const k in a)o[k]=Array.isArray(a[k])?a[k].map((v,i)=>v+(b[k][i]-v)*u):a[k]+(b[k]-a[k])*u;return o};
+const pt=(o,n,a)=>[o[0]+n*Math.sin(a*Math.PI/180),o[1]+n*Math.cos(a*Math.PI/180)];
+const beltHue=b=>{const f=[];for(const w of String(b).toLowerCase().split(/[^a-z]+/))if(HUE[w])f.push(HUE[w]);return f.length?f:['#8b8d98']};
+function draw(p,flap=0){
+  const O='#3E1D6E',V='#8A4FD8',G='#F2B705',wb=wearing(),[c1,c2]=beltHue(wb||'White');
+  const kn=[pt([0,0],43,p.l[0]),pt([0,0],43,p.k[0])],an=[pt(kn[0],42,p.l[1]),pt(kn[1],42,p.k[1])];
+  const hy=262-Math.max(an[0][1],an[1][1],kn[0][1],kn[1][1])-p.j;
+  const up=(n,s=0)=>{const a=p.t*Math.PI/180;return[n*Math.sin(a)+s*Math.cos(a),-n*Math.cos(a)+s*Math.sin(a)]};
+  const q=a=>a.map(v=>v.toFixed(1)).join(' '),ln=(ps,c,w)=>`<path d="M${ps.map(q).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  /* cloth: straight-sided tube through 3 points, with a flat hem, like a real uniform */
+  const shape=(ps,c,sw=3)=>`<path d="M${ps.map(q).join('L')}Z" fill="${c}" stroke="${O}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  const cloth=(a,b,d,wa,wk,wd,c)=>{
+    const nr=(u,v)=>{const x=v[0]-u[0],y=v[1]-u[1],n=Math.hypot(x,y)||1;return[-y/n,x/n]},n1=nr(a,b),n2=nr(b,d);
+    let m=[n1[0]+n2[0],n1[1]+n2[1]];const ml=Math.hypot(...m)||1,k=Math.min(1.3,2/ml);m=[m[0]/ml*k,m[1]/ml*k];
+    const o=(p,n,r)=>[p[0]+n[0]*r,p[1]+n[1]*r];
+    return shape([o(a,n1,wa),o(b,m,wk),o(d,n2,wd),o(d,n2,-wd),o(b,m,-wk),o(a,n1,-wa)],c)};
+  const box=(a,b,r,c)=>{const x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1,u=[-y/n*r,x/n*r];return shape([[a[0]+u[0],a[1]+u[1]],[b[0]+u[0],b[1]+u[1]],[b[0]-u[0],b[1]-u[1]],[a[0]-u[0],a[1]-u[1]]],c,4)};
+  const leg=(i,th,f,c)=>box(pt(an[i],-9,th[1]+f),pt(an[i],24,th[1]+f),7.5,V)+cloth([0,0],kn[i],pt(kn[i],36,th[1]),14,14,17,c);
+  const armm=(a,c,s)=>{const sh=up(55,s),e=pt(sh,31,a[0]),h=pt(e,31,a[1]);
+    return box(pt(e,8,a[1]),pt(h,-6,a[1]),6,V)+box(pt(h,-9,a[1]),pt(h,11,a[1]),10,G)+cloth(up(60,s),e,pt(e,15,a[1]),12,12,14.5,c)};
+  const body=shape([up(66,-24),up(66,24),up(4,24),up(-15,29),up(-15,-29),up(4,-24)],'#fff')+
+    `<path d="M${q(up(65,-15))}L${q(up(6,12))}M${q(up(65,18))}L${q(up(32,1))}" fill="none" stroke="${/black/i.test(wb||'')?'#1c1c22':'#b9aed6'}" stroke-width="6"/><path d="M${q(up(-15,14))}L${q(up(2,12))}" stroke="${O}" stroke-width="2.5"/>`; /* black collar once he is a black belt */
+  const k=up(4,12),bl=[up(4,-22),up(4,22)];
+  /* no belt until Sam earns one */
+  const bt=!wb?'':ln(bl,O,15)+ln(bl,c1,10.5)+(c2?ln(bl,c2,3.5):'')+[[-14],[16]].map(([a])=>{const e=pt(k,26,p.t*.4+a+flap*6);return ln([k,e],O,11)+ln([k,e],c1,7)}).join('')+`<circle cx="${k[0].toFixed(1)}" cy="${k[1].toFixed(1)}" r="7" fill="${c1}" stroke="${O}" stroke-width="2.5"/>`;
+  const head=`<g transform="translate(${q(up(68,2))}) rotate(${(p.t*.55+p.hd).toFixed(1)}) scale(2) translate(-28 -32.5)">
+   <path d="M29 0 L24.5 6 L28 6 L26 10 L31.5 4 L28 4 Z" fill="${G}" stroke="#8A6500" stroke-width=".8"/><path d="M28 7.5V10" stroke="${O}" stroke-width="2"/>
+   <rect x="12" y="9" width="32" height="24" rx="9" fill="${V}" stroke="${O}" stroke-width="1.2"/><path d="M18 13.4Q21 11.2 24.5 12.2M31.5 12.2Q35 11.2 38 13.4" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/>
+   <circle cx="21.5" cy="18.5" r="4" fill="#fff"/><circle cx="34.5" cy="18.5" r="4" fill="#fff"/><circle cx="23" cy="19" r="1.9" fill="#1A1A2E"/><circle cx="35.4" cy="18.4" r="1.9" fill="#1A1A2E"/>
+   <path d="M20 26Q28 33 36 26Z" fill="#fff" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/></g>`;
+  let board='';
+  if(p.b>=0){const y=p.b,half=s=>`<g transform="translate(${112+y*(s>0?16:8)} ${166+s*(23+y*26)}) rotate(${s*y*38})"><path d="M-6-22H6V22H-6Z" fill="#e0ac6b" stroke="#7a4a25" stroke-width="2.5"/><path d="M-1-14V14" stroke="#b97f3f" stroke-width="2"/></g>`;board=half(-1)+half(1)}
+  return `${board}<ellipse cx="${p.x}" cy="274" rx="${Math.max(24,58-p.j*.6)}" ry="7" fill="#000" opacity=".2"/><g transform="translate(${p.x.toFixed(1)} ${hy.toFixed(1)}) scale(${p.sx.toFixed(3)} 1) rotate(${p.r.toFixed(1)} 0 -20)">${armm(p.L,'#ddd5f0',4)}${leg(0,p.l,p.lf,'#ddd5f0')}${leg(1,p.k,p.rf,'#fff')}${body}${bt}${head}${armm(p.R,'#fff',-4)}</g>`;
+}
+const zig=(p,cls='',lab='Ziggy the robot')=>`<svg class="zig ${cls}" viewBox="-150 -14 300 300" role="img" aria-label="${lab}">${draw(p)}</svg>`;
+const w=(o,x)=>({...o,...x});
+const kick=(a,b,m=1)=>[[PO.ready,120*m],[a,230*m],[b,130*m],[b,330*m],[a,170*m],[PO.ready,230*m]];
+const bump=(k,n)=>[[PO.ready,120],[w(PO.crouch),220]].concat(k,n||[[PO.crouch,140],[PO.ready,260]]);
+const M={
+ bow:{n:'Bow',still:PO.bow,q:[[PO.stand,250],[PO.bow,450],[PO.bow,500],[PO.stand,400],[PO.ready,250]]},
+ combo:{n:'Fast punches',still:PO.punch('right'),q:[[PO.punch('left'),200],...['right','left','right','left','right'].map(s=>[w(PO.punch('left'),arm(s,[88,88])),130]),[PO.punch('right'),260],[PO.punch('right'),350],[PO.ready,280]]},
+ round:{n:'Roundhouse kick',still:PO.round,q:kick(PO.rcham,PO.round)},
+ front:{n:'Front kick',still:PO.front,q:kick(PO.cham,PO.front)},
+ side:{n:'Side kick',still:PO.side,q:kick(PO.scham,PO.side)},
+ board:{n:'Board break',still:w(PO.front,{b:.7}),q:[[w(PO.ready,{b:0}),0],[w(PO.ready,{b:0}),450],[w(PO.cham,{b:0}),260],[w(PO.front,{b:0,x:4}),110],[w(PO.front,{b:1,x:8}),170],[w(PO.front,{b:1.25,x:8}),450],[w(PO.cham,{b:1.4}),200],[w(PO.ready,{b:1.5}),260],[w(PO.ready,{b:1.5}),500],[PO.ready,0]]},
+ tornado:{n:'Tornado kick',still:w(PO.rcham,{j:26}),q:bump([-1,1,-1,1].map((s,i)=>[w(PO.tuck,{sx:s,t:0,j:[24,36,36,24][i],l:[20,-40],k:[60,-30]}),190]).concat([[w(PO.round,{j:12}),140],[PO.round,380],[PO.rcham,180]]),[[PO.ready,260]])},
+ fly:{n:'Flying side kick',still:PO.fly,q:[[w(PO.ready,{x:-55}),220],[w(PO.crouch,{x:-55}),240],[w(PO.fly,{x:-5}),240],[w(PO.fly,{x:18,j:54}),420],[w(PO.crouch,{x:30}),240],[PO.ready,380]]},
+ hero:{n:'Jumping front kick',still:w(PO.front,{j:44,l:[70,-50]}),q:bump([[w(PO.cham,{j:34,l:[70,-50]}),200],[w(PO.front,{j:48,l:[70,-50]}),150],[w(PO.front,{j:48,l:[70,-50]}),320],[w(PO.cham,{j:14}),180]])},
+ flip:{n:'Double roundhouse kick',still:w(PO.round,{j:30,l:[60,-55]}),q:[...kick(PO.rcham,PO.round),[PO.crouch,220],[w(PO.rcham,{j:32,l:[60,-55]}),200],[w(PO.round,{j:46,l:[60,-55]}),140],[w(PO.round,{j:46,l:[60,-55]}),340],[w(PO.rcham,{j:14}),180],[PO.crouch,150],[PO.ready,260]]},
+};
+/* play a list of [pose, milliseconds] on one svg */
+const runs=new WeakMap();
+function play(svg,q,end){
+  if(!svg)return;
+  cancelAnimationFrame(runs.get(svg)||0);
+  if(still){svg.innerHTML=draw(q[Math.floor(q.length/2)][0]);end&&end();return}
+  let i=0,from=svg._p||q[0][0],t0=performance.now();
+  const f=t=>{
+    while(i<q.length&&t-t0>=q[i][1]){t0+=q[i][1];from=q[i][0];i++}
+    if(i>=q.length){const z=w(from,{r:0});svg._p=z;svg.innerHTML=draw(z);end?end():idle(svg);return}
+    const a=q[i][0].b>=0&&from.b<0?w(from,{b:q[i][0].b}):q[i][0].b<0&&from.b>=0?w(from,{b:-1}):from;
+    let u=Math.max(0,(t-t0)/q[i][1]);u=u*u*(3-2*u);
+    svg._p=lerp(a,q[i][0],u);svg.innerHTML=draw(svg._p,Math.sin(t/110));runs.set(svg,requestAnimationFrame(f))};
+  runs.set(svg,requestAnimationFrame(f));
+}
+/* breathing, so he looks awake */
+function idle(svg){
+  if(still||!svg.isConnected)return;const b=svg._p||PO.ready;let last=0;
+  const f=t=>{if(!svg.isConnected)return;if(t-last>45){last=t;const s=Math.sin(t/420);svg.innerHTML=draw(w(b,{t:b.t+s*1.4,hd:b.hd+s*2}),Math.sin(t/600)*.6)}runs.set(svg,requestAnimationFrame(f))};
+  runs.set(svg,requestAnimationFrame(f));
+}
+const live=(sel,p,q)=>{const s=$(sel);if(!s)return;s._p=p;s.innerHTML=draw(p);q?play(s,q):idle(s)};
+
+
+const full=(p)=>`<svg class="zig" viewBox="-150 -14 300 300" aria-hidden="true">${draw(p||PO.ready)}</svg>`;
+/* the belt: from the taekwondo app on this device, and from the shared online note (so it also works between two Home Screen icons) */
+const NOTE='https://firestore.googleapis.com/v1/projects/survivor51-league/databases/(default)/documents/rhythm_days/2000-01-01';
+function take(n){
+  if(!n||!n.at||(BELT&&BELT.at>=n.at))return;
+  const old=wearing();BELT={b:n.b||null,at:n.at};try{localStorage.setItem('math4Belt',JSON.stringify(BELT))}catch(e){}
+  if(wearing()===old)return;
+  document.querySelectorAll('svg.zig').forEach(v=>{if(!runs.get(v))v.innerHTML=draw(v._p||PO.ready)});
+  document.dispatchEvent(new CustomEvent('ziggybelt',{detail:{belt:wearing()}}));
+}
+async function look(){
+  try{take(JSON.parse(localStorage.getItem('ziggyBelt')))}catch(e){}
+  try{const r=await fetch(NOTE,{cache:'no-store'});if(!r.ok)return;const f=((((await r.json()).fields||{}).checks||{}).mapValue||{}).fields||{};
+    if(f.ziggy_belt_at)take({b:(f.ziggy_belt&&f.ziggy_belt.stringValue||'').slice(0,30),at:f.ziggy_belt_at.stringValue})}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()});
+const BIG=['tornado','fly','hero','flip','round','side'], MID=['front','round','side'], SMALL=['combo','front','bow'];
+return{full,PO,M,wearing,look,do(node,mv){const v=node&&(node.matches('svg.zig')?node:node.querySelector('svg.zig'));if(v&&M[mv])play(v,M[mv].q,()=>{runs.delete(v)})},
+  forStars:n=>pick(n===3?BIG:n===2?MID:SMALL)};
+})();
+
+/* ================= GAME LAYER (Dec 18): stars, badges, celebrations and the Board Break Challenge, like Clue Quest with Ziggy =================
+   The lessons don't change. Stars come from how she solved each problem: 3 for right on the first try with no hints. */
+(() => {
+  const lk = document.createElement("link"); lk.rel = "stylesheet";
+  lk.href = "https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap";
+  document.head.appendChild(lk);
+  const st = document.createElement("style"); st.textContent = `
+  @media not (prefers-color-scheme: dark) { :root:not([data-theme="dark"]) {
+    --bg:#F3F6FD; --ink:#2B2B3A; --soft:#6B6B7B; --line:#D5DCEE; --accent:#1B4FAE; --accent-wash:#DEE8FB; } }
+  :root[data-theme="light"] { --bg:#F3F6FD; --ink:#2B2B3A; --soft:#6B6B7B; --line:#D5DCEE; --accent:#1B4FAE; --accent-wash:#DEE8FB; }
+  :root { --font-display:"Fredoka","Baloo 2","Trebuchet MS",system-ui,sans-serif; --font-body:"Atkinson Hyperlegible","Lexend",system-ui,sans-serif;
+          --sun:#F4B740; --sun-l:#FFF1CF; --lav:#7B68D9; --lav-l:#E9E5FA; --coral:#CF3325; }
+  body{font-size:18px}
+  .card{border-radius:20px}
+  .tile{border-radius:18px !important;transition:transform .12s}
+  .tile:hover{transform:translateY(-2px)}
+  .starpill{display:inline-flex;align-items:center;gap:6px;background:var(--sun-l);border:2px solid var(--sun);color:#2B2B3A;padding:4px 14px;border-radius:999px;font-family:var(--font-display);font-weight:600;font-size:18px}
+  .starpill.shake{animation:gshake .5s}
+  @keyframes gshake{25%{transform:translateX(-5px) rotate(-4deg)}50%{transform:translateX(5px) rotate(4deg)}75%{transform:translateX(-2px)}}
+  .ghero{display:flex;gap:16px;align-items:center;background:#1B4FAE;color:#fff;border-radius:20px;padding:18px 20px}
+  .ghero h2{margin:0 0 4px;font-family:var(--font-display);font-size:1.45rem;color:#fff}
+  .ghero p{margin:0;opacity:.95}
+  .ghero .face{flex:0 0 92px;width:92px;height:92px;background:#fff;border-radius:50%;padding:8px}
+  .ghero .face svg,.gface svg{width:100%;height:100%}
+  .gbadges{display:flex;flex-wrap:wrap;gap:8px}
+  .gbadge{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;background:#F2EEE6;color:#9A958A;font-size:15px;font-weight:700}
+  .gbadge.got{background:var(--lav-l);color:var(--lav)}
+  .gbadge .e{font-size:22px;filter:grayscale(1);opacity:.5}
+  .gbadge.got .e{filter:none;opacity:1}
+  .gnext{height:12px;background:#F2EEE6;border-radius:999px;overflow:hidden;margin-top:6px}
+  .gnext i{display:block;height:100%;background:var(--sun);border-radius:999px}
+  .starwin{margin-top:10px;padding:10px 14px;border-radius:14px;background:var(--sun-l);font-family:var(--font-display);font-size:1.2rem;font-weight:600;display:flex;gap:10px;align-items:center;animation:gpop .35s}
+  @keyframes gpop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+  .gresult{text-align:center}
+  .gresult .big{font-size:64px;line-height:1}
+  .gresult h2{font-family:var(--font-display);font-size:1.8rem;margin:6px 0}
+  .gresult .row{justify-content:center}
+  .gresult .twirlbox{align-self:center;justify-self:center}
+  .gstars{font-size:28px;letter-spacing:2px}
+  .gburst{position:fixed;font-size:28px;pointer-events:none;z-index:99;animation:gfly 1.4s ease-out forwards}
+  @keyframes gfly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
+  .twq{font-family:var(--font-display);font-size:2.2rem;text-align:center;margin:10px 0 14px}
+  .twopts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .twopts button{font-family:var(--font-display);font-size:1.6rem;font-weight:600;padding:16px;border-radius:18px;border:3px solid var(--line);background:var(--card);color:var(--ink)}
+  .twopts button.right{border-color:#1B4FAE;background:#DEE8FB}
+  .twopts button.tried{opacity:.45}
+  .twdots{display:flex;gap:6px;justify-content:center;margin:4px 0 8px}
+  .twdots i{width:16px;height:16px;border-radius:50%;background:#F2EEE6;border:2px solid var(--line)}
+  .twdots i.r{background:var(--sun);border-color:var(--sun)}
+  .twdots i.t{background:var(--lav-l);border-color:var(--lav)}
+  .twdots i.now{border-color:var(--ink)}
+  .gface{width:84px;height:84px;margin:0 auto}
+  .twirlbox{display:inline-block;position:relative;flex:none}
+  .zig{overflow:visible;display:block}
+  .twirlbox.sparkle::before,.twirlbox.sparkle::after{content:"✨";position:absolute;font-size:20px;animation:gspark 1.2s ease-out forwards;pointer-events:none}
+  .twirlbox.sparkle::before{left:-14px;top:6px}
+  .twirlbox.sparkle::after{right:-14px;top:-4px;animation-delay:.25s}
+  @keyframes gspark{0%{opacity:0;transform:scale(.4)}40%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(.6) translateY(-14px)}}
+  .tw-zig{width:64px;height:64px;flex:0 0 64px;display:block}
+  .fullt{display:block;width:170px;height:170px}
+  @media(max-width:520px){.ghero{flex-direction:column;text-align:center}}
+  .fullt svg{width:100%;height:100%}
+  .tw-zig svg{width:100%;height:100%}
+  .gpop{position:fixed;left:50%;top:max(14px, env(safe-area-inset-top, 0px));transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:14px;
+        background:#FFF1CF;border:3px solid #F4B740;border-radius:22px;padding:10px 20px 10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);
+        font-family:var(--font-display);color:#2B2B3A;animation:gpopin .35s ease-out;max-width:92vw}
+  .gpop.out{opacity:0;transform:translateX(-50%) translateY(-12px);transition:opacity .45s,transform .45s}
+  .gpop .fullt{width:130px;height:130px}
+  .gpop .st{font-size:30px;letter-spacing:2px;line-height:1.1}
+  .gpop .msg{font-size:20px;font-weight:600}
+  @keyframes gpopin{from{opacity:0;transform:translateX(-50%) translateY(-16px) scale(.9)}to{opacity:1;transform:translateX(-50%)}}
+  .gface.dance{animation:gdance .7s}
+  @keyframes gdance{25%{transform:rotate(-12deg) translateY(-6px)}50%{transform:rotate(12deg) translateY(-10px)}75%{transform:rotate(-6deg)}}`;
+  document.head.appendChild(st);
+})();
+
+const GKEY = "math4Game";
+let G = { stars: 0, setStars: 0, setMax: 0, twirls: 0, best: null };
+try { Object.assign(G, JSON.parse(localStorage.getItem(GKEY)) || {}); } catch (e) {}
+const gSave = () => { try { localStorage.setItem(GKEY, JSON.stringify(G)); } catch (e) {} };
+const GBADGES = [
+  { n: 10, e: "🥋", t: "First Bow" }, { n: 40, e: "🪵", t: "Board Breaker" }, { n: 100, e: "⭐", t: "Star Solver" },
+  { n: 200, e: "🏅", t: "Math Champion" }, { n: 350, e: "⚡", t: "Flying Kick" }, { n: 500, e: "🏆", t: "Math Master" }];
+
+/* star counter in the top bar */
+(() => {
+  const row = document.querySelector(".top .row");
+  const p = el(`<span class="starpill" id="starPill" aria-label="Stars">⭐ <b id="starCount">${G.stars}</b></span>`);
+  row.prepend(p);
+})();
+function gBurst(n = 22) {
+  const em = ["⭐", "🎉", "✨", "🥋", "⚡"];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("span"); s.className = "gburst"; s.textContent = em[i % em.length];
+    s.style.left = (window.innerWidth / 2) + "px"; s.style.top = "160px";
+    s.style.setProperty("--dx", (Math.random() * 600 - 300) + "px"); s.style.setProperty("--dy", (Math.random() * 450 + 60) + "px");
+    s.style.setProperty("--rot", (Math.random() * 720 - 360) + "deg");
+    document.body.appendChild(s); setTimeout(() => s.remove(), 1500);
+  }
+}
+/* Ziggy does a real taekwondo move: bigger moves for more stars */
+function gTwirl(node, mv) { if (node) Zig.do(node, mv || pick(["round", "front", "side", "flip", "tornado"])); }
+function gAdd(n, inSet) {
+  const before = G.stars; G.stars += n; if (inSet) G.setStars += n; gSave();
+  const c = document.getElementById("starCount"); if (c) c.textContent = G.stars;
+  const p = document.getElementById("starPill"); if (p) { p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); }
+  return GBADGES.filter(b => before < b.n && G.stars >= b.n);
+}
+/* how many stars a finished problem earns: 3 right first try with no hints, 2 for one slip, 1 for finishing */
+function gCount(P) {
+  if (!P || P._counted) return; P._counted = true;
+  state.solved[P.key]++; save();
+  try { if (typeof paintScore === "function") paintScore(); if (typeof paintGoal === "function") paintGoal(); if (typeof paintPipBat === "function") paintPipBat(); } catch (e) {}
+}
+function gStarsFor(p) {
+  if (!p) return 1;
+  const s = Object.values(p.steps || {}), slips = s.reduce((a, x) => a + (x.miss || 0) + (x.hints || 0) + (x.fast ? 1 : 0), 0);
+  return slips === 0 ? 3 : slips === 1 ? 2 : 1;
+}
+/* a pop-up at the top of the screen, so she always sees Ziggy twirl next to her stars */
+function gPop(n, newB) {
+  document.querySelectorAll(".gpop").forEach(x => x.remove());
+  const msg = n === 3 ? "Perfect first try!" : n === 2 ? "Nice work!" : "You finished it!";
+  const d = el(`<div class="gpop" role="status"><span class="twirlbox"><span class="fullt" data-twirl>${Zig.full()}</span></span>
+    <div><div class="st">${"⭐".repeat(n)}</div><div class="msg">+${n} ${n === 1 ? "star" : "stars"}. ${msg}</div>
+    ${newB.map(b => `<div class="msg" style="color:#7B68D9">${b.e} New badge: ${b.t}!</div>`).join("")}</div></div>`);
+  document.body.appendChild(d);
+  d.onclick = () => d.remove();
+  setTimeout(() => gTwirl(d.querySelector("[data-twirl]"), Zig.forStars(n)), 250);
+  setTimeout(() => { d.classList.add("out"); setTimeout(() => d.remove(), 500); }, newB.length ? 4800 : 4000);
+}
+function gWinLine(n, newB) {
+  const msg = n === 3 ? "Perfect first try!" : n === 2 ? "Nice work!" : "You finished it!";
+  return `<div class="starwin"><span class="twirlbox"><span class="tw-zig" data-twirl>${Zig.full()}</span></span><span>${"⭐".repeat(n)}</span><span>+${n} ${n === 1 ? "star" : "stars"}. ${msg}</span></div>
+    ${newB.map(b => `<div class="gbadge got" style="display:inline-flex;margin-top:8px"><span class="e">${b.e}</span>New badge: ${b.t}!</div>`).join(" ")}`;
+}
+/* stars when she finishes a problem on her own */
+{ const aD = actDone; actDone = function (P, fb) {
+  aD(P, fb);
+  if (P._starred) return; P._starred = true;
+  const n = gStarsFor(curProb); G.setMax += 3; const nb = gAdd(n, true);
+  fb.insertAdjacentHTML("afterbegin", gWinLine(n, nb)); setTimeout(() => gTwirl(fb.querySelector("[data-twirl]")), 60); gPop(n, nb);
+  gCount(P);   /* it counts the moment she finishes: today's goal, waking Ziggy and her set, even if she taps Home next */
+  if (n === 3 || nb.length) gBurst(n === 3 ? 14 : 22);
+}; }
+/* stars when she finishes a Help Ziggy problem */
+{ const pN = pipNextRow; pipNextRow = function () {
+  const fresh = state.pp && !state.pp.counted, n = fresh ? gStarsFor(curProb) : 0;
+  const row = pN();
+  if (fresh) { const nb = gAdd(n); const w = el(`<div>${gWinLine(n, nb)}</div>`); row.prepend(w); setTimeout(() => gTwirl(w.querySelector("[data-twirl]")), 60); gPop(n, nb); if (n === 3 || nb.length) gBurst(n === 3 ? 14 : 22); }
+  return row;
+}; }
+
+const esc4 = t => String(t).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+/* a new belt in the taekwondo app: Ziggy shows his here too */
+document.addEventListener("ziggybelt", e => {
+  const h = document.querySelector(".ghero p"); if (!state.section && h) render();
+  if (!e.detail.belt) return;
+  document.querySelectorAll(".gpop").forEach(x => x.remove());
+  const d = el(`<div class="gpop" role="status"><span class="twirlbox"><span class="fullt" data-twirl>${Zig.full()}</span></span><div><div class="msg">Ziggy got his ${esc4(e.detail.belt.toLowerCase())} belt!</div><div class="sub" style="margin:0;color:#2B2B3A">Just like you, Sam.</div></div></div>`);
+  document.body.appendChild(d); d.onclick = () => d.remove(); setTimeout(() => gTwirl(d, "flip"), 300);
+  setTimeout(() => { d.classList.add("out"); setTimeout(() => d.remove(), 500); }, 6000);
+});
+/* home: Ziggy says hi, the Board Break Challenge, and her badges */
+{ const rH = renderHome; renderHome = function () {
+  const hero = el(`<section class="ghero"><div class="twirlbox"><div class="fullt" data-twirl title="Tap me!">${Zig.full()}</div></div><div>
+      <h2>Hi Sam! I'm Ziggy!</h2>
+      <p>${Zig.wearing() ? `We both have our ${esc4(Zig.wearing().toLowerCase())} belts!` : "We're training for our white belts!"} Every problem earns stars. Get it right on the first try for ⭐⭐⭐ and my biggest kicks!</p></div></section>`);
+  stage.appendChild(hero);
+  const hf = hero.querySelector("[data-twirl]"); hf.style.cursor = "pointer"; const mvs = ["flip", "front", "side", "tornado", "fly", "combo", "hero", "round", "board"]; hf.onclick = () => gTwirl(hf, mvs[(G.tap = ((G.tap || 0) + 1)) % mvs.length]); setTimeout(() => gTwirl(hf, "bow"), 400);
+  rH();
+  const next = GBADGES.find(b => G.stars < b.n), prev = [...GBADGES].reverse().find(b => G.stars >= b.n);
+  const lo = prev ? prev.n : 0, pct = next ? Math.round((G.stars - lo) / (next.n - lo) * 100) : 100;
+  const tw = el(`<section class="card">
+      <h2 style="margin:0">🏆 Board Break Challenge</h2>
+      <p class="sub" style="margin:2px 0 10px">10 quick questions. How many can you get on the first try?${G.best != null ? ` Your best: <b>${G.best} / 10</b>.` : ""}</p>
+      ${G.twirls > 0
+        ? `<button class="primary" type="button" id="twGo">Play! (${G.twirls} ${G.twirls === 1 ? "challenge" : "challenges"} ready)</button>`
+        : `<p class="sub" style="margin:0">🎁 Finish a set of problems to earn a Board Break Challenge.</p>`}
+    </section>`);
+  stage.appendChild(tw);
+  const go = tw.querySelector("#twGo"); if (go) go.onclick = () => { G.twirls--; gSave(); twStart(); };
+  const bd = el(`<section class="card">
+      <h2 style="margin:0">My Badges</h2>
+      <div class="gbadges" style="margin-top:8px">${GBADGES.map(b => `<div class="gbadge ${G.stars >= b.n ? "got" : ""}"><span class="e">${b.e}</span>${b.t}<span style="font-weight:400;opacity:.8">· ${b.n}⭐</span></div>`).join("")}</div>
+      ${next ? `<p class="sub" style="margin:10px 0 0">${next.n - G.stars} more ⭐ to <b>${next.e} ${next.t}</b></p><div class="gnext"><i style="width:${pct}%"></i></div>` : `<p class="sub">You have every badge! 🏆</p>`}
+    </section>`);
+  stage.appendChild(bd);
+}; }
+/* home title */
+{ const sC = setChrome; setChrome = function () {
+  sC();
+  if (!state.section || state.section === "boards") {
+    document.getElementById("title").textContent = state.section === "boards" ? "Board Break Challenge" : "Math Kicks with Ziggy";
+    document.getElementById("subtitle").textContent = state.section === "boards" ? "10 quick questions. No hints. Break every board!" : "Train your brain and earn stars!";
+  }
+  document.getElementById("homeBtn").hidden = !state.section;
+}; }
+
+/* end of a set: a celebration card instead of a plain message */
+function gSetCard(k) {
+  const t = (HOME_TILES.find(x => x[0] === k) || [k, "that activity"])[1];
+  const max = G.setMax || selfRule.per * 3, got = Math.min(G.setStars, max), pct = max ? got / max : 0;
+  G.twirls = Math.min(3, (G.twirls || 0) + 1); G.setStars = 0; G.setMax = 0; gSave();
+  const big = pct >= .9 ? "🏆" : pct >= .7 ? "🌟" : pct >= .5 ? "💪" : "🥋";
+  const msg = pct >= .9 ? "Perfect form, Sam!" : pct >= .7 ? "Great kicks, Sam!" : pct >= .5 ? "You're getting stronger!" : "Even masters miss a kick. Keep training!";
+  if (pct >= .7) setTimeout(() => gBurst(), 150);
+  return el(`<section class="card gresult">
+    <div class="big">${big}</div><h2>${msg}</h2>
+    <p style="margin:0">You finished ${selfRule.per} ${t} problems.</p>
+    <div class="gstars">${"⭐".repeat(Math.min(got, 15))}</div>
+    <p class="sub" style="margin:0">+${got} stars this set · ${G.stars} in all</p>
+    <p style="margin:10px 0 0;font-family:var(--font-display);font-size:1.2rem">🎁 You earned a Board Break Challenge!</p>
+    <p class="sub" style="margin:4px 0 0">Play it below, or pick your next activity.</p>
+  </section>`);
+}
+
+/* ---------- Board Break Challenge: 10 quick 4th grade questions, 4 choices, no hints ---------- */
+let TW = null;
+function twQuestion() {
+  const k = pick(["mul", "div", "big", "part", "add", "sub", "round", "frac", "dec"]), f = n => n.toLocaleString("en-US");
+  const near = (ans, list) => { const s = new Set([ans]); list.forEach(v => { if (v >= 0 && s.size < 4) s.add(v); }); while (s.size < 4) { const v = ans + rint(-9, 9); if (v > 0) s.add(v); } return shuffle([...s].map(f)); };
+  if (k === "mul") { const a = rint(3, 12), b = rint(3, 12), ans = a * b; return { q: `${a} × ${b}`, ans: f(ans), opts: near(ans, [a * (b + 1), a * (b - 1), (a - 1) * b, a + b]) }; }
+  if (k === "div") { const b = rint(3, 12), q = rint(3, 12), N = b * q; return { q: `${N} ÷ ${b}`, ans: f(q), opts: near(q, [q + 1, q - 1, q + 2, N - b]) }; }
+  if (k === "big") { const a = rint(2, 9), b = rint(2, 9), z = pick([10, 100, 1000]), ans = a * b * z; return { q: `${f(a * z)} × ${b}`, ans: f(ans), opts: near(ans, [ans * 10, ans / 10, (a + b) * z, a * (b + 1) * z]) }; }
+  if (k === "part") { const a = rint(12, 49), b = rint(3, 9), ans = a * b, t = Math.floor(a / 10) * 10; return { q: `${a} × ${b}`, ans: f(ans), opts: near(ans, [t * b, ans + 10, ans - b, ans + b]) }; }
+  if (k === "add") { const a = rint(125, 679), b = rint(115, 299), ans = a + b; return { q: `${a} + ${b}`, ans: f(ans), opts: near(ans, [ans + 10, ans - 10, ans - 100, ans + 1]) }; }
+  if (k === "sub") { const a = rint(420, 980), b = rint(115, 390), ans = a - b; return { q: `${a} − ${b}`, ans: f(ans), opts: near(ans, [ans + 10, ans + 100, ans - 10, a + b]) }; }
+  if (k === "round") { const p = pick([100, 1000]); let n; do { n = rint(1101, 9799); } while (n % p === 0); const lo = Math.floor(n / p) * p, ans = Math.round(n / p) * p;
+    return { q: `Round ${f(n)} to the nearest ${p === 100 ? "hundred" : "thousand"}`, small: true, ans: f(ans), opts: near(ans, [ans === lo ? lo + p : lo, lo - p, lo + 2 * p]) }; }
+  if (k === "dec") { const a = rint(1, 9); let b; do { b = rint(11, 98); } while (b % 10 === 0 || b === a || b < 10); const x = `0.${a}`, y = `0.${b}`, big = a * 10 > b ? x : y;
+    return { q: "Which is bigger?", small: true, sub: `${x} or ${y}`, ans: big, opts: shuffle([x, y, "They're the same"]) }; }
+  const d = pick([2, 3, 4, 5]), m = pick([2, 3]), a = rint(1, d - 1), same = Math.random() < .35, t = same ? a * m : (() => { let v; do { v = rint(1, d * m - 1); } while (v === a * m); return v; })();
+  const x = `${a}/${d}`, y = `${t}/${d * m}`;
+  return { q: "Which is bigger?", small: true, sub: `${x} or ${y}`, ans: same ? "They're the same" : a * m > t ? x : y, opts: shuffle([x, y, "They're the same"]) };
+}
+function twStart() {
+  TW = { qs: Array.from({ length: 10 }, twQuestion), i: 0, firsts: [], tried: false };
+  state.section = "boards"; state.step = 0; render();
+}
+function renderTwirl() {
+  if (!TW) { state.section = null; return render(); }
+  if (TW.i >= TW.qs.length) return twEnd();
+  const Q = TW.qs[TW.i];
+  const c = el(`<section class="card">
+    <div class="twdots">${TW.qs.map((_, i) => `<i class="${i < TW.i ? (TW.firsts[i] ? "r" : "t") : i === TW.i ? "now" : ""}"></i>`).join("")}</div>
+    <div style="text-align:center"><span class="twirlbox"><span class="fullt" id="twFace" style="width:180px;height:180px">${Zig.full()}</span></span></div>
+    <p class="sub" style="text-align:center;margin:0">Question ${TW.i + 1} of 10</p>
+    <div class="twq" style="${Q.small ? "font-size:1.6rem" : ""}">${Q.q}${Q.sub ? `<div style="font-size:2rem">${Q.sub}</div>` : ""}</div>
+    <div class="twopts">${Q.opts.map(o => `<button type="button">${o}</button>`).join("")}</div>
+    <div id="twfb" style="margin-top:12px;min-height:30px;text-align:center"></div>
+  </section>`);
+  stage.appendChild(c);
+  TW.tried = false;
+  c.querySelectorAll(".twopts button").forEach(b => b.onclick = () => {
+    if (b.textContent === Q.ans) {
+      const first = !TW.tried; TW.firsts[TW.i] = first;
+      b.classList.add("right"); c.querySelectorAll(".twopts button").forEach(x => x.disabled = true);
+      gTwirl(c.querySelector("#twFace"), first ? "board" : "front");
+      if (first) { gAdd(1); TW.clean = (TW.clean || 0) + 1; }
+      const counted = first && TW.clean % 3 === 0;
+      if (counted) twCount();
+      c.querySelector("#twfb").innerHTML = `<b style="font-family:var(--font-display);font-size:1.3rem">${first ? pick(["Yes! ⭐", "Hi-ya! ⭐", "You got it! ⭐", "Board broken! ⭐"]) : "Yes! You fixed it."}</b>${counted ? `<div class="sub" style="margin-top:4px">🎯 3 right! That counts as 1 problem toward your goal and toward a Help Ziggy problem.</div>` : ""}`;
+      setTimeout(() => { TW.i++; render(); }, counted ? 2600 : 2300);
+    } else {
+      TW.tried = true; b.classList.add("tried"); b.disabled = true;
+      c.querySelector("#twfb").innerHTML = `<span>Not that one. Check it again and pick another.</span>`;
+    }
+  });
+}
+sections.boards = { title: "Board Break Challenge", sub: "10 quick questions. No hints. Break every board!", steps: ["Break"] };
+function twCount() {
+  const now = Date.now();
+  curProb = { t0: now, day: dayKey(), sec: "boards", topic: null, label: "Board Break Challenge: 3 questions right on the first try", time: 15, steps: { Break: { miss: 0, hints: 0, sec: 15, order: 1 } } };
+  state.solved.boards = (state.solved.boards || 0) + 1; save();
+  curProb = null;
+}
+function twEnd() {
+  const right = TW.firsts.filter(Boolean).length, newBest = G.best == null || right > G.best;
+  if (newBest) G.best = right; gSave(); TW = null;
+  const big = right >= 9 ? "🏆" : right >= 7 ? "🌟" : right >= 5 ? "💪" : "🥋";
+  const msg = right >= 9 ? "Every board broken! Perfect form!" : right >= 7 ? "Great board breaking, Sam!" : right >= 5 ? "You're getting stronger!" : "Even masters miss a board. Try again next time!";
+  if (right >= 7) setTimeout(() => gBurst(), 150);
+  const c = el(`<section class="card gresult">
+    <div class="twirlbox"><span class="fullt" data-twirl style="width:180px;height:180px">${Zig.full()}</span></div><div class="big">${big}</div><h2>${msg}</h2>
+    <p style="margin:0">You got <b>${right} / 10</b> on the first try${newBest ? " · New best! 🎉" : ""}</p>
+    ${Math.floor(right / 3) ? `<p class="sub" style="margin:4px 0 0">🎯 That counted as ${Math.floor(right / 3)} ${Math.floor(right / 3) === 1 ? "problem" : "problems"} toward your goal and toward a Help Ziggy problem.</p>` : ""}
+    <div class="gstars">${"⭐".repeat(right)}</div>
+    <p class="sub" style="margin:0">+${right} stars · ${G.stars} in all</p>
+    <div class="row" style="margin-top:14px"><button class="primary" type="button" id="twHome">🏠 Home</button></div>
+  </section>`);
+  stage.appendChild(c); setTimeout(() => gTwirl(c.querySelector("[data-twirl]")), 300);
+  c.querySelector("#twHome").onclick = () => { state.section = null; state.step = 0; render(); };
+}
+{ const rT = render; render = function () {
+  if (state.section === "boards" && !state.onBreak) { setChrome(); stage.innerHTML = ""; document.getElementById("route").hidden = true; return renderTwirl(); }
+  rT();
+  if (!state.section && !state.onBreak) {   /* Ziggy says hi at the very top of Home (an end-of-set celebration goes above her) */
+    const h = stage.querySelector(".ghero"), r = stage.querySelector(".gresult");
+    if (h) stage.prepend(h); if (r) stage.prepend(r.closest("section") || r);
+  }
+}; }
+
+/* ---------- One wrong answer in a set (Dec 18): she goes Home and that set starts over at 0.
+   Regular activities only. Help Ziggy and the Board Break Challenge work as before. Hints are OK. ---------- */
+(() => { const st = document.createElement("style"); st.textContent = `
+  .gwrap{position:fixed;inset:0;background:rgba(43,43,58,.35);display:grid;place-items:center;z-index:96;padding:16px}
+  .gwcard{background:#fff;color:#2B2B3A;border-radius:22px;max-width:440px;width:100%;padding:20px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.2);animation:gpopin2 .3s ease-out}
+  .gwcard h2{font-family:var(--font-display);margin:6px 0 4px}
+  .gwcard .face{width:76px;height:76px;margin:0 auto}
+  .gwcard .face svg{width:100%;height:100%}
+  @keyframes gpopin2{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}`; document.head.appendChild(st); })();
+let gResetPending = false;
+new MutationObserver(muts => {
+  const k = state.section, set = selfState.set;
+  if (gResetPending || !k || !set || set.key !== k || !SELF_KEYS.includes(k) || state.onBreak || Date.now() - lastPress > 1500) return;
+  for (const m of muts) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    const look = n.matches(".note.look") ? n : n.querySelector(".note.look");
+    if (!look || /^(Type a number first|Tap the line to put your dot)/.test(look.textContent.trim())) continue;
+    gResetPending = true;
+    setTimeout(() => {
+      const t = (HOME_TILES.find(x => x[0] === k) || [k, "this activity"])[1], had = set.n;
+      const w = el(`<div class="gwrap" role="dialog" aria-modal="true"><div class="gwcard">
+        <div class="face">${pipFace}</div>
+        <h2>Oops! That one wasn't right.</h2>
+        <p style="margin:0">The rule is: one wrong answer, and the set starts over.${had ? ` Your ${had} done ${had === 1 ? "goes" : "go"} back to 0.` : ""} Let's start ${t} fresh!</p>
+        <p class="sub" style="margin:8px 0 0">Go slow and check each answer. Hints are OK!</p>
+        <button class="primary" type="button" style="margin-top:14px">🏠 Back to Home</button></div></div>`);
+      document.body.appendChild(w);
+      w.querySelector("button").onclick = () => {
+        w.remove(); gResetPending = false;
+        if (selfState.set && selfState.set.key === k) { selfState.set.n = 0; saveSelf(); }
+        G.setStars = 0; G.setMax = 0; gSave();
+        state.section = null; state.step = 0; render();
+      };
+    }, 1000);
+    return;
+  }
+}).observe(stage, { childList: true, subtree: true });
+
+render();
+Zig.look();
+</script>
+<script>mathReport();</script>
 </body>
 </html>

@@ -321,7 +321,7 @@ const guard={L:[35,140],R:[15,130]};
 const PO={
  ready:pose({}),
  /* juchum seogi (horse stance): feet wide, knees bent, back straight, fists in front */
- horse:pose({l:[43,7],k:[-43,-7],L:[24,-128],R:[-24,128],pl:.5,pk:.5,tn:1,fa:1,hd:0,lk:0}),
+ horse:pose({l:[31,13],k:[-31,-13],L:[24,-128],R:[-24,128],pl:.5,pk:.5,tn:1,fa:1,hd:0,lk:0}),
  low:s=>pose({...fs(s),...arm(s,[34,34])}),lowUp:s=>pose({...fs(s),...arm(s,[60,170])}),
  punch:s=>pose({...fs(s),...arm(s,[88,88])}),high:s=>pose({...fs(s),...arm(s,[118,168])}),mid:s=>pose({...fs(s),...arm(s,[58,148])}),
  /* stances, hands resting on the belt */
@@ -445,7 +445,7 @@ const mix=(a,b,u)=>a.map((v,i)=>v+(b[i]-v)*u),ez=u=>{u=Math.max(0,Math.min(1,u))
 const fwd=h=>[Math.sin(h*rad),0,Math.cos(h*rad)],rgt=h=>[Math.cos(h*rad),0,-Math.sin(h*rad)];
 /* where he is after each move; number 0 is ready stance */
 function poses(st){
-  const G=p=>[p[0]*U,0,p[1]*U],o=[],hs=S.start!=='ready',rest=hs?{h:0,l:[-41,0,0],r:[41,0,0],k:'horse',sd:'right',f:.5,low:1}:{h:0,l:[-13,0,0],r:[13,0,0],k:'ready',sd:'right',f:.5};
+  const G=p=>[p[0]*U,0,p[1]*U],o=[],hs=S.start!=='ready',rest=hs?{h:0,l:[-35,0,0],r:[35,0,0],k:'horse',sd:'right',f:.5,low:1}:{h:0,l:[-13,0,0],r:[13,0,0],k:'ready',sd:'right',f:.5};
   o.push(rest);
   for(const s of st){const R=rgt(s.h),fr=s.side,ft=add(G(s.F),R,fr==='left'?-13:13),bk=add(G(s.B),R,fr==='left'?13:-13);
     o.push({h:s.h,l:fr==='left'?ft:bk,r:fr==='left'?bk:ft,k:s.pose,sd:fr,f:.56,kihap:s.kihap})}
@@ -467,7 +467,7 @@ function at(a,b,u){
   S.hip=add([mid[0],0,mid[2]],F,span*(bias-.5));
   const lim=(s,q)=>{const t=add(S.hip,rgt(h),q*11),d=Math.hypot(t[0]-S[s][0],t[2]-S[s][2]);return S[s][1]>30?99:S[s][1]+7+Math.sqrt(Math.max(300,87*87-d*d))};
   S.look=h+Math.max(-82,Math.min(82,b.h-h))*ez(u/.2);S.lead=Math.sin(Math.PI*Math.min(1,u/.8))*7;
-  S.low=low;S.hip[1]=Math.min(90-14*low,lim('l',-1),lim('r',1));
+  S.low=low;S.hip[1]=Math.min(90-1*low,lim('l',-1),lim('r',1));
   S.bob=Math.max(0,x-Math.abs(x-.5));
   return S;
 }
@@ -493,29 +493,47 @@ function draw(cv,S,st,i,o={}){
   const h0=P([0,0,0]);c.fillStyle='#fff';c.beginPath();c.ellipse(h0[0],h0[1],7,4,0,0,7);c.fill();
   /* shadow */
   const sh=P([S.hip[0],0,S.hip[2]]),k0=sc/sh[2];c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(sh[0],sh[1],46*k0,21*k0,0,0,7);c.fill();
-  /* build him from boxes */
-  const O='#3E1D6E',V='#8A4FD8',Au='#F2B705',wt='#ffffff',F=fwd(S.h),R=rgt(S.h),Up=[0,1,0],hip=S.hip,L=(a,b)=>a;
-  const loc=(x,y,z)=>add(add(add(hip,R,x),Up,y),F,z),B=[];
-  const box=(a,b,wa,da,wb,db,col,side,deco,push=0)=>{const n=nm(sub(b,a));let s=side||R;s=nm(sub(s,[n[0]*dot(s,n),n[1]*dot(s,n),n[2]*dot(s,n)]));const t=cr(n,s),cn=(p,w,d)=>[[1,1],[-1,1],[-1,-1],[1,-1]].map(([x,y])=>add(add(p,s,x*w),t,y*d));
-    B.push({A:cn(a,wa,da),E:cn(b,wb,db),col,m:mix(a,b,.5),deco,push,ctr:mix(a,b,.5)})};
-  const q1=s=>s==='l'?-1:1;
-  for(const s of['l','r']){const g=q1(s),hj=loc(g*11,0,0),an=add(S[s],Up,8),[kn,ft]=bend(hj,an,45,44,add(add([0,0,0],F,1-.45*(S.low||0)),R,g*(.15+.85*(S.low||0))));
-    const ff=fwd(S.h+g*(S[s][1]>40?0:9)),lift=S[s][1]>40;
-    box(add(ft,ff,-9),add(ft,lift?nm(add(ff,Up,1.6)):ff,17),7.5,6,7.5,5,V);
-    box(hj,kn,14,14,13,13,wt);box(kn,add(kn,sub(ft,kn),.82),13,13,16,15,wt)}
-  const wb=wearing(),[c1,c2]=beltHue(wb||'White'),blk=/black/i.test(wb||'');
-  box(loc(0,-15,0),loc(0,6,0),29,19,25,16,wt);
+  /* the same cloth outfit as his other videos, hung on a 3D skeleton: joints turn in 3D, the uniform is drawn flat over them */
+  const O='#3E1D6E',V='#8A4FD8',Au='#F2B705',F=fwd(S.h),R=rgt(S.h),Up=[0,1,0],hip=S.hip,B=[];
+  const loc=(x,y,z)=>add(add(add(hip,R,x),Up,y),F,z),cam=p=>nm(sub(eye,p)),hz=nm([zc[0],0,zc[2]]),far=p=>dot(p,hz);
   const line=(ps,col,w)=>{c.beginPath();ps.map(p=>P(p)).forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.strokeStyle=col;c.lineWidth=Math.max(1,w*k0);c.lineCap='round';c.lineJoin='round';c.stroke()};
-  const cam=p=>nm(sub(eye,p)),seeF=()=>dot(F,cam(loc(0,40,0)))>.02;
-  box(loc(0,5,0),loc(0,66,0),25,16,26,16,wt,null,()=>{const z=16.4;
-    if(seeF()){const cl=blk?'#1c1c22':'#b9aed6';line([loc(-15,65,z),loc(11,9,z)],cl,6);line([loc(16,65,z),loc(0,34,z)],cl,6)}
-    else{const a=P(loc(19,48,-z)),b=P(loc(-19,48,-z)),d=P(loc(19,38,-z));c.save();const s=1/76;c.transform((b[0]-a[0])*s,(b[1]-a[1])*s,(d[0]-a[0])/18,(d[1]-a[1])/18,a[0],a[1]);const flip=(b[0]-a[0])<0;c.fillStyle='#1b2a5c';c.font='700 13px Lexend,sans-serif';c.textAlign='center';if(Math.abs(b[0]-a[0])>10){if(flip){c.translate(76,0);c.scale(-1,1)}c.fillText('TAEKWONDO',38,13)}c.restore()}});
-  if(wb)box(loc(0,1,0),loc(0,11,0),27,18.5,26.5,18,c1,null,()=>{if(c2)for(const z of[18.8,-18.8])if((z>0)===seeF())line([loc(-26,6,z),loc(26,6,z)],c2,3);
-    if(seeF()){line([loc(2,5,19),loc(-7,-22,21)],O,11);line([loc(2,5,19),loc(11,-21,21)],O,11);line([loc(2,5,19),loc(-7,-22,21)],c1,7);line([loc(2,5,19),loc(11,-21,21)],c1,7);const p=P(loc(2,6,20));c.beginPath();c.arc(p[0],p[1],7*k0,0,7);c.fillStyle=c1;c.fill();c.strokeStyle=O;c.lineWidth=2*k0;c.stroke()}},.5);
-  for(const s of['l','r']){const g=q1(s),sj=loc(g*30,58,0),fi=S['f'+s],t=loc(...fi),pole=add(add([0,-1,0],R,g*.55),F,-.5),[el,hd]=bend(sj,t,32,34,pole);
-    const v=sub(hd,el);box(add(el,v,.35),add(el,v,.85),6,6,6,6,V);box(add(el,v,.76),add(el,v,1.1),9.5,9,9.5,9,Au);
-    box(add(sj,Up,3),el,11,11,11.5,11.5,wt);box(el,add(el,v,.52),11.5,11.5,14,14,wt)}
-  /* head */
+  const flat=(ps,f)=>{c.beginPath();ps.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=f;c.fill();c.strokeStyle=O;c.lineWidth=Math.max(1,2.8*k0);c.lineJoin='round';c.stroke()};
+  const nrm=(u,v)=>{const x=v[0]-u[0],y=v[1]-u[1],n=Math.hypot(x,y)||1;return[-y/n,x/n]},off=(p,n,r)=>[p[0]+n[0]*r*k0,p[1]+n[1]*r*k0];
+  const tube=(a,b,ra,rb,f)=>{const n=nrm(a,b);flat([off(a,n,ra),off(b,n,rb),off(b,n,-rb),off(a,n,-ra)],f)};
+  /* sleeve or pant leg: one piece of cloth through the joint, flat hem; two pieces when bent sharply */
+  const cloth=(a,b,d,ra,rk,rd,f)=>{const u=[b[0]-a[0],b[1]-a[1]],v=[d[0]-b[0],d[1]-b[1]],lu=Math.hypot(...u),lv=Math.hypot(...v),cs=(u[0]*v[0]+u[1]*v[1])/((lu*lv)||1);
+    if(cs<-.25||lu<6*k0||lv<5*k0){const e=lu||1;tube(a,[b[0]+u[0]/e*6*k0,b[1]+u[1]/e*6*k0],ra,rk,f);tube(b,d,rk,rd,f);return}
+    const n1=nrm(a,b),n2=nrm(b,d);let m=[n1[0]+n2[0],n1[1]+n2[1]];const ml=Math.hypot(...m)||1,k=Math.min(1.25,2/ml);m=[m[0]/ml*k,m[1]/ml*k];
+    flat([off(a,n1,ra),off(b,m,rk),off(d,n2,rd),off(d,n2,-rd),off(b,m,-rk),off(a,n1,-ra)],f)};
+  const tint=t=>{t=Math.max(0,Math.min(1,t));return'#'+[[255,221],[255,213],[255,240]].map(([x,y])=>Math.round(x+(y-x)*t).toString(16).padStart(2,'0')).join('')};
+  const wb=wearing(),[c1,c2]=beltHue(wb||'White'),blk=/black/i.test(wb||''),q1=s=>s==='l'?-1:1;
+  const side=Math.abs(dot(R,xc)),hw=Math.hypot(24*side,17*Math.sqrt(Math.max(0,1-side*side))),bp=(x,y)=>P(add(add(hip,xc,x*hw),Up,y)),face=dot(F,cam(loc(0,30,0)));
+  /* legs */
+  const LG=['l','r'].map(s=>{const g=q1(s),hj=loc(g*10,0,0),an=add(S[s],Up,8),[kn,ft]=bend(hj,an,45,44,add(F,R,g*(.15+.45*(S.low||0)))),up=S[s][1]>30,ff=fwd(S.h+g*(up?0:9));
+    return{far:far(mix(kn,ft,.5)),kn,ft,hj,toe:add(ft,up?nm(add(ff,Up,1.6)):ff,24),heel:add(ft,ff,-9)}});
+  LG.forEach((l,i)=>{l.t=(l.far-LG[1-i].far)/30});
+  LG.sort((x,y)=>y.far-x.far).forEach(l=>B.push(()=>{const h=P(l.heel),t=P(l.toe),dx=t[0]-h[0],dy=t[1]-h[1],d=Math.hypot(dx,dy);
+    if(d<17*k0){const m=[(h[0]+t[0])/2,(h[1]+t[1])/2];tube([m[0],m[1]-9*k0],[m[0],m[1]+8*k0],8,8.5,V)}else tube(h,t,7.5,7.5,V);
+    cloth(P(l.hj),P(l.kn),P(add(l.kn,sub(l.ft,l.kn),.86)),14,14,17,tint(l.t))}));
+  /* arms */
+  const AR=['l','r'].map(s=>{const g=q1(s),sj=loc(g*24,58,0),fi=S['f'+s],[el,hd]=bend(sj,loc(...fi),32,34,add(add([0,-1,0],R,g*.55),F,-.5));return{sj:loc(g*22,60,0),el,hd,far:(far(sj)+far(el)+far(hd))/3-far(hip)}});
+  const arm=a=>()=>{const s0=P(a.sj),e=P(a.el),h=P(a.hd),u=nrm(e,h),dv=[u[1],-u[0]],at=r=>[h[0]+dv[0]*r*k0,h[1]+dv[1]*r*k0],hem=[e[0]+(h[0]-e[0])*.52,e[1]+(h[1]-e[1])*.52],col=tint((a.far-4)/26);
+    const sh=(e[0]-s0[0])*(h[0]-e[0])+(e[1]-s0[1])*(h[1]-e[1])<-.25*Math.hypot(e[0]-s0[0],e[1]-s0[1])*Math.hypot(h[0]-e[0],h[1]-e[1]);
+    if(sh)tube(s0,e,12,12,col);tube(e,h,6,6,V);tube(at(-9),at(11),10,10,Au);
+    if(sh)tube(e,hem,12,14,col);else cloth(s0,e,hem,12,12,14.5,col)};
+  AR.filter(a=>a.far>2).sort((x,y)=>y.far-x.far).forEach(a=>B.push(arm(a)));
+  /* jacket, collar and belt */
+  B.push(()=>{const out=[bp(-1,66),bp(1,66),bp(.97,6),bp(1.2,-16),bp(-1.2,-16),bp(-.97,6)];flat(out,'#ffffff');
+    c.save();c.beginPath();out.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.clip();
+    const cl=blk?'#1c1c22':'#b9aed6',z=x=>17*Math.sqrt(Math.max(0,1-(x/25)**2));
+    if(face>-.12){line([loc(-15,66,z(15)),loc(-4,38,z(4)),loc(8,8,z(8))],cl,6);line([loc(17,66,z(17)),loc(9,48,z(9)),loc(1,30,z(1))],cl,6);line([loc(10,2,z(10)),loc(12,-18,z(12))],O,2.4)}
+    else if(face<-.55){const a=P(loc(19,50,-14)),b=P(loc(-19,50,-14)),d=P(loc(19,40,-14)),k=1/76;c.transform((b[0]-a[0])*k,(b[1]-a[1])*k,(d[0]-a[0])/18,(d[1]-a[1])/18,a[0],a[1]);c.fillStyle='#1b2a5c';c.font='700 13px Lexend,sans-serif';c.textAlign='center';if(b[0]<a[0]){c.translate(76,0);c.scale(-1,1)}c.fillText('TAEKWONDO',38,13)}
+    c.restore();
+    c.beginPath();out.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.strokeStyle=O;c.lineWidth=Math.max(1,2.8*k0);c.stroke();
+    if(wb){const l=bp(-.98,5),r=bp(.98,5),st=(ps,col,w)=>{c.beginPath();ps.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.strokeStyle=col;c.lineWidth=w*k0;c.lineCap='round';c.stroke()};
+      st([l,r],O,15);st([l,r],c1,10);if(c2)st([l,r],c2,3.4);
+      if(face>-.3){const n=P(loc(3,5,17)),t1=P(loc(-5,-20,20)),t2=P(loc(12,-19,20));for(const t of[t1,t2]){st([n,t],O,11.5);st([n,t],c1,7)}c.beginPath();c.arc(n[0],n[1],7*k0,0,7);c.fillStyle=c1;c.fill();c.strokeStyle=O;c.lineWidth=2.5*k0;c.stroke()}}});
+  const nearArms=AR.filter(a=>a.far<=2).sort((x,y)=>y.far-x.far);
   const Fh=fwd(S.look),Rh=rgt(S.look),T=66,hc=add(loc(0,T+24,2),Fh,S.lead),pw=(a,n)=>Math.pow(Math.abs(a),n);
   /* a rounded head: every spot on it is given by an angle around (0 is his nose) and an angle up */
   const spot=(az,el)=>{const A=az*rad,E=el*rad,d=[Math.sin(A)*Math.cos(E),Math.sin(E),Math.cos(A)*Math.cos(E)],R3=[30,24,28],n=3;
@@ -543,15 +561,8 @@ function draw(cv,S,st,i,o={}){
     const vis=top.concat(bot.reverse()).map(([az,el])=>spot(az,el)).filter(z=>z.see>.02);
     if(vis.length>3){c.beginPath();vis.forEach((z,i)=>{const q=P(z.p);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])});c.closePath();c.fillStyle=S.shout?'#7a1f2e':'#fff';c.fill();c.strokeStyle=O;c.lineWidth=2.4*k0;c.lineJoin='round';c.stroke()}
     c.restore()};
-  B.push({fn:headFn,ctr:hc,push:4});
-  const light=nm([-.35*q,1,-.55*q]);
-  const shade=(hex,n)=>{const l=.84+.16*Math.max(0,dot(n,light)),v=parseInt(hex.slice(1),16);return`rgb(${[v>>16,v>>8&255,v&255].map(x=>Math.round(x*l)).join()})`};
-  B.sort((a,b)=>(len(sub(b.ctr,eye))-(b.push||0))-(len(sub(a.ctr,eye))-(a.push||0)));
-  for(const b of B){if(b.fn){b.fn();continue}
-    const fs=[[b.A[3],b.A[2],b.A[1],b.A[0]],b.E];for(let k=0;k<4;k++){const j=(k+1)%4;fs.push([b.A[k],b.A[j],b.E[j],b.E[k]])}
-    fs.map(f=>{const m=mix(mix(f[0],f[1],.5),mix(f[2],f[3],.5),.5);let n=nm(cr(sub(f[1],f[0]),sub(f[2],f[0])));if(dot(n,sub(m,b.ctr))<0)n=n.map(x=>-x);return{f,m,n}}).filter(x=>dot(x.n,sub(eye,x.m))>0)
-      .sort((a,z)=>len(sub(z.m,eye))-len(sub(a.m,eye))).forEach(x=>poly(x.f,shade(b.col,x.n),O,Math.max(.8,2.2*k0)));
-    if(b.deco)b.deco()}
+  B.push(headFn);nearArms.forEach(a=>B.push(arm(a)));
+  B.forEach(f=>f());
 }
 const runs=new WeakMap();
 /* play move i (1 is the first move) on a canvas */

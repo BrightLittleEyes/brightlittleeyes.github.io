@@ -84,8 +84,8 @@ section{padding:26px 0 6px}section>h2{margin-bottom:14px}
 @media(max-width:700px){.duo{grid-template-columns:1fr}.stage svg{max-width:250px}}
 .cam{display:block;width:100%;height:480px;border-radius:24px;background:var(--blue)}
 .walk{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px;align-items:start}
-.say{min-height:236px}.say2{min-height:148px}
-@media(max-width:760px){.say{min-height:196px}.walk{grid-template-columns:1fr}.cam{height:340px}}
+.say{min-height:268px}.say2{min-height:148px}
+@media(max-width:760px){.say{min-height:236px}.walk{grid-template-columns:1fr}.cam{height:340px}}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .tab{padding:8px 18px;min-height:48px;border-radius:12px;background:var(--panel);font-weight:600}.tab.on{background:var(--red);color:#fff}
 ol.how{margin:10px 0 18px;padding-left:26px}ol.how li{padding:4px 0}ol.how li::marker{font-weight:600;color:var(--red)}
@@ -164,9 +164,9 @@ const GOAL=10;
 const HUE={white:'#ffffff',yellow:'#ffd92e',gold:'#f2b705',orange:'#f58220',green:'#1f9d4d',blue:'#2468d6',purple:'#7d3fc4',brown:'#7a4a25',red:'#d92b20',black:'#1c1c22',camo:'#6b7a45',pink:'#f27fb2',gray:'#8b8d98',grey:'#8b8d98',tan:'#d2a86c'};
 
 const BLOCKS={
- low:{n:'Low block',k:'arae makgi',h:'아래막기',z:'Low',stops:'kicks to your belly or legs',how:['Cross your arms. The blocking fist goes up by your other shoulder.','Sweep that arm down across your body.','Stop just above your knee. Your other fist snaps to your hip.']},
- mid:{n:'Middle block',k:'momtong makgi',h:'몸통막기',z:'Middle',stops:'punches to your chest',how:['Lift the blocking fist up beside your ear, elbow out.','Swing your forearm in toward the middle of your chest.','Stop in front of you, fist as high as your shoulder. Your other fist snaps to your hip.']},
- high:{n:'High block',k:'eolgul makgi',h:'얼굴막기',z:'High',stops:'hits to your head',how:['Start with the blocking fist low, by your other hip.','Drive your forearm up in front of your face.','Stop one fist above your forehead, arm slanted. Your other fist snaps to your hip.']}};
+ low:{n:'Low block',k:'arae makgi',h:'아래막기',z:'Low',stops:'kicks to your belly or legs',how:['Load up: blocking fist by your opposite ear, other fist tight at your waist.','Sweep the blocking arm down across your body.','Stop just above your knee. Keep the other fist at your waist.']},
+ mid:{n:'Middle block',k:'momtong makgi',h:'몸통막기',z:'Middle',stops:'punches to your chest',how:['Lift the blocking fist up beside your ear, elbow out.','Swing your forearm in toward the middle of your chest.','Stop in front of you, fist as high as your shoulder. Your other fist snaps to your waist.']},
+ high:{n:'High block',k:'eolgul makgi',h:'얼굴막기',z:'High',stops:'hits to your head',how:['Start with the blocking fist low, by your other side.','Drive your forearm up in front of your face.','Stop one fist above your forehead, arm slanted. Your other fist snaps to your waist.']}};
 /* words: [group, english, korean, hangul, how to say it, what it means, pose] */
 const WG={stance:'Stances (seogi)',block:'Blocks (makgi)',hit:'Punches and strikes',kick:'Kicks (chagi)',call:'What the instructor calls out',more:'Good to know'};
 const WORDS=[
@@ -329,7 +329,7 @@ const PO={
  walk:pose({L:hip,R:hip,l:[22,10],k:[-16,-20]}),apk:pose({L:hip,R:hip,l:[56,0],k:[-36,-36]}),dwk:pose({L:[52,140],R:[20,95],l:[60,18],k:[22,-50],t:-3}),beom:pose({L:[52,140],R:[20,95],l:[42,-6],k:[30,-36],lf:138}),
  /* blocks from horse stance, facing us. d is his own arm: his left is on our right */
  blk:(k,d)=>{const E={low:[34,38],mid:[12,-160],high:[156,-122],out:[52,172],knife:[60,158]}[k],H=[46,-34],n=a=>a.map(v=>-v),b=PO.horse;return pose({...b,ar:k==='high'?1.28:1,kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
- bup:(k,d)=>{const E={low:[-24,-158],mid:[96,176],high:[-22,-74],out:[-34,-150],knife:[-34,-150]}[k],H={low:[20,-20],mid:[12,-60],high:[14,-150],out:[14,-60],knife:[14,-60]}[k],n=a=>a.map(v=>-v),b=PO.horse;return pose({...b,ar:k==='high'?1.28:1,kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
+ bup:(k,d)=>{const E={low:[-114,-158],mid:[96,176],high:[-22,-74],out:[-34,-150],knife:[-34,-150]}[k],H={low:[46,-34],mid:[12,-60],high:[14,-150],out:[14,-60],knife:[14,-60]}[k],n=a=>a.map(v=>-v),b=PO.horse;return pose({...b,ar:k==='low'?1.2:1,kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
  /* halfway through a step: feet pass each other, knees bent, fist loaded on the hip */
  step:s=>pose({l:[24,-22],k:[14,-26],t:4,...arm(s==='left'?'right':'left',[70,80]),[s==='left'?'L':'R']:hip}),
  cham:pose({...guard,k:[108,10],l:[2,-4],t:-4}),
@@ -453,15 +453,15 @@ function poses(st){
   return o;
 }
 /* fists in his own space: right, up from the hips, forward */
-const HIP=q=>[q*21,8,6];
+const HIP=q=>[q*28,8,9];   /* fist at the waist, right on the belt */
 const arms=(k,sd)=>{const q=sd==='left'?-1:1,A={low:[[q*20,3,36],HIP(-q)],punch:[[q*5,45,64],HIP(-q)],high:[[q*3,84,30],HIP(-q)],mid:[[q*4,54,38],HIP(-q)],kick:[[q*14,42,26],[-q*14,44,30]],ready:[[q*8,12,24],[-q*8,12,24]],horse:[[q*13,42,44],[-q*13,42,44]]}[k]||[HIP(q),HIP(-q)];return q<0?{l:A[0],r:A[1]}:{l:A[1],r:A[0]}};
-const wind=(k,sd)=>{const q=sd==='left'?-1:1,A={low:[[-q*13,58,18],[-q*5,26,42]],punch:[HIP(q),[-q*8,44,48]],high:[[-q*12,14,20],[q*3,50,30]],mid:[[q*36,62,4],[-q*5,44,42]],kick:[[q*14,42,26],[-q*14,44,30]],ready:[[q*9,30,24],[-q*9,30,24]],horse:[[q*10,14,26],[-q*10,14,26]]}[k]||[HIP(q),HIP(-q)];return q<0?{l:A[0],r:A[1]}:{l:A[1],r:A[0]}};
+const wind=(k,sd)=>{const q=sd==='left'?-1:1,A={low:[[-q*27,86,13],HIP(-q)],punch:[HIP(q),[-q*8,44,48]],high:[[-q*12,14,20],[q*3,50,30]],mid:[[q*36,62,4],[-q*5,44,42]],kick:[[q*14,42,26],[-q*14,44,30]],ready:[[q*9,30,24],[-q*9,30,24]],horse:[[q*10,14,26],[-q*10,14,26]]}[k]||[HIP(q),HIP(-q)];return q<0?{l:A[0],r:A[1]}:{l:A[1],r:A[0]}};
 /* one moment between two poses, u from 0 to 1 */
 function at(a,b,u){
   const g=ez(u/.72),h=a.h+(b.h-a.h)*g,mv=b.sd==='left'?'l':'r',S={h};
   for(const s of['l','r']){S[s]=mix(a[s],b[s],g);S[s][1]=0;const d=len(sub(a[s],b[s]));if(s===mv&&d>8)S[s][1]=Math.sin(Math.PI*Math.min(1,u/.72))*11;S['a'+s]=h}
   if(b.k==='kick'){const p=Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(u-.15)/.7))));S[mv]=add(add(S[mv],[0,1,0],86*p),fwd(h),24*p)}
-  const low=(a.low||0)+((b.low||0)-(a.low||0))*g,w=wind(b.k,b.sd),e=arms(b.k,b.sd),f=arms(a.k,a.sd),c=ez(u/.55),x=ez((u-.62)/.26);
+  const low=(a.low||0)+((b.low||0)-(a.low||0))*g,w=wind(b.k,b.sd),e=arms(b.k,b.sd),f=arms(a.k,a.sd),tn=Math.abs(b.h-a.h)>1,c=ez(u/(tn?.3:.5)),x=ez((u-(tn?.74:.62))/(tn?.2:.26));S.cue=tn&&b.k!=='horse'&&b.k!=='ready'&&u>.2&&u<.8?1:0;
   S.fl=mix(mix(f.l,w.l,c),e.l,x);S.fr=mix(mix(f.r,w.r,c),e.r,x);
   const F=fwd(h),fl=dot(S.l,F),fr=dot(S.r,F),bias=a.f+(b.f-a.f)*g,mid=mix(S.l,S.r,.5),span=Math.abs(fl-fr);
   S.hip=add([mid[0],0,mid[2]],F,span*(bias-.5));
@@ -533,6 +533,7 @@ function draw(cv,S,st,i,o={}){
     if(wb){const l=bp(-.98,5),r=bp(.98,5),st=(ps,col,w)=>{c.beginPath();ps.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.strokeStyle=col;c.lineWidth=w*k0;c.lineCap='round';c.stroke()};
       st([l,r],O,15);st([l,r],c1,10);if(c2)st([l,r],c2,3.4);
       if(face>-.3){const n=P(loc(3,5,17)),t1=P(loc(-5,-20,20)),t2=P(loc(12,-19,20));for(const t of[t1,t2]){st([n,t],O,11.5);st([n,t],c1,7)}c.beginPath();c.arc(n[0],n[1],7*k0,0,7);c.fillStyle=c1;c.fill();c.strokeStyle=O;c.lineWidth=2.5*k0;c.stroke()}}});
+  AR.filter(a=>a.far>2&&far(a.hd)<far(hip)+3).forEach(a=>B.push(()=>{const e=P(a.el),h=P(a.hd),u=nrm(e,h),dv=[u[1],-u[0]],at=r=>[h[0]+dv[0]*r*k0,h[1]+dv[1]*r*k0];tube(at(-9),at(11),10,10,Au)}));
   const nearArms=AR.filter(a=>a.far<=2).sort((x,y)=>y.far-x.far);
   const Fh=fwd(S.look),Rh=rgt(S.look),T=66,hc=add(loc(0,T+24,2),Fh,S.lead),pw=(a,n)=>Math.pow(Math.abs(a),n);
   /* a rounded head: every spot on it is given by an angle around (0 is his nose) and an angle up */
@@ -563,11 +564,17 @@ function draw(cv,S,st,i,o={}){
     c.restore()};
   B.push(headFn);nearArms.forEach(a=>B.push(arm(a)));
   B.forEach(f=>f());
+  /* on turns: ring both loaded fists and name the spot. A fist hidden behind him shows through, like an x-ray. */
+  if(S.cue){const mx=P(hip)[0],fz=Math.max(13,Math.min(20,11*k0));for(const a of AR){const e=P(a.el),h=P(a.hd),u=nrm(e,h),dv=[u[1],-u[0]],at=r=>[h[0]+dv[0]*r*k0,h[1]+dv[1]*r*k0],hid=a.far>2&&!(far(a.hd)<far(hip)+3),d=h[0]<mx?-1:1,ear=a===AR.reduce((m,z)=>P(z.hd)[1]<P(m.hd)[1]?z:m);
+    if(hid){c.globalAlpha=.8;tube(at(-9),at(11),10,10,Au);c.globalAlpha=1}
+    c.beginPath();c.arc(h[0],h[1],18*k0,0,7);c.strokeStyle='#fff';c.lineWidth=3*k0;c.stroke();
+    const lx=mx+d*58*k0;c.beginPath();c.moveTo(h[0]+d*18*k0,h[1]);if((lx-h[0])*d>18*k0)c.lineTo(lx,h[1]);c.stroke();
+    c.font=`700 ${fz}px Lexend,sans-serif`;c.textAlign=d<0?'right':'left';c.textBaseline='middle';const tx=((lx-h[0])*d>18*k0?lx:h[0]+d*18*k0)+d*5;c.lineWidth=4;c.strokeStyle='#143d8a';c.lineJoin='round';const w0=ear?'ear':'waist';c.strokeText(w0,tx,h[1]);c.fillStyle='#fff';c.fillText(w0,tx,h[1]);c.textBaseline='alphabetic'}}
 }
 const runs=new WeakMap();
 /* play move i (1 is the first move) on a canvas */
 function go(cv,st,i,o={}){i=Math.max(0,i);
-  cancelAnimationFrame(runs.get(cv)||0);const p=poses(st),b=p[Math.min(i,p.length-1)],a=p[Math.max(0,Math.min(i,p.length-1)-1)],turn=Math.abs(b.h-a.h),ms=(i?750+turn*3.6:900)*(o.slow?2.4:1),t0=performance.now();
+  cancelAnimationFrame(runs.get(cv)||0);const p=poses(st),b=p[Math.min(i,p.length-1)],a=p[Math.max(0,Math.min(i,p.length-1)-1)],turn=Math.abs(b.h-a.h),ms=(i?(turn>1?1150:800)+turn*4:900)*(o.slow?2.4:1),t0=performance.now();
   const fr=()=>{if(!cv.isConnected)return;const t=performance.now(),u=!i?1:Math.min(1,(t-t0)/ms),S=at(a,b,u);S.shout=b.kihap&&u>.75;draw(cv,S,st,i,o);cv._on=u<1;if(u<1)runs.set(cv,requestAnimationFrame(fr))};
   fr(t0);
   if(!cv._ro){cv._ro=new ResizeObserver(()=>{if(cv._redo&&!cv._on)cv._redo()});cv._ro.observe(cv)}
@@ -683,7 +690,7 @@ form(){
   const st=steps();if(!st.length)return '<div class="w"><section><p>No moves yet. A grown-up can add them on the Home screen.</p></section></div>';
   step=Math.max(-1,Math.min(step,st.length));const end=step===st.length,beg=step<0,n=nParts(),hs=S.start!=='ready',s=end||beg?{name:(end?'Back to ':'Start in ')+(hs?'horse stance':'ready stance'),move:(end?'Turn to the front. ':'')+(hs?'Feet wide, knees bent, back straight, fists in front.':'Feet apart, fists in front of your belt.'),pose:hs?'horse':'ready'}:st[step];
   return `<div class="w"><section><p style="margin-bottom:14px"><b>Il</b> means "one". This is form number one, and it makes the shape of a capital I on the floor.</p><div class="walk"><div><canvas class="cam" id="cam" role="img" aria-label="Ziggy does ${esc(s.name)}, seen from ${camFront?'the front':'behind'}"></canvas></div>
-  <div><div class="say"><p class="soft">${end?'All done':beg?'Get set':`Move ${step+1} of ${st.length}`}</p><h2 aria-live="polite">${esc(s.name)}</h2><p style="margin:6px 0 4px;font-size:19px">${esc(s.move)}</p><p class="soft">${KO[s.pose]||''}</p>${s.kihap?'<p class="big" style="font-size:30px;color:var(--red);margin-top:4px">KIHAP! (big yell)</p>':''}</div><div class="row" style="margin:14px 0"><button class="btn alt" data-a="prev" ${beg?'disabled':''}>Back</button><button class="btn" data-a="next" ${end?'disabled':''}>Next move</button><button class="btn alt" data-a="replay">Again</button><button class="btn alt" data-a="auto">${auto?'Stop':'Play it all'}</button></div><div class="row" style="margin-bottom:12px"><button class="btn alt" data-a="side">${camFront?'See him from behind':'See him from the front'}</button><button class="btn alt" data-a="slow" aria-pressed="${slowMo}">${slowMo?'Normal speed':'Slow motion'}</button></div><p class="soft" style="font-size:15px">${camFront?'You are facing Ziggy, so his left is on your right.':'You are standing behind Ziggy, so his left is your left. Copy him!'} The gold part of the I shows where he is.</p></div></div></section>
+  <div><div class="say"><p class="soft">${end?'All done':beg?'Get set':`Move ${step+1} of ${st.length}`}</p><h2 aria-live="polite">${esc(s.name)}</h2><p style="margin:6px 0 4px;font-size:19px">${esc(s.move)}</p><p class="soft">${KO[s.pose]||''}</p>${end||beg?'':`<p style="font-weight:600;margin-top:6px">${s.deg?'Blocking fist up by your ear. Other fist at your waist.':'Snap your other fist back to your waist.'}</p>`}${s.kihap?'<p class="big" style="font-size:30px;color:var(--red);margin-top:4px">KIHAP! (big yell)</p>':''}</div><div class="row" style="margin:14px 0"><button class="btn alt" data-a="prev" ${beg?'disabled':''}>Back</button><button class="btn" data-a="next" ${end?'disabled':''}>Next move</button><button class="btn alt" data-a="replay">Again</button><button class="btn alt" data-a="auto">${auto?'Stop':'Play it all'}</button></div><div class="row" style="margin-bottom:12px"><button class="btn alt" data-a="side">${camFront?'See him from behind':'See him from the front'}</button><button class="btn alt" data-a="slow" aria-pressed="${slowMo}">${slowMo?'Normal speed':'Slow motion'}</button></div><p class="soft" style="font-size:15px">${camFront?'You are facing Ziggy, so his left is on your right.':'You are standing behind Ziggy, so his left is your left. Copy him!'} The gold part of the I shows where he is.</p></div></div></section>
   <section style="padding-bottom:34px"><h2>Check off what you know by heart</h2><div class="parts">${Array.from({length:n},(_,i)=>{const on=P().form[i],a=i*4+1,b=Math.min(st.length,i*4+4);return `<div class="part"><button class="chk ${on?'on':''}" data-a="part" data-i="${i}" aria-pressed="${!!on}" aria-label="I know moves ${a} to ${b}">${on?tick:''}</button><div style="flex:1"><h3>Moves ${a} to ${b}</h3></div><button class="btn alt" data-a="jump" data-i="${i*4}">Practice</button></div>`}).join('')}</div></section></div>${shelf('form','Watch and follow along')}`},
 service(){
   const s=P().service;
@@ -719,7 +726,7 @@ function plan(kind){
   if(kind==='all'){
     rest('Warm up!','10 star jumps with me.');
     for(let i=0;i<10;i++)say1(NUM[i][1]+'!','Star jump '+(i+1)+' of 10',[[PO.crouch,180],[PO.yayUp,260],[PO.crouch,200],[PO.ready,160]],1300,{i});
-    rest('Punches','Step into each one. Other fist pulls back to your hip.');
+    rest('Punches','Step into each one. Other fist pulls back to your waist.');
     for(let i=0;i<10;i++){const d=i%2?'left':'right';say1(NUM[i][1]+'!',(i%2?'Step back, left':'Step forward, right')+' punch '+(i+1)+' of 10',[[w(PO.step(d),{x:0}),200],[w(PO.punch(d),{x:i%2?-22:22}),150],[w(PO.punch(d),{x:i%2?-22:22}),60]],1500,{i})}
   }
   if(kind!=='form'){rest('Horse stance: juchum seogi','Feet wide, knees bent, back straight, fists in front.');for(let i=0;i<10;i++)say1(NUM[i][1]+'!','Hold it low! '+(i+1)+' of 10',[[PO.horse,i?200:420]],1300,{i})}
@@ -743,7 +750,7 @@ const stop=()=>{clearTimeout(auto);auto=0;clearTimeout(wT);W=null};
 const go=v=>{if(!$('#pop').hidden)shut();stop();game=null;bg=null;wq=null;clearTimeout(bT);V=G[v]?v:'home';const h=V==='home'?'':'#'+V;if(location.hash!==h)location.hash=V;paint()};
 addEventListener('hashchange',()=>{const v=location.hash.slice(1)||'home';if(G[v]&&v!==V)go(v)});
 let bT=0;
-const blockQ=(k,d)=>[[PO.bup(k,d),260],[PO.bup(k,d),40],[PO.blk(k,d),130],[PO.blk(k,d),420],[PO.horse,260]];
+const blockQ=(k,d)=>[[PO.bup(k,d),260],[PO.bup(k,d),220],[PO.blk(k,d),130],[PO.blk(k,d),420],[PO.horse,260]];
 /* Block it!: a glove comes at Ziggy high, middle or low */
 function attack(){
   const g=bg;if(!g||g.n>=10)return;let k;do{k=['high','mid','low'][Math.floor(Math.random()*3)]}while(g.last2===k&&g.last===k);g.last2=g.last;g.last=k;g.k=k;g.miss=false;

@@ -2333,7 +2333,7 @@ const PO={
  walk:pose({L:hip,R:hip,l:[22,10],k:[-16,-20]}),apk:pose({L:hip,R:hip,l:[56,0],k:[-36,-36]}),dwk:pose({L:[52,140],R:[20,95],l:[60,18],k:[22,-50],t:-3}),beom:pose({L:[52,140],R:[20,95],l:[42,-6],k:[30,-36],lf:138}),
  /* blocks from horse stance, facing us. d is his own arm: his left is on our right */
  blk:(k,d)=>{const E={low:[34,38],mid:[12,-160],high:[156,-122],out:[52,172],knife:[60,158]}[k],H=[46,-34],n=a=>a.map(v=>-v),b=PO.horse;return pose({...b,ar:k==='high'?1.28:1,kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
- bup:(k,d)=>{const E={low:[-24,-158],mid:[96,176],high:[-22,-74],out:[-34,-150],knife:[-34,-150]}[k],H={low:[20,-20],mid:[12,-60],high:[14,-150],out:[14,-60],knife:[14,-60]}[k],n=a=>a.map(v=>-v),b=PO.horse;return pose({...b,ar:k==='high'?1.28:1,kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
+ bup:(k,d)=>{const E={low:[-114,-158],mid:[96,176],high:[-22,-74],out:[-34,-150],knife:[-34,-150]}[k],H={low:[46,-34],mid:[12,-60],high:[14,-150],out:[14,-60],knife:[14,-60]}[k],n=a=>a.map(v=>-v),b=PO.horse;return pose({...b,ar:k==='low'?1.2:1,kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
  /* halfway through a step: feet pass each other, knees bent, fist loaded on the hip */
  step:s=>pose({l:[24,-22],k:[14,-26],t:4,...arm(s==='left'?'right':'left',[70,80]),[s==='left'?'L':'R']:hip}),
  cham:pose({...guard,k:[108,10],l:[2,-4],t:-4}),

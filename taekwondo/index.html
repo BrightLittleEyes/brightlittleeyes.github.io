@@ -120,6 +120,7 @@ details label{display:block;margin-top:16px;font-weight:600}details .soft{font-s
 @keyframes ol{to{transform:translateX(-190px) rotate(-160deg)}}@keyframes or{to{transform:translateX(190px) rotate(160deg)}}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pick .btn{min-height:62px;padding:6px}.pick b{text-align:center;font-weight:600}
 @media(max-width:700px){.game{padding-top:12px}.game .duo{gap:10px}.game .stage{aspect-ratio:1/.6}.game .stage svg{max-width:182px}.game .say2{min-height:112px}.game .say2 p{margin-top:2px;margin-bottom:0}.game .pick .btn{min-height:48px}.game .pick{gap:8px}}
+.sf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.sf div{background:var(--panel);border-radius:14px;padding:6px 6px 10px;text-align:center;line-height:1.25}.sf b,.sf small{display:block}.sf small{font-size:14px;color:var(--soft);margin-top:2px}
 .yt{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
 #pop{position:fixed;inset:0;z-index:9;background:rgba(12,14,40,.82);display:grid;place-items:center;padding:12px;overflow:auto}#pop[hidden]{display:none}
 .pc{background:var(--blue);color:#fff;border-radius:28px;text-align:center;width:min(480px,100%);overflow:hidden;position:relative}
@@ -168,9 +169,9 @@ const GOAL=10;
 const HUE={white:'#ffffff',yellow:'#ffd92e',gold:'#f2b705',orange:'#f58220',green:'#1f9d4d',blue:'#2468d6',purple:'#7d3fc4',brown:'#7a4a25',red:'#d92b20',black:'#1c1c22',camo:'#6b7a45',pink:'#f27fb2',gray:'#8b8d98',grey:'#8b8d98',tan:'#d2a86c'};
 
 const BLOCKS={
- low:{n:'Low block',k:'arae makgi',h:'아래막기',z:'Low',stops:'kicks to your belly or legs',how:['Load up: blocking fist by your opposite ear, other fist tight at your waist.','Sweep the blocking arm down across your body.','Stop just above your knee. Keep the other fist at your waist.']},
- mid:{n:'High block',k:'eolgul bakkat makgi',h:'얼굴 바깥막기',z:'High',stops:'punches to your face and shoulders',how:['Load up: blocking fist low by your opposite side, other arm crossed over it.','Swing the blocking arm up and out in front of you.','Stop with your fist as high as your eyes, elbow bent. Other fist at your waist.']},
- high:{n:'Head block',k:'eolgul makgi',h:'얼굴막기',z:'Head',stops:'strikes coming down on your head',how:['Start with the blocking fist low, in front of your belt. Other fist at your waist.','Drive your forearm straight up past your face.','Stop with your forearm over your head, a little in front, slanted so a hit slides off.']}};
+ low:{n:'Low block',k:'arae makgi',h:'아래막기',z:'Low',stops:'kicks to your belly or legs',how:['Load up: blocking fist at your opposite shoulder, palm toward your neck. Other arm straight down toward your front knee.','Sweep the blocking arm down across your body while your other fist pulls back to your waist.','Stop just above your knee.']},
+ mid:{n:'High block',k:'eolgul bakkat makgi',h:'얼굴 바깥막기',z:'High',stops:'punches to your face and shoulders',how:['Load up: cross your arms in an X in front of your chest, fists at shoulder height. Blocking arm on the outside.','Swing the blocking arm up and out while your other fist pulls back to your waist.','Stop with your fist as high as your eyes, elbow bent.']},
+ high:{n:'Head block',k:'eolgul makgi',h:'얼굴막기',z:'Head',stops:'strikes coming down on your head',how:['Load up: blocking fist at your opposite hip, pinky side on your belt. Other arm across your chest toward your opposite shoulder.','Drive your forearm up past your face while your other fist pulls back to your waist.','Stop with your forearm over your head, a little in front, slanted so a hit slides off.']}};
 const OI=[['out','right'],['in','right'],['out','left'],['in','left']];
 const LV=[['low','Low','below the hands'],['mid','Middle','between the hands'],['high','High','above the hands']];
 const SI=['right','left'].flatMap(l=>LV.map(v=>[v[0],l]));
@@ -321,7 +322,7 @@ const KO={up:'eolgul bakkat makgi',horse:'juchum seogi',ready:'junbi seogi',low:
 
 /* ---------- Ziggy: a robot made of joints ----------
    Angles: 0 points down, 90 points forward, 180 points up. */
-const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1,pl:0,pk:0,tn:0,rh:0,rg:-.5,fa:0,lk:.6,kh:0,ar:[1,1],kl:1,kf:0,bk:0};
+const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1,pl:0,pk:0,tn:0,rh:0,rg:-.5,fa:0,lk:.6,kh:0,ar:[1,1],kl:1,kf:0,bk:0,lo:0};
 let SK=null; /* colors for another robot, such as the coach */
 const pose=o=>({...base,...o});
 const hip=[-58,62];
@@ -334,12 +335,16 @@ const PO={
  horse:pose({l:[31,13],k:[-31,-13],L:[24,-128],R:[-24,128],pl:.5,pk:.5,tn:1,fa:1,hd:0,lk:0}),
  low:s=>pose({...fs(s),...arm(s,[34,34])}),lowUp:s=>pose({...fs(s),...arm(s,[60,170])}),
  punch:s=>pose({...fs(s),...arm(s,[88,88])}),high:s=>pose({...fs(s),...arm(s,[118,168])}),up:s=>pose({...fs(s),...arm(s,[80,172])}),mid:s=>pose({...fs(s),...arm(s,[58,148])}),
+ /* waiting to block: horse stance, both fists at the waist */
+ hw:pose({l:[31,13],k:[-31,-13],L:[46,-34],R:[-46,34],pl:.5,pk:.5,tn:1,fa:1,hd:0,lk:0}),
  /* stances, hands resting on the belt */
  att:pose({L:[10,4],R:[-10,-4],l:[4,2],k:[-4,-2],pl:.5,pk:.5,tn:1,fa:1,lk:0}),par:pose({L:[16,-52],R:[-16,52],l:[14,3],k:[-14,-3],pl:.5,pk:.5,tn:1,fa:1,lk:0}),moa:pose({L:[16,-52],R:[-16,52],l:[-2,-2],k:[2,2],pl:.5,pk:.5,tn:1,fa:1,lk:0}),
  walk:pose({L:hip,R:hip,l:[22,10],k:[-16,-20]}),apk:pose({L:hip,R:hip,l:[56,0],k:[-36,-36]}),dwk:pose({L:[52,140],R:[20,95],l:[60,18],k:[22,-50],t:-3}),beom:pose({L:[52,140],R:[20,95],l:[42,-6],k:[30,-36],lf:138}),
  /* blocks from horse stance, facing us. d is his own arm: his left is on our right */
  blk:(k,d)=>{const E={low:[34,38],mid:[84,177],chest:[12,-160],high:[160,-118],out:[52,172],knife:[60,158]}[k],H=[46,-34],n=a=>a.map(v=>-v),b=PO.horse;const rr={high:1.7,mid:1.2}[k]||1;return pose({...b,ar:d==='left'?[rr,1]:[1,rr],kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
- bup:(k,d)=>{const E={low:[-94,-161],mid:[-17,-72],chest:[96,176],high:[-6,-60],out:[-34,-150],knife:[-34,-150]}[k],H={low:[46,-34],mid:[-12,-126],chest:[12,-60],high:[46,-34],out:[14,-60],knife:[14,-60]}[k],n=a=>a.map(v=>-v),b=PO.horse;const rr=k==='low'?1.2:1;return pose({...b,ar:d==='left'?[rr,1]:[1,rr],kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
+ /* loaded, from Sam's chart. E is the blocking arm, H the other arm.
+    low: fist at the opposite shoulder, other arm straight down. high: arms in an X, blocking arm outside. head: fist at the opposite hip, other arm across the chest. */
+ bup:(k,d)=>{const E={low:[-80,-128],mid:[-16,-136],chest:[96,176],high:[-18,-64],out:[-34,-150],knife:[-34,-150]}[k],H={low:[-3,-7],mid:[-16,-136],chest:[12,-60],high:[-22,-142],out:[14,-60],knife:[14,-60]}[k],n=a=>a.map(v=>-v),b=PO.horse,L=d==='left',rr=k==='high'?1.15:1;return pose({...b,ar:k==='mid'?[1.4,1.4]:L?[rr,1]:[1,rr],lo:(k==='mid')===L?1:0,kh:k==='knife'?1:0,L:L?E:H,R:L?n(H):n(E),lk:L?.25:-.25})},
  /* out and in kicks, facing us: k is his right leg (on our left). His foot travels an arc in front of him. */
  oi:(a,b,o={})=>pose({pl:.5,pk:.5,tn:1,fa:1,lk:0,L:[30,-150],R:[-30,150],l:[6,2],k:[a,b],...o}),
  sideAt:v=>({low:pose({...PO.side,l:[57,57],t:-30,hd:18}),mid:PO.side,high:pose({...PO.side,l:[137,137],t:-84,hd:52})})[v],
@@ -401,7 +406,7 @@ function draw(p,flap=0){
    <path d="M20 26Q28 33 36 26Z" fill="#fff" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/></g>`)+`</g>`;
   let board='';
   if(p.b>=0){const y=p.b,half=s=>`<g transform="translate(${112+y*(s>0?16:8)} ${166+s*(23+y*26)}) rotate(${s*y*38})"><path d="M-6-22H6V22H-6Z" fill="#e0ac6b" stroke="#7a4a25" stroke-width="2.5"/><path d="M-1-14V14" stroke="#b97f3f" stroke-width="2"/></g>`;board=half(-1)+half(1)}
-  return `${board}<ellipse cx="${p.x}" cy="274" rx="${Math.max(24,58-p.j*.6)}" ry="7" fill="#000" opacity=".2"/><g transform="translate(${p.x.toFixed(1)} ${hy.toFixed(1)}) scale(${p.sx.toFixed(3)} 1) rotate(${p.r.toFixed(1)} 0 -20)">${p.bk>.5?armm(p.L,'#fff',4)+armm(p.R,'#fff',-4):p.fa>.5?'':armm(p.L,far(),4)}${leg(0,p.l,p.lf,far())}${p.kf>.5?'':leg(1,p.k,p.rf,'#fff')}${body}${bt}${head}${p.bk>.5?'':(p.fa>.5?armm(p.L,far(),4):'')+armm(p.R,'#fff',-4)}${p.kf>.5?leg(1,p.k,p.rf,'#fff'):''}</g>`;
+  return `${board}<ellipse cx="${p.x}" cy="274" rx="${Math.max(24,58-p.j*.6)}" ry="7" fill="#000" opacity=".2"/><g transform="translate(${p.x.toFixed(1)} ${hy.toFixed(1)}) scale(${p.sx.toFixed(3)} 1) rotate(${p.r.toFixed(1)} 0 -20)">${p.bk>.5?armm(p.L,'#fff',4)+armm(p.R,'#fff',-4):p.fa>.5?'':armm(p.L,far(),4)}${leg(0,p.l,p.lf,far())}${p.kf>.5?'':leg(1,p.k,p.rf,'#fff')}${body}${bt}${head}${p.bk>.5?'':(p.fa>.5&&p.lo>.5?armm(p.R,'#fff',-4)+armm(p.L,far(),4):(p.fa>.5?armm(p.L,far(),4):'')+armm(p.R,'#fff',-4))}${p.kf>.5?leg(1,p.k,p.rf,'#fff'):''}</g>`;
 }
 const zig=(p,cls='',lab='Ziggy the robot')=>`<svg class="zig ${cls}" viewBox="-150 -14 300 300" role="img" aria-label="${lab}">${draw(p)}</svg>`;
 const w=(o,x)=>({...o,...x});
@@ -410,7 +415,7 @@ const bump=(k,n)=>[[PO.ready,120],[w(PO.crouch),220]].concat(k,n||[[PO.crouch,14
 const M={
  bow:{n:'Bow',how:'Yours from the start',ok:()=>1,still:PO.bow,q:[[PO.stand,250],[PO.bow,450],[PO.bow,500],[PO.stand,400],[PO.ready,250]]},
  horse:{n:'Horse stance',how:'Yours from the start',ok:()=>1,still:PO.horse,q:[[PO.ready,120],[PO.horse,420],[PO.horse,1300],[PO.ready,320]]},
- blocks:{n:'Triple block',how:'10 of each block, each arm',ok:p=>Object.keys(BLOCKS).every(k=>p.blocks[k][0]>=GOAL&&p.blocks[k][1]>=GOAL),still:PO.blk('high','left'),q:[[PO.ready,80],[PO.horse,260],...[['low','left'],['mid','right'],['high','left']].flatMap(([k,d])=>[[PO.bup(k,d),340],[PO.blk(k,d),200],[PO.blk(k,d),750]]),[PO.horse,240],[PO.ready,300]]},
+ blocks:{n:'Triple block',how:'10 of each block, each arm',ok:p=>Object.keys(BLOCKS).every(k=>p.blocks[k][0]>=GOAL&&p.blocks[k][1]>=GOAL),still:PO.blk('high','left'),q:[[PO.ready,80],[PO.hw,260],...[['low','left'],['mid','right'],['high','left']].flatMap(([k,d])=>[[PO.bup(k,d),340],[PO.bup(k,d),280],[PO.blk(k,d),200],[PO.blk(k,d),750]]),[PO.hw,240],[PO.ready,300]]},
  combo:{n:'Fast punches',how:'Count to 10 in Korean',ok:p=>p.count,still:PO.punch('right'),q:[[w(PO.ready,{x:-62}),200],...['left','right','left','right','left','right'].flatMap((d,i)=>[[w(PO.step(d),{x:-60+i*20}),105],[w(PO.punch(d),{x:-50+i*20}),105],[w(PO.punch(d),{x:-50+i*20}),i===5?420:70]]),[w(PO.ready,{x:46}),260],[PO.ready,380]]},
  round:{n:'Roundhouse kick',how:'10 roundhouse kicks, each leg',ok:p=>kDone(p,'round'),still:PO.round,q:[[PO.ready,100],[PO.rturn,170],[PO.rcham,170],[PO.round,170],[PO.round,320],[PO.rcham,170],[PO.rturn,150],[PO.ready,220]]},
  front:{n:'Front kick',how:'10 front kicks, each leg',ok:p=>kDone(p,'front'),still:PO.front,q:kick(PO.cham,PO.front)},
@@ -672,11 +677,11 @@ drills(){
   return `<div class="w"><section style="padding-bottom:34px">${tabs}<div class="duo"><div>${pic}<button class="btn" style="width:100%;margin-top:14px;background:var(--red);color:#fff;min-height:64px" data-a="dseq">Do the whole sequence</button><p class="soft" style="font-size:15px;margin-top:8px">${oi?'Out, in on the right. Out, in on the left. Back and forth, 4 times.':'Low, middle, high on the right, then the left, 3 times.'}${S.seqs?' Sequences finished: '+S.seqs+'.':''}</p></div>
   <div><h2>${oi?'Out and in':'Low, middle, high'}</h2><p style="margin-top:8px">${oi?'<b>Out:</b> your foot swings from the middle to the outside. <b>In:</b> your foot swings from the outside in, across the middle. Lift your knee first and keep your hands up.':'Ask someone to hold two hands out, one above the other, with a space between. Side kick <b>below</b> them, <b>between</b> them, then <b>above</b> them. Try not to touch their hands!'}</p><p style="font-weight:600;margin-top:10px">Do a real kick, then tap it.</p>${set('right')}${set('left')}${oi?'<p class="soft" style="font-size:15px;margin-top:10px">Ziggy is facing you, so his right leg is on your left.</p>':'<p class="soft" style="font-size:15px;margin-top:10px">Helper: keep your arms long and your face back.</p>'}</div></div></section></div>`},
 blocks(){
-  if(bg){const g=bg,end=g.n>=10;return `<div class="w"><section class="game" style="padding-bottom:34px"><div class="duo"><div class="stage">${zig(PO.horse,'','Ziggy gets ready to block')}</div><div><div class="say2">${end?'':`<p class="soft">Attack ${g.n+1} of 10</p>`}<h2 id="atk" aria-live="polite">${end?'You did it!':'Here it comes...'}</h2><p style="margin:8px 0 14px" id="atkm">You are behind Ziggy, so his left is your left. Do the real block, then tap it.</p></div><div class="pick"><b>Left arm</b><b>Right arm</b>${['high','mid','low'].map(k=>['left','right'].map(d=>`<button class="btn" data-a="stopit" data-k="${k}" data-d="${d}" aria-label="${d} ${BLOCKS[k].n.toLowerCase()}">${BLOCKS[k].z}</button>`).join('')).join('')}</div><p style="margin:14px 0">Blocked: <b id="bsc">${g.ok}</b></p><button class="btn alt" data-a="bgend">Back to practice</button></div></div></section></div>`}
+  if(bg){const g=bg,end=g.n>=10;return `<div class="w"><section class="game" style="padding-bottom:34px"><div class="duo"><div class="stage">${zig(w(PO.hw,{bk:1}),'','Ziggy gets ready to block')}</div><div><div class="say2">${end?'':`<p class="soft">Attack ${g.n+1} of 10</p>`}<h2 id="atk" aria-live="polite">${end?'You did it!':'Here it comes...'}</h2><p style="margin:8px 0 14px" id="atkm">You are behind Ziggy, so his left is your left. Do the real block, then tap it.</p></div><div class="pick"><b>Left arm</b><b>Right arm</b>${['high','mid','low'].map(k=>['left','right'].map(d=>`<button class="btn" data-a="stopit" data-k="${k}" data-d="${d}" aria-label="${d} ${BLOCKS[k].n.toLowerCase()}">${BLOCKS[k].z}</button>`).join('')).join('')}</div><p style="margin:14px 0">Blocked: <b id="bsc">${g.ok}</b></p><button class="btn alt" data-a="bgend">Back to practice</button></div></div></section></div>`}
   const k=BLOCKS[blockNow],p=P().blocks[blockNow];
   return `<div class="w"><section style="padding-bottom:34px"><div class="tabs">${Object.keys(BLOCKS).map(x=>`<button class="tab ${x===blockNow?'on':''}" data-a="block" data-k="${x}" aria-pressed="${x===blockNow}">${BLOCKS[x].n}${P().blocks[x].every(v=>v>=GOAL)?' ✓':''}</button>`).join('')}</div>
-  <div class="duo"><div><div class="stage">${zig(PO.horse,'','Ziggy shows a '+k.n)}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn alt" data-a="bdemo">Watch Ziggy slowly</button></div></div>
-  <div><h2>${k.n}</h2><p class="soft">${k.k} <span lang="ko">${k.h}</span></p><p style="margin-top:8px">It stops ${k.stops}.</p><ol class="how">${k.how.map(h=>`<li>${h}</li>`).join('')}</ol><p style="margin-bottom:10px;font-weight:600">Get in horse stance. Do a real block, then tap that arm.</p><div class="legs">${['Left','Right'].map((l,i)=>`<button class="leg ${p[i]>=GOAL?'full':''}" data-a="brep" data-i="${i}">${l} arm<span class="big">${Math.min(p[i],GOAL)}/${GOAL}</span><span>${p[i]?NUM[(p[i]-1)%10][1]+'!':'Go!'}</span></button>`).join('')}</div><p class="soft" style="font-size:15px;margin-top:10px">Ziggy is facing you, so his left arm is on your right.</p></div></div>
+  <div class="duo"><div><div class="stage">${zig(PO.hw,'','Ziggy shows a '+k.n)}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn alt" data-a="bdemo">Watch Ziggy slowly</button></div><div class="sf">${[['1. Wait','Both fists at your waist',PO.hw],['2. Load',{low:'Fist at your opposite shoulder, other arm down',mid:'Arms in an X, blocking arm outside',high:'Fist at your opposite hip, other arm across'}[blockNow],PO.bup(blockNow,'left')],['3. Block',{low:'Fist above your knee, other fist at your waist',mid:'Fist as high as your eyes, other fist at your waist',high:'Forearm over your head, other fist at your waist'}[blockNow],PO.blk(blockNow,'left')]].map(([t,m,o])=>`<div>${zig(o,'',t+': '+m)}<b>${t}</b><small>${m}</small></div>`).join('')}</div></div>
+  <div><h2>${k.n}</h2><p class="soft">${k.k} <span lang="ko">${k.h}</span></p><p style="margin-top:8px">It stops ${k.stops}.</p><ol class="how">${k.how.map(h=>`<li>${h}</li>`).join('')}</ol><p style="margin-bottom:10px;font-weight:600">Get in horse stance, both fists at your waist. Do a real block, then tap that arm.</p><div class="legs">${['Left','Right'].map((l,i)=>`<button class="leg ${p[i]>=GOAL?'full':''}" data-a="brep" data-i="${i}">${l} arm<span class="big">${Math.min(p[i],GOAL)}/${GOAL}</span><span>${p[i]?NUM[(p[i]-1)%10][1]+'!':'Go!'}</span></button>`).join('')}</div><p class="soft" style="font-size:15px;margin-top:10px">Ziggy is facing you, so his left arm is on your right.</p></div></div>
   <div style="background:var(--red);color:#fff;border-radius:22px;padding:18px;margin-top:22px" class="row"><div style="flex:1 1 240px"><h3>Block it!</h3><p>A target comes from the left or the right, at the head, high or low. Pick the correct arm and block.${S.blockBest?' Your best: '+S.blockBest+' of 10.':''}</p></div><button class="btn" data-a="bgame">Play</button></div></section></div>`},
 words(){
   const pics=x=>x[6]?zig(x[6](),'','')+'':'';
@@ -742,7 +747,7 @@ function paint(stay){
   if(V==='home')live('.mat svg',PO.horse,stay?null:M.bow.q.concat([[PO.horse,420]]));
   if(V==='count'&&game)live('.stage svg',PO.ready);
     if(V==='drills'&&!nw){dSet();const v=$('.stage svg'),x=dItem(dList()[0]);live('.stage svg',drill==='oi'?PO.oi(-8,-4):PO.ready);face(v,x.f);if(dq)dGo();else play(v,x.q)}
-  if(V==='blocks')live('.stage svg',bg?w(PO.horse,{bk:1}):PO.horse,stay||bg?null:blockQ(blockNow,'left'));
+  if(V==='blocks')live('.stage svg',bg?w(PO.hw,{bk:1}):PO.hw,stay||bg?null:blockQ(blockNow,'left'));
   if(V==='blocks'&&bg&&!stay)attack();
   if(V==='kicks')live('.stage svg',PO.ready,stay?null:M[kickNow].q);
   if(V==='form'&&steps().length&&!quiet)showStep();
@@ -786,7 +791,7 @@ const stop=()=>{clearTimeout(auto);auto=0;clearTimeout(wT);W=null};
 const go=v=>{if(!$('#pop').hidden)shut();stop();game=null;bg=null;wq=null;dq=null;clearTimeout(bT);clearTimeout(dT);V=G[v]?v:'home';const h=V==='home'?'':'#'+V;if(location.hash!==h)location.hash=V;paint()};
 addEventListener('hashchange',()=>{const v=location.hash.slice(1)||'home';if(G[v]&&v!==V)go(v)});
 let bT=0;
-const blockQ=(k,d)=>[[PO.bup(k,d),380],[PO.bup(k,d),420],[PO.blk(k,d),220],[PO.blk(k,d),1250],[PO.horse,420]];
+const blockQ=(k,d)=>[[PO.hw,120],[PO.bup(k,d),420],[PO.bup(k,d),800],[PO.blk(k,d),220],[PO.blk(k,d),1250],[PO.hw,420]];
 /* Block it!: a glove comes at Ziggy high, middle or low */
 function attack(){
   const g=bg;if(!g||g.n>=10)return;let k,d;do{k=['high','mid','low'][Math.floor(Math.random()*3)];d=Math.random()<.5?'left':'right'}while(g.last===k+d);
@@ -818,10 +823,10 @@ const A={
  stopit(d,e){const g=bg;if(!g||!g.open)return;
   if(d.k!==g.k||d.d!==g.d){g.miss=true;$('#atkm').textContent=d.k===g.k?'Correct block, other arm! The target is on your '+g.d+'.':d.d===g.d?'Correct arm! Now look how high the target is.':'Look again. Which side is it on, and how high?';e.classList.remove('no');void e.offsetWidth;e.classList.add('no');return}
   g.open=false;if(!g.miss)g.ok++;g.n++;const v=$('.stage svg'),rig=d.d==='left'?'right':'left',B=x=>w(x,{bk:1});   /* from behind, his right arm is the one on the right of the screen */
-  play(v,[[B(PO.bup(d.k,rig)),190],[B(PO.blk(d.k,rig)),150],[B(PO.blk(d.k,rig)),1000],[B(PO.horse),340]]);speak(BLOCKS[d.k].h,BLOCKS[d.k].k);
-  setTimeout(()=>$('.glove')?.classList.add('off'),180);$('#atk').textContent=(d.d==='left'?'Left ':'Right ')+BLOCKS[d.k].n.toLowerCase()+'!';$('#atkm').textContent='Do the real block, then tap it.';$('#bsc').textContent=g.ok;
+  play(v,[[B(PO.bup(d.k,rig)),260],[B(PO.bup(d.k,rig)),480],[B(PO.blk(d.k,rig)),170],[B(PO.blk(d.k,rig)),1100],[B(PO.hw),340]]);speak(BLOCKS[d.k].h,BLOCKS[d.k].k);
+  setTimeout(()=>$('.glove')?.classList.add('off'),860);$('#atk').textContent=(d.d==='left'?'Left ':'Right ')+BLOCKS[d.k].n.toLowerCase()+'!';$('#atkm').textContent='Do the real block, then tap it.';$('#bsc').textContent=g.ok;
   bT=setTimeout(()=>{if(bg!==g)return;if(g.n<10){const c=$('.w p.soft');if(c)c.textContent='Attack '+(g.n+1)+' of 10';$('#atk').textContent='Here it comes...';attack();return}
-    bg=null;const best=g.ok>(S.blockBest||0);if(best){S.blockBest=g.ok;save()}paint();reward('blocks',g.ok+' of 10 blocked!',g.ok>=9?'Nothing gets past you!':g.ok>=6?'Strong blocking! Can you beat it?':'Good try! Look where the attack is going first.')},1900)},
+    bg=null;const best=g.ok>(S.blockBest||0);if(best){S.blockBest=g.ok;save()}paint();reward('blocks',g.ok+' of 10 blocked!',g.ok>=9?'Nothing gets past you!':g.ok>=6?'Strong blocking! Can you beat it?':'Good try! Look where the attack is going first.')},2550)},
  hearw(d,e){const x=WORDS[d.i];speak(x[3],x[4]);document.querySelectorAll('.num.hit').forEach(n=>n.classList.remove('hit'));if(!wq){e.classList.add('hit');const v=$('svg',e);if(v&&x[6]){v._p=PO.ready;play(v,[[x[6](),380],[x[6](),500]],()=>{})}}},
  wquiz(){const pool=WORDS.map((x,i)=>i).filter(i=>WORDS[i][6]&&WORDS[i][0]!=='call'),sh=a=>{a=a.slice();for(let i=a.length-1;i;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   wq={n:0,ok:0,q:sh(pool).slice(0,8).map((a,k)=>({a,pic:k%2===1,o:sh([a,...sh(pool.filter(i=>i!==a&&WORDS[i][0]===WORDS[a][0])).slice(0,2),...sh(pool.filter(i=>i!==a&&WORDS[i][0]!==WORDS[a][0])).slice(0,2)].slice(0,3))}))};paint();},

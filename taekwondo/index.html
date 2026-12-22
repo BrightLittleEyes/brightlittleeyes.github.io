@@ -480,11 +480,12 @@ function at(a,b,u){
      (so the fist by his ear and the fist at his waist can both be seen), then finish the turn and block */
   const tr=b.h-a.h,tn=Math.abs(tr)>1&&b.k!=='horse'&&b.k!=='ready';let fc=0;
   if(tn){const lo=Math.min(a.h,b.h),hi=Math.max(a.h,b.h),m=[];for(let x=Math.ceil(lo/180)*180;x<=hi;x+=180)m.push(x);if(m.length)fc=m.map(x=>(x-a.h)/tr).sort((x,y)=>x-y)[0]}
-  let ff=fc;if(fc>.9){fc=.8;ff=.45}   /* never plant the stepping foot before the block */
-  const go=f=>tn?(u<.34?f*ez(u/.34):u<.56?f:f+(1-f)*ez((u-.56)/.32)):ez(u/.86),g=go(fc),gm=go(ff),h=a.h+(b.h-a.h)*g,mv=b.sd==='left'?'l':'r',S={h};
-  for(const s of['l','r']){S[s]=mix(a[s],b[s],s===mv?gm:g);S[s][1]=0;const d=len(sub(a[s],b[s]));if(s===mv&&d>8)S[s][1]=Math.sin(Math.PI*(tn?gm:Math.min(1,u/.86)))*(tn&&u>.3&&u<.6?4:11);S['a'+s]=h}
+  const ga=fc>.9;if(ga)fc=.72;   /* turning onto the middle line: feet come together while the arms load, then step and block as one */
+  const go=f=>tn?(u<.34?f*ez(u/.34):u<.56?f:f+(1-f)*ez((u-.56)/.32)):ez(u/.86),g=go(fc),h=a.h+(b.h-a.h)*g,mv=b.sd==='left'?'l':'r',S={h};
+  for(const s of['l','r']){S[s]=mix(a[s],b[s],g);S[s][1]=0;const d=len(sub(a[s],b[s]));if(s===mv&&d>8)S[s][1]=Math.sin(Math.PI*(tn?g:Math.min(1,u/.86)))*(tn&&u>.3&&u<.6?4:11);S['a'+s]=h}
+  if(ga){const ot=mv==='l'?'r':'l',by=add(add(b[ot],rgt(b.h),mv==='l'?-20:20),fwd(b.h),6),v1=ez(u/.34),v2=ez((u-.54)/.33);S[mv]=mix(mix(a[mv],by,v1),b[mv],v2);S[mv][1]=9*Math.sin(Math.PI*v1)+9*Math.sin(Math.PI*v2)}
   if(b.k==='kick'){const p=Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(u-.15)/.7))));S[mv]=add(add(S[mv],[0,1,0],86*p),fwd(h),24*p)}
-  const low=(a.low||0)+((b.low||0)-(a.low||0))*g,w=wind(b.k,b.sd),e=arms(b.k,b.sd),f=arms(a.k,a.sd),c=ez(u/(tn?.32:.5)),x=ez((u-(tn?.64:.52))/(tn?.24:.34));   /* the fist finishes as the foot lands */
+  const low=(a.low||0)+((b.low||0)-(a.low||0))*g,w=wind(b.k,b.sd),e=arms(b.k,b.sd),f=arms(a.k,a.sd),c=ez(u/(tn?.32:.5)),x=ga?ez((u-.56)/.31):ez((u-(tn?.64:.52))/(tn?.24:.34));   /* the fist finishes as the foot lands */
  
   S.fl=mix(mix(f.l,w.l,c),e.l,x);S.fr=mix(mix(f.r,w.r,c),e.r,x);
   if(b.k!=='punch'){const o=16*Math.sin(Math.PI*c)+14*Math.sin(Math.PI*x);S.fl[2]+=o;S.fr[2]+=o}   /* around the front of his body, never through it */

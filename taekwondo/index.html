@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Taekwondo">
+<meta name="theme-color" content="#1b4fae">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Taekwondo with Ziggy</title>
+<meta name="claude:search" content="A kids' taekwondo practice app with a purple robot named Ziggy who wants to become a taekwondo master. A child learns to count to 10 in Korean, practices roundhouse, front and side kicks, steps through the first form (Kibon Il Jang) with a floor map, follows along with an animated robot workout video, opens kids' practice videos, logs 10 community service acts that show self-discipline and checks off each belt. Finished missions unlock animated robot martial arts moves. Also a belt tracker or karate-style practice chart.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Lexend:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1630);--ink:light-dark(#1b1a33,#f1f0fb);--soft:light-dark(#55536e,#b9b8d3);--panel:light-dark(#eef1fb,#1b2447);--line:light-dark(#c9cde3,#3a4470);--blue:#1b4fae;--blue2:#143d8a;--red:#cf3325;--gold:#f7c325;--purple:#6a35b8;--wood:#e0ac6b;--ok:light-dark(#187a43,#6fdc9c);--night:#1b1a33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:'Baloo 2',Lexend,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,7vw,50px)}h2{font-size:clamp(28px,5vw,36px)}h3{font-size:24px}p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.w{max-width:1000px;margin:0 auto;padding:0 16px}
+.btn{background:var(--gold);color:var(--night);font:700 20px 'Baloo 2',sans-serif;border-radius:14px;padding:10px 22px;min-height:50px}
+.btn.alt{background:var(--panel);color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
+.soft{color:var(--soft)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar{height:12px;border-radius:9px;background:rgba(0,0,0,.22);overflow:hidden}.bar i{display:block;height:100%;background:#fff;border-radius:9px;transition:width .4s}
+.zig{display:block;width:100%;height:auto;overflow:visible}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--blue);color:#fff;overflow:hidden}
+.hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 24px;align-items:center;padding-block:22px 0}
+.hero p{font-size:18px;margin-top:8px;max-width:32ch}
+.mat{position:relative;align-self:end}
+.mat::before{content:"";position:absolute;left:-12%;right:-12%;bottom:-6%;height:34%;background:var(--red);clip-path:polygon(18% 0,82% 0,100% 45%,100% 100%,0 100%,0 45%)}
+.mat button{position:relative;display:block;width:100%;max-width:370px;margin:0 auto;padding:0 0 10px}
+.goal{background:var(--blue2);border-radius:18px;padding:14px 16px;margin:16px 0 22px}
+.goal .row{justify-content:space-between;font-weight:600;margin-bottom:8px}
+.goal .bar{background:rgba(255,255,255,.22)}.goal .bar i{background:var(--gold)}
+#top{background:var(--blue);color:#fff}#top .w{display:flex;align-items:center;gap:12px;padding-block:10px}
+#top button{min-height:44px;padding:6px 16px;background:var(--blue2);border-radius:12px;font-weight:600}
+@media(max-width:620px){.hero .w{grid-template-columns:1fr;padding-top:18px}.mat{max-width:290px;width:100%;margin:0 auto}.goal{margin-bottom:4px}}
+</style>
+<div id="top" hidden><div class="w"><button data-a="go" data-v="home">Home</button><h3 id="ttl"></h3></div></div>
+<main id="app"><div class="hero"><div class="w"><div><h1>Taekwondo with Ziggy</h1><p>Getting the mat ready...</p></div></div></div></main>
+
+<style>
+section{padding:26px 0 6px}section>h2{margin-bottom:14px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tile{border-radius:22px;padding:18px;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) 120px;align-items:center;gap:4px 10px;color:#fff;min-height:170px}
+.tile p{font-size:16px;margin:4px 0 12px}.tile b{font-weight:600}
+.tile .pic{font:800 34px/1.1 'Baloo 2',sans-serif;text-align:center}
+.t1,.t4{color:var(--night)}.t1{background:var(--gold)}.t2{background:var(--red)}.t3{background:var(--purple)}.t4{background:var(--wood)}
+.t1 .bar i,.t4 .bar i{background:var(--night)}
+@media(max-width:760px){.tiles{grid-template-columns:1fr}.tile{min-height:140px}}
+.moves{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.move{background:var(--panel);border-radius:18px;padding:10px 10px 12px;text-align:center;font-weight:600;line-height:1.25}
+.move small{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:3px}
+.move.no svg{filter:brightness(0);opacity:.28}
+:root[data-theme=dark] .move.no svg{filter:brightness(0) invert(1)}
+.belts{display:grid;gap:10px}
+.belt{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--panel);border-radius:16px;padding:10px 14px}
+.belt.now{background:var(--blue);color:#fff}.belt.now .soft{color:#dbe5ff}
+.belt svg{width:100%;display:block}
+.chk{width:54px;height:54px;border-radius:14px;border:3px solid currentColor;display:grid;place-items:center}
+.chk.on{background:var(--ok);border-color:var(--ok);color:var(--bg)}.chk:disabled{opacity:.35;cursor:default}
+.chk svg{width:32px}
+@media(max-width:480px){.belt{grid-template-columns:92px minmax(0,1fr) auto}}
+.nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.num{background:var(--panel);border-radius:16px;padding:10px 4px;text-align:center;min-height:112px;border:3px solid transparent}
+.num .big{font-size:32px;color:light-dark(#1b4fae,#9dbdff)}.num b{display:block;font:700 21px/1.1 'Baloo 2',sans-serif}.num span{font-size:15px;color:var(--soft)}
+.num.hit{border-color:var(--ok)}.num.done{background:var(--ok);color:var(--bg)}.num.done *{color:inherit}
+.num.no{animation:sh .35s}@keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@media(max-width:620px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;align-items:center}
+.stage{background:var(--blue);border-radius:24px;padding:8px 14px 0;overflow:hidden;position:relative}
+.stage::before{content:"";position:absolute;inset:auto 0 0;height:19%;background:var(--red)}
+.stage svg{position:relative;max-width:340px;margin:0 auto}
+@media(max-width:700px){.duo{grid-template-columns:1fr}.stage svg{max-width:250px}}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab{padding:8px 18px;min-height:48px;border-radius:12px;background:var(--panel);font-weight:600}.tab.on{background:var(--red);color:#fff}
+ol.how{margin:10px 0 18px;padding-left:26px}ol.how li{padding:4px 0}ol.how li::marker{font-weight:600;color:var(--red)}
+.legs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.leg{background:var(--gold);color:var(--night);border-radius:20px;padding:14px 8px;text-align:center;font-weight:600;min-height:120px}
+.leg .big{font-size:44px;display:block}.leg.full{background:var(--ok);color:var(--bg)}
+.floor{width:100%;max-width:330px;display:block;margin:0 auto}
+.parts{display:grid;gap:10px}
+.part{display:flex;align-items:center;gap:14px;background:var(--panel);border-radius:16px;padding:10px 14px;width:100%;text-align:left}
+.boards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.boards svg{width:100%;display:block}
+input[type=text],textarea{font:16px/1.5 Lexend,sans-serif;width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.chip{background:var(--panel);border-radius:99px;padding:8px 16px;min-height:44px;text-align:left}
+.log{list-style:none;margin:0;padding:0}.log li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.log li>span{flex:1;overflow-wrap:anywhere}
+.log button{min-height:44px;padding:0 12px;text-decoration:underline;color:var(--soft)}
+details{margin:34px 0 40px;background:var(--panel);border-radius:18px;padding:14px 18px}summary{font-weight:600;min-height:32px;cursor:pointer}
+details label{display:block;margin-top:16px;font-weight:600}details .soft{font-size:15px}
+.t5{background:var(--blue);grid-column:1/-1}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.vid{background:var(--panel);border-radius:16px;padding:12px;display:grid;gap:10px;align-content:space-between}
+.vid a,.vid .pl{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;color:inherit;text-decoration:none;font-weight:600;text-align:left;line-height:1.3;padding:0}
+.vid i{width:52px;height:52px;border-radius:14px;background:var(--red);display:grid;place-items:center}.vid i::after{content:"";border:solid transparent;border-width:11px 0 11px 18px;border-left-color:#fff;margin-left:4px}
+.vid .btn{font-size:17px;min-height:44px;padding:6px 14px;background:var(--bg);color:var(--ink)}
+.show{background:linear-gradient(var(--blue) 80%,var(--red) 80%);border-radius:24px;overflow:hidden;padding:12px;max-width:640px;margin:0 auto}.show svg{max-width:min(430px,50vh);margin:0 auto}
+.cap{text-align:center;padding:14px 0 8px;min-height:118px}.cap .big{font-size:clamp(32px,8vw,50px)}
+.yt{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
+#pop{position:fixed;inset:0;z-index:9;background:rgba(12,14,40,.82);display:grid;place-items:center;padding:12px;overflow:auto}#pop[hidden]{display:none}
+.pc{background:var(--blue);color:#fff;border-radius:28px;text-align:center;width:min(480px,100%);overflow:hidden;position:relative}
+.pc .st{background:linear-gradient(var(--blue) 80%,var(--red) 80%);padding:14px 20px 0}
+.pc .st svg{max-width:min(340px,48vh);margin:0 auto}
+.pc .tx{background:var(--red);padding:12px 20px 22px}.pc p{margin:6px 0 14px;font-size:18px}
+.pc .row{justify-content:center}
+.star{position:absolute;width:22px;height:22px;background:var(--gold);clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,81% 98%,50% 75%,19% 98%,30% 60%,0 38%,38% 36%);animation:st 1.5s ease-out both;pointer-events:none}
+@keyframes st{from{transform:translate(0,0) scale(.2);opacity:1}to{transform:translate(var(--x),var(--y)) scale(1.1) rotate(200deg);opacity:0}}
+</style>
+<div id="pop" role="dialog" aria-modal="true" aria-labelledby="pt" hidden></div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- things to learn ---------- */
+const NUM=[['하나','hana','hah-nah'],['둘','dul','dool'],['셋','set','set'],['넷','net','net'],['다섯','daseot','dah-sut'],['여섯','yeoseot','yuh-sut'],['일곱','ilgop','eel-gope'],['여덟','yeodeol','yuh-dull'],['아홉','ahop','ah-hope'],['열','yeol','yull']];
+const KICKS={
+ round:{n:'Roundhouse kick',k:'dollyeo chagi',h:'돌려차기',how:['Lift your knee up high, foot tucked behind it.','Turn on your standing foot so your hip rolls over.','Snap your foot around. Hit with the top of your foot.','Snap it back and set it down.']},
+ front:{n:'Front kick',k:'ap chagi',h:'앞차기',how:['Lift your knee straight up, as high as your belt.','Snap your foot out in front.','Pull your toes back. Hit with the ball of your foot.','Snap it back and set it down.']},
+ side:{n:'Side kick',k:'yeop chagi',h:'옆차기',how:['Pull your knee up tight to your chest.','Turn on your standing foot so your side faces the target.','Push your foot straight out. Hit with your heel.','Pull your knee back in and set it down.']}};
+const FORM=`Turn left 90, left low block
+Step forward, right middle punch
+Turn right 180, right low block
+Step forward, left middle punch
+Turn left 90, left low block
+Step forward, right middle punch
+Step forward, left middle punch
+Step forward, right middle punch, kihap
+Turn left 270, left low block
+Step forward, right middle punch
+Turn right 180, right low block
+Step forward, left middle punch
+Turn left 90, left low block
+Step forward, right middle punch
+Step forward, left middle punch
+Step forward, right middle punch, kihap
+Turn left 270, left low block
+Step forward, right middle punch
+Turn right 180, right low block
+Step forward, left middle punch`;
+const IDEAS=['Did a chore without being asked','Finished my school work before playing','Stayed calm when I was upset','Practiced taekwondo without a reminder','Helped a neighbor or someone at church','Picked up trash at a park','Turned off my screen the first time I was asked','Kept trying when something was hard'];
+const GOAL=10;
+const HUE={white:'#ffffff',yellow:'#ffd92e',gold:'#f2b705',orange:'#f58220',green:'#1f9d4d',blue:'#2468d6',purple:'#7d3fc4',brown:'#7a4a25',red:'#d92b20',black:'#1c1c22',camo:'#6b7a45',pink:'#f27fb2',gray:'#8b8d98',grey:'#8b8d98',tan:'#d2a86c'};
+
+/* Videos: topic | title | link. A grown-up can change these on the Home screen. */
+const VIDS=`count | An 8-year-old counts to 10 in Korean class | https://www.youtube.com/watch?v=T-_tBD8z-qs
+count | Korean counting song, 1 to 10 | https://www.youtube.com/watch?v=umtAMIC-hkI
+kicks | Practice all 3: front, roundhouse and side kick | https://www.youtube.com/watch?v=VjQgBx7Sj2Q
+kicks | Little Warriors kicking practice for kids | https://www.youtube.com/watch?v=zejDLYA_S1c
+kicks | Taekwondo kicks for kids at home | https://www.youtube.com/watch?v=bkFkkLQZNgA
+form | Basic form 1 for kids, led by a master | https://www.youtube.com/watch?v=iGbL6Pa1rpg
+form | Kibon Il Jang: follow the full breakdown | https://www.youtube.com/watch?v=98pQL2U25rU
+form | Basic form 1: all 20 steps | https://www.youtube.com/watch?v=Z0BBCP8OWS8
+class | Kids taekwondo for beginners, lesson 1 | https://www.youtube.com/watch?v=W7o3BfY6XZc
+class | White belt follow-along class 1 | https://www.youtube.com/watch?v=F1kXuQ3QB-Y`;
+const TOPIC={class:'Whole classes',kicks:'Kicks',form:'The form',count:'Counting'};
+const vids=()=>S.vids.split('\n').map(l=>{const m=l.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/),a=l.split('|').map(x=>x.trim());return m&&a.length>2?{c:TOPIC[a[0].toLowerCase()]?a[0].toLowerCase():'class',n:a[1],y:m[1]}:null}).filter(Boolean);
+/* YouTube can play inside the app on a normal website, but not inside a Claude page */
+const canEmbed=()=>/^https?:$/.test(location.protocol)&&!window.claude&&!/claude/.test(location.hostname);
+
+/* ---------- saved progress ---------- */
+const KEY='ziggy-tkd-v1';
+const fresh=()=>({name:'Sam',formName:'Kibon Il Jang',form:FORM,vids:VIDS,worked:0,belts:['White','Yellow','Orange','Green','Blue','Purple','Brown','Red','Black'],earned:{},prog:{}});
+let S=fresh(),dirty=false,ref=null,ready=false,busy=false;
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j){S={...fresh(),...j.s};dirty=!!j.d}}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({s:S,d:dirty}))}catch(e){}};
+const copy=o=>JSON.parse(JSON.stringify(o));
+function save(){dirty=true;keep();push()}
+async function push(){
+  if(!ref||!ready||busy||!dirty)return;
+  busy=true;dirty=false;
+  try{await ref.set(copy(S));keep()}catch(e){dirty=true;keep();setTimeout(push,8000)}
+  busy=false;if(dirty&&ref)setTimeout(push,300);
+}
+/* join two copies without losing anything Sam did on either device */
+function join(a,b){
+  const o={...a,...b,worked:Math.max(a.worked||0,b.worked||0),earned:{...a.earned,...b.earned},prog:{...a.prog}};
+  for(const k in b.prog){const x={...blank(),...a.prog[k]},y={...blank(),...b.prog[k]},z=o.prog[k]=blank();
+    z.count=x.count||y.count;z.form={...x.form,...y.form};z.seen={...x.seen,...y.seen};
+    for(const q in KICKS)z.kicks[q]=[0,1].map(i=>Math.max((x.kicks[q]||[0,0])[i],(y.kicks[q]||[0,0])[i]));
+    z.service=[...x.service,...y.service.filter(s=>!x.service.some(t=>t.id===s.id))]}
+  return o;
+}
+async function connect(){
+  if(!window.claude?.use)return;
+  const db=await window.claude.use('db');if(!db)return;
+  ref=db.doc('taekwondo/progress');
+  ref.onSnapshot(sn=>{
+    if(sn.metadata?.fromCache)return;
+    const r=sn.exists?copy(sn.data()):null;
+    if(!ready){ready=true;if(r){const was=JSON.stringify(S);S=dirty?join({...fresh(),...r},S):{...fresh(),...r};keep();if(JSON.stringify(S)!==was)repaint()}push();return}
+    if(r&&!dirty&&!busy){const n={...fresh(),...r};if(JSON.stringify(sorted(n))!==JSON.stringify(sorted(S))){S=n;keep();repaint()}}
+  },()=>{});
+}
+const sorted=o=>Array.isArray(o)?o.map(sorted):o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,sorted(o[k])])):o;
+
+/* ---------- progress sums ---------- */
+const blank=()=>({count:false,kicks:{round:[0,0],front:[0,0],side:[0,0]},form:{},service:[],seen:{}});
+const id=b=>b.toLowerCase().trim().replace(/\W+/g,'-');
+const nowBelt=()=>S.belts.find(b=>!S.earned[id(b)])||S.belts[S.belts.length-1];
+const wearing=()=>{let w=null;for(const b of S.belts)if(S.earned[id(b)])w=b;return w};
+const P=()=>{const k=id(nowBelt());return S.prog[k]=Object.assign(blank(),S.prog[k])};
+const steps=()=>parse(S.form), nParts=()=>Math.max(1,Math.ceil(steps().length/4));
+const kDone=(p,k)=>p.kicks[k][0]>=GOAL&&p.kicks[k][1]>=GOAL;
+function pct(p){const f=nParts();return{
+  count:p.count?1:0,
+  kicks:Object.values(p.kicks).flat().reduce((a,b)=>a+Math.min(b,GOAL),0)/(GOAL*6),
+  form:Object.keys(p.form).filter(i=>p.form[i]&&+i<f).length/f,
+  service:Math.min(1,p.service.length/GOAL)}}
+const allDone=p=>Object.values(pct(p)).every(x=>x>=1);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const day=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
+
+/* ---------- form: read each line, work out the feet on the floor ---------- */
+function parse(txt){
+  let h=0,F=[0,0],B=[0,0],front='';
+  return String(txt).split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+    const s=l.toLowerCase(),m=s.match(/turn (left|right)\s*(\d+)?/),deg=m?+(m[2]||90):0;
+    if(m)h+=(m[1]==='left'?-1:1)*deg;
+    const rest=s.replace(/turn (left|right)[^,]*,?/,'').replace(/step(s)? forward,?/,'').trim();
+    const side=(rest.match(/left|right/)||['right'])[0];
+    const d=[Math.round(Math.sin(h*Math.PI/180)),Math.round(Math.cos(h*Math.PI/180))];
+    if(side===front){F=[B[0]+d[0],B[1]+d[1]]}else{B=F;F=[F[0]+d[0],F[1]+d[1]]}
+    front=side;
+    const kihap=/kihap|ki yap|yell/.test(s),name=rest.replace(/,?\s*(with )?(kihap|ki yap|yell).*/,'').replace(/,\s*$/,'')||rest;
+    const pose=/low/.test(rest)?'low':/high|face|rising/.test(rest)?'high':/kick/.test(rest)?'kick':/block/.test(rest)?'mid':'punch';
+    return{F,B,h,side,kihap,pose,deg,turn:m?m[1]:'',name:name[0].toUpperCase()+name.slice(1),
+      move:m?({90:'Quarter turn',180:'Half turn',270:'Big three-quarter turn'}[deg]||'Turn')+' to the '+m[1]:'Step forward'};
+  });
+}
+const KO={low:'arae makgi',high:'eolgul makgi',mid:'momtong makgi',punch:'momtong jireugi',kick:'chagi'};
+
+/* ---------- Ziggy: a robot made of joints ----------
+   Angles: 0 points down, 90 points forward, 180 points up. */
+const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1};
+const pose=o=>({...base,...o});
+const hip=[-58,62];
+const fs=s=>s==='left'?{l:[52,2],k:[-36,-36]}:{k:[52,2],l:[-36,-36]};
+const arm=(s,a)=>s==='left'?{L:a,R:hip}:{R:a,L:hip};
+const guard={L:[35,140],R:[15,130]};
+const PO={
+ ready:pose({}),
+ low:s=>pose({...fs(s),...arm(s,[34,34])}),lowUp:s=>pose({...fs(s),...arm(s,[60,170])}),
+ punch:s=>pose({...fs(s),...arm(s,[88,88])}),high:s=>pose({...fs(s),...arm(s,[118,168])}),mid:s=>pose({...fs(s),...arm(s,[58,148])}),
+ cham:pose({...guard,k:[108,10],l:[2,-4],t:-4}),
+ front:pose({...guard,k:[97,97],l:[2,-4],t:-10,rf:85}),
+ rcham:pose({...guard,k:[100,-20],l:[0,-6],t:-24,rf:20}),
+ round:pose({L:[40,140],R:[-50,-20],k:[112,116],l:[4,-8],t:-36,rf:8}),
+ scham:pose({...guard,k:[118,30],l:[0,-6],t:-30}),
+ side:pose({L:[60,150],R:[20,70],k:[96,96],l:[8,-10],t:-62,hd:38,rf:92}),
+ bow:pose({t:52,hd:12,L:[6,6],R:[0,0],l:[-3,-3],k:[3,3]}),stand:pose({L:[6,6],R:[-4,-4],l:[-3,-3],k:[3,3]}),
+ crouch:pose({l:[45,-45],k:[60,-30],t:22,L:[-40,-20],R:[-60,-30]}),
+ fly:pose({j:48,t:-48,hd:28,L:[60,150],R:[-70,-60],k:[94,94],l:[82,-62],rf:92}),
+ tuck:pose({j:46,t:28,L:[70,110],R:[70,110],l:[110,-25],k:[118,-15]}),
+ yayUp:pose({j:34,L:[158,178],R:[-158,-178],l:[-32,-60],k:[32,60]}),
+};
+const lerp=(a,b,u)=>{const o={};for(const k in a)o[k]=Array.isArray(a[k])?a[k].map((v,i)=>v+(b[k][i]-v)*u):a[k]+(b[k]-a[k])*u;return o};
+const pt=(o,n,a)=>[o[0]+n*Math.sin(a*Math.PI/180),o[1]+n*Math.cos(a*Math.PI/180)];
+const beltHue=b=>{const f=[];for(const w of String(b).toLowerCase().split(/[^a-z]+/))if(HUE[w])f.push(HUE[w]);return f.length?f:['#8b8d98']};
+function draw(p,flap=0){
+  const O='#3E1D6E',V='#8A4FD8',G='#F2B705',wb=wearing(),[c1,c2]=beltHue(wb||'White');
+  const kn=[pt([0,0],43,p.l[0]),pt([0,0],43,p.k[0])],an=[pt(kn[0],42,p.l[1]),pt(kn[1],42,p.k[1])];
+  const hy=262-Math.max(an[0][1],an[1][1],kn[0][1],kn[1][1])-p.j;
+  const up=(n,s=0)=>{const a=p.t*Math.PI/180;return[n*Math.sin(a)+s*Math.cos(a),-n*Math.cos(a)+s*Math.sin(a)]};
+  const q=a=>a.map(v=>v.toFixed(1)).join(' '),ln=(ps,c,w)=>`<path d="M${ps.map(q).join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  /* cloth: straight-sided tube through 3 points, with a flat hem, like a real uniform */
+  const shape=(ps,c,sw=3)=>`<path d="M${ps.map(q).join('L')}Z" fill="${c}" stroke="${O}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  const cloth=(a,b,d,wa,wk,wd,c)=>{
+    const nr=(u,v)=>{const x=v[0]-u[0],y=v[1]-u[1],n=Math.hypot(x,y)||1;return[-y/n,x/n]},n1=nr(a,b),n2=nr(b,d);
+    let m=[n1[0]+n2[0],n1[1]+n2[1]];const ml=Math.hypot(...m)||1,k=Math.min(1.3,2/ml);m=[m[0]/ml*k,m[1]/ml*k];
+    const o=(p,n,r)=>[p[0]+n[0]*r,p[1]+n[1]*r];
+    return shape([o(a,n1,wa),o(b,m,wk),o(d,n2,wd),o(d,n2,-wd),o(b,m,-wk),o(a,n1,-wa)],c)};
+  const box=(a,b,r,c)=>{const x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1,u=[-y/n*r,x/n*r];return shape([[a[0]+u[0],a[1]+u[1]],[b[0]+u[0],b[1]+u[1]],[b[0]-u[0],b[1]-u[1]],[a[0]-u[0],a[1]-u[1]]],c,4)};
+  const leg=(i,th,f,c)=>box(pt(an[i],-9,th[1]+f),pt(an[i],24,th[1]+f),7.5,V)+cloth([0,0],kn[i],pt(kn[i],36,th[1]),14,14,17,c);
+  const armm=(a,c,s)=>{const sh=up(55,s),e=pt(sh,31,a[0]),h=pt(e,31,a[1]);
+    return box(pt(e,8,a[1]),pt(h,-6,a[1]),6,V)+box(pt(h,-9,a[1]),pt(h,11,a[1]),10,G)+cloth(up(60,s),e,pt(e,15,a[1]),12,12,14.5,c)};
+  const body=shape([up(66,-24),up(66,24),up(4,24),up(-15,29),up(-15,-29),up(4,-24)],'#fff')+
+    `<path d="M${q(up(65,-15))}L${q(up(6,12))}M${q(up(65,18))}L${q(up(32,1))}" fill="none" stroke="${/black/i.test(wb||'')?'#1c1c22':'#b9aed6'}" stroke-width="6"/><path d="M${q(up(-15,14))}L${q(up(2,12))}" stroke="${O}" stroke-width="2.5"/>`; /* black collar once he is a black belt */
+  const k=up(4,12),bl=[up(4,-22),up(4,22)];
+  /* no belt until Sam earns one */
+  const bt=!wb?'':ln(bl,O,15)+ln(bl,c1,10.5)+(c2?ln(bl,c2,3.5):'')+[[-14],[16]].map(([a])=>{const e=pt(k,26,p.t*.4+a+flap*6);return ln([k,e],O,11)+ln([k,e],c1,7)}).join('')+`<circle cx="${k[0].toFixed(1)}" cy="${k[1].toFixed(1)}" r="7" fill="${c1}" stroke="${O}" stroke-width="2.5"/>`;
+  const head=`<g transform="translate(${q(up(68,2))}) rotate(${(p.t*.55+p.hd).toFixed(1)}) scale(2) translate(-28 -32.5)">
+   <path d="M29 0 L24.5 6 L28 6 L26 10 L31.5 4 L28 4 Z" fill="${G}" stroke="#8A6500" stroke-width=".8"/><path d="M28 7.5V10" stroke="${O}" stroke-width="2"/>
+   <rect x="12" y="9" width="32" height="24" rx="9" fill="${V}" stroke="${O}" stroke-width="1.2"/><path d="M18 13.4Q21 11.2 24.5 12.2M31.5 12.2Q35 11.2 38 13.4" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/>
+   <circle cx="21.5" cy="18.5" r="4" fill="#fff"/><circle cx="34.5" cy="18.5" r="4" fill="#fff"/><circle cx="23" cy="19" r="1.9" fill="#1A1A2E"/><circle cx="35.4" cy="18.4" r="1.9" fill="#1A1A2E"/>
+   <path d="M20 26Q28 33 36 26Z" fill="#fff" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/></g>`;
+  let board='';
+  if(p.b>=0){const y=p.b,half=s=>`<g transform="translate(${112+y*(s>0?16:8)} ${166+s*(23+y*26)}) rotate(${s*y*38})"><path d="M-6-22H6V22H-6Z" fill="#e0ac6b" stroke="#7a4a25" stroke-width="2.5"/><path d="M-1-14V14" stroke="#b97f3f" stroke-width="2"/></g>`;board=half(-1)+half(1)}
+  return `${board}<ellipse cx="${p.x}" cy="274" rx="${Math.max(24,58-p.j*.6)}" ry="7" fill="#000" opacity=".2"/><g transform="translate(${p.x.toFixed(1)} ${hy.toFixed(1)}) scale(${p.sx.toFixed(3)} 1) rotate(${p.r.toFixed(1)} 0 -20)">${armm(p.L,'#ddd5f0',4)}${leg(0,p.l,p.lf,'#ddd5f0')}${leg(1,p.k,p.rf,'#fff')}${body}${bt}${head}${armm(p.R,'#fff',-4)}</g>`;
+}
+const zig=(p,cls='',lab='Ziggy the robot')=>`<svg class="zig ${cls}" viewBox="-150 -14 300 300" role="img" aria-label="${lab}">${draw(p)}</svg>`;
+const w=(o,x)=>({...o,...x});
+const kick=(a,b,m=1)=>[[PO.ready,120*m],[a,230*m],[b,130*m],[b,330*m],[a,170*m],[PO.ready,230*m]];
+const bump=(k,n)=>[[PO.ready,120],[w(PO.crouch),220]].concat(k,n||[[PO.crouch,140],[PO.ready,260]]);
+const M={
+ bow:{n:'Bow',how:'Yours from the start',ok:()=>1,still:PO.bow,q:[[PO.stand,250],[PO.bow,450],[PO.bow,500],[PO.stand,400],[PO.ready,250]]},
+ combo:{n:'Fast punches',how:'Count to 10 in Korean',ok:p=>p.count,still:PO.punch('right'),q:[[PO.punch('left'),200],...['right','left','right','left','right'].map(s=>[w(PO.punch('left'),arm(s,[88,88])),130]),[PO.punch('right'),260],[PO.punch('right'),350],[PO.ready,280]]},
+ round:{n:'Roundhouse kick',how:'10 roundhouse kicks, each leg',ok:p=>kDone(p,'round'),still:PO.round,q:kick(PO.rcham,PO.round)},
+ front:{n:'Front kick',how:'10 front kicks, each leg',ok:p=>kDone(p,'front'),still:PO.front,q:kick(PO.cham,PO.front)},
+ side:{n:'Side kick',how:'10 side kicks, each leg',ok:p=>kDone(p,'side'),still:PO.side,q:kick(PO.scham,PO.side)},
+ board:{n:'Board break',how:'5 acts of self-discipline',ok:p=>p.service.length>=5,still:w(PO.front,{b:.7}),q:[[w(PO.ready,{b:0}),0],[w(PO.ready,{b:0}),450],[w(PO.cham,{b:0}),260],[w(PO.front,{b:0,x:4}),110],[w(PO.front,{b:1,x:8}),170],[w(PO.front,{b:1.25,x:8}),450],[w(PO.cham,{b:1.4}),200],[w(PO.ready,{b:1.5}),260],[w(PO.ready,{b:1.5}),500],[PO.ready,0]]},
+ tornado:{n:'Tornado kick',how:'Learn the whole form',ok:p=>pct(p).form>=1,still:w(PO.rcham,{j:26}),q:bump([-1,1,-1,1].map((s,i)=>[w(PO.tuck,{sx:s,t:0,j:[24,36,36,24][i],l:[20,-40],k:[60,-30]}),190]).concat([[w(PO.round,{j:12}),140],[PO.round,380],[PO.rcham,180]]),[[PO.ready,260]])},
+ fly:{n:'Flying side kick',how:'10 acts of self-discipline',ok:p=>p.service.length>=10,still:PO.fly,q:[[w(PO.ready,{x:-55}),220],[w(PO.crouch,{x:-55}),240],[w(PO.fly,{x:-5}),240],[w(PO.fly,{x:18,j:54}),420],[w(PO.crouch,{x:30}),240],[PO.ready,380]]},
+ hero:{n:'Jumping front kick',how:'Finish all 4 missions',ok:p=>allDone(p),still:w(PO.front,{j:44,l:[70,-50]}),q:bump([[w(PO.cham,{j:34,l:[70,-50]}),200],[w(PO.front,{j:48,l:[70,-50]}),150],[w(PO.front,{j:48,l:[70,-50]}),320],[w(PO.cham,{j:14}),180]])},
+ flip:{n:'Double roundhouse kick',how:'Earn a belt',ok:()=>S.belts.some(b=>S.earned[id(b)]),still:w(PO.round,{j:30,l:[60,-55]}),q:[...kick(PO.rcham,PO.round),[PO.crouch,220],[w(PO.rcham,{j:32,l:[60,-55]}),200],[w(PO.round,{j:46,l:[60,-55]}),140],[w(PO.round,{j:46,l:[60,-55]}),340],[w(PO.rcham,{j:14}),180],[PO.crouch,150],[PO.ready,260]]},
+};
+const open=k=>[P(),...Object.values(S.prog).map(x=>Object.assign(blank(),x))].some(M[k].ok);
+/* play a list of [pose, milliseconds] on one svg */
+const runs=new WeakMap();
+function play(svg,q,end){
+  if(!svg)return;
+  cancelAnimationFrame(runs.get(svg)||0);
+  if(still){svg.innerHTML=draw(q[Math.floor(q.length/2)][0]);end&&end();return}
+  let i=0,from=svg._p||q[0][0],t0=performance.now();
+  const f=t=>{
+    while(i<q.length&&t-t0>=q[i][1]){t0+=q[i][1];from=q[i][0];i++}
+    if(i>=q.length){const z=w(from,{r:0});svg._p=z;svg.innerHTML=draw(z);end?end():idle(svg);return}
+    const a=q[i][0].b>=0&&from.b<0?w(from,{b:q[i][0].b}):q[i][0].b<0&&from.b>=0?w(from,{b:-1}):from;
+    let u=Math.max(0,(t-t0)/q[i][1]);u=u*u*(3-2*u);
+    svg._p=lerp(a,q[i][0],u);svg.innerHTML=draw(svg._p,Math.sin(t/110));runs.set(svg,requestAnimationFrame(f))};
+  runs.set(svg,requestAnimationFrame(f));
+}
+/* breathing, so he looks awake */
+function idle(svg){
+  if(still||!svg.isConnected)return;const b=svg._p||PO.ready;let last=0;
+  const f=t=>{if(!svg.isConnected)return;if(t-last>45){last=t;const s=Math.sin(t/420);svg.innerHTML=draw(w(b,{t:b.t+s*1.4,hd:b.hd+s*2}),Math.sin(t/600)*.6)}runs.set(svg,requestAnimationFrame(f))};
+  runs.set(svg,requestAnimationFrame(f));
+}
+const live=(sel,p,q)=>{const s=$(sel);if(!s)return;s._p=p;s.innerHTML=draw(p);q?play(s,q):idle(s)};
+
+/* ---------- Korean out loud ---------- */
+function say(i){
+  try{const y=window.speechSynthesis;if(!y)return;y.cancel();
+    const v=y.getVoices().find(v=>/^ko/i.test(v.lang)),u=new SpeechSynthesisUtterance(v?NUM[i][0]:NUM[i][2].replace('-',' '));
+    if(v){u.voice=v;u.lang=v.lang}u.rate=.8;y.speak(u)}catch(e){}
+}
+try{speechSynthesis.getVoices()}catch(e){}
+
+/* ---------- reward pop-up: middle of the screen ---------- */
+let back=null;
+function reward(mv,title,line){
+  back=document.activeElement;const p=$('#pop');
+  p.innerHTML=`<div class="pc"><div class="st"><svg class="zig" viewBox="-150 -14 300 300" role="img" aria-label="Ziggy does his move"></svg></div>${still?'':Array.from({length:16},(_,i)=>`<i class="star" style="left:48%;top:34%;--x:${Math.round(Math.cos(i*.4)*230)}px;--y:${Math.round(Math.sin(i*.4)*210)}px;animation-delay:${.5+(i%4)*.12}s"></i>`).join('')}<div class="tx"><h2 id="pt">${esc(title)}</h2><p>${esc(line)}</p><div class="row"><button class="btn" data-a="close">Keep going</button><button class="btn alt" data-a="again" data-m="${mv}">Again!</button></div></div></div>`;
+  p.hidden=false;live('#pop svg',M[mv].q[0][0],M[mv].q.concat(M.bow.q));$('#pop .btn').focus({preventScroll:true});
+}
+function ask(title,line,yes,go){
+  back=document.activeElement;const p=$('#pop');
+  p.innerHTML=`<div class="pc"><div class="tx" style="padding-top:26px"><h2 id="pt">${esc(title)}</h2><p>${esc(line)}</p><div class="row"><button class="btn" id="yes">${esc(yes)}</button><button class="btn alt" data-a="close">Not yet</button></div></div></div>`;
+  p.hidden=false;$('#yes').onclick=()=>{shut();go()};$('#yes').focus();
+}
+const shut=()=>{const p=$('#pop');p.hidden=true;p.innerHTML='';back?.isConnected&&back.focus({preventScroll:true})};
+/* what got unlocked by a change? show the best new move */
+function change(fn,mv,title,line){
+  const b4=Object.keys(M).filter(k=>M[k].how&&open(k)),was=allDone(P());fn();save();
+  const nu=Object.keys(M).filter(k=>M[k].how&&!b4.includes(k)&&open(k)).pop();
+  paint(true);
+  if(nu)reward(nu,'New move: '+M[nu].n+'!',allDone(P())&&!was?'All 4 missions done. You are ready to go for your '+nowBelt().toLowerCase()+' belt!':line);
+  else if(mv)reward(mv,title,line);
+}
+
+/* ---------- pictures ---------- */
+const beltPic=b=>{const[a,c]=beltHue(b),O='#4a4a5c';return `<svg viewBox="0 0 150 62" aria-hidden="true"><path d="M4 14H146V32H4Z" fill="${a}" stroke="${O}" stroke-width="2.5"/>${c?`<path d="M4 20H146V26H4Z" fill="${c}"/>`:''}<path d="M70 28L44 58L60 60L80 32Z" fill="${a}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/><path d="M80 28L106 58L90 60L70 32Z" fill="${a}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/><rect x="61" y="9" width="28" height="28" rx="8" fill="${a}" stroke="${O}" stroke-width="2.5"/></svg>`};
+const tick='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 6L20 5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const plank=(n,on)=>`<svg viewBox="0 0 100 74" role="img" aria-label="Board ${n}${on?', broken':''}">${on?'<path d="M3 5H44L52 22L42 36L50 52L42 69H3Z" fill="#e0ac6b" stroke="#7a4a25" stroke-width="3" transform="rotate(-7 25 37)"/><path d="M58 5H97V69H56L64 52L56 36L66 22Z" fill="#e0ac6b" stroke="#7a4a25" stroke-width="3" transform="rotate(7 75 37)"/>':`<path d="M4 5H96V69H4Z" fill="#e0ac6b" stroke="#7a4a25" stroke-width="3"/><path d="M12 20H70M30 56H88" stroke="#c18d4d" stroke-width="3"/><text x="50" y="48" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="32" fill="#3a2410">${n}</text>`}</svg>`;
+function floor(st,i){
+  const all=[[0,0],...st.map(s=>s.F)],X=all.map(a=>a[0]),Y=all.map(a=>a[1]),x0=Math.min(...X)-1,y1=Math.max(...Y)+1,u=40,W=(Math.max(...X)+1-x0)*u,H=(y1-Math.min(...Y)+1)*u;
+  const c=a=>[(a[0]-x0)*u,(y1-a[1])*u],s=st[i];
+  const foot=(a,h,l,on)=>{const[x,y]=c(a);return `<g transform="translate(${x} ${y}) rotate(${h}) translate(${l==='left'?-8:8} 0)"><rect x="-7" y="-14" width="14" height="28" rx="7" fill="${on?'#f7c325':'#fff'}" stroke="#1b1a33" stroke-width="2"/><text y="5" text-anchor="middle" font-size="13" font-weight="600" fill="#1b1a33" transform="rotate(${-h})">${l==='left'?'L':'R'}</text></g>`};
+  const o=s.side==='left'?'right':'left',[sx,sy]=c([0,0]);
+  return `<svg class="floor" viewBox="0 0 ${W} ${H}" role="img" aria-label="Floor map for move ${i+1}"><rect width="${W}" height="${H}" rx="18" fill="#cf3325"/>${all.map(a=>{const[x,y]=c(a);return `<circle cx="${x}" cy="${y}" r="5" fill="#fff" opacity=".45"/>`}).join('')}<circle cx="${sx}" cy="${sy}" r="16" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>${foot(s.B,s.h,o)}${foot(s.F,s.h,s.side,1)}<g transform="translate(${c(s.F)}) rotate(${s.h})"><path d="M0 -32L10 -20H-10Z" fill="#f7c325"/></g></svg>`;
+}
+
+/* ---------- screens ---------- */
+let V='home',kickNow='round',step=0,game=null,draft='',auto=0,partOpen=0;
+const TT={home:'',count:'Count to 10',kicks:'Kicks',form:'',service:'Self-discipline',watch:'Practice videos',belts:'My belts'};
+const app=$('#app');
+const bar=(x,l)=>`<div class="bar" role="progressbar" aria-label="${l}" aria-valuenow="${Math.round(x*100)}"><i style="width:${x*100}%"></i></div>`;
+const card=v=>`<div class="vid">${canEmbed()?`<button class="pl" data-a="yt" data-y="${v.y}" data-n="${esc(v.n)}"><i></i><span>${esc(v.n)}</span></button>`:`<a href="https://www.youtube.com/watch?v=${v.y}" target="_blank" rel="noopener"><i></i><span>${esc(v.n)}</span></a>`}<button class="btn" data-a="did" data-y="${v.y}">${P().seen[v.y]?'I practiced '+P().seen[v.y]+(P().seen[v.y]>1?' times':' time'):'I practiced this!'}</button></div>`;
+const shelf=(c,h)=>{const v=vids().filter(x=>x.c===c);return v.length?`<div class="w"><section style="padding:0 0 34px"><h2>${h}</h2><div class="vids">${v.map(card).join('')}</div></section></div>`:''};
+const G={
+watch(){
+  if(W)return `<div class="w"><section style="padding:16px 0 30px"><div class="show">${zig(PO.ready,'','Ziggy leads the workout')}</div><div class="cap" aria-live="polite"><p class="big" id="wt"></p><p id="ws" style="font-size:19px;margin-top:6px"></p></div><div class="bar" id="wb" style="background:var(--panel)"><i style="width:0;background:var(--red)"></i></div><div class="row" style="justify-content:center;margin-top:16px"><button class="btn alt" data-a="wback">Back</button><button class="btn" data-a="wpause">${W.on?'Pause':'Play'}</button><button class="btn alt" data-a="wskip">Skip</button><button class="btn alt" data-a="wend">Stop</button></div></section></div>`;
+  return `<div class="w"><section style="padding-bottom:30px"><div class="duo"><div class="stage">${zig(PO.side,'','Ziggy doing a side kick')}</div><div><h2>Practice along with Ziggy</h2><p style="margin:10px 0 16px">He does each move and counts in Korean. You do it with him! Make sure you have room to kick.</p><div style="display:grid;gap:10px"><button class="btn" data-a="work" data-k="all">Full workout, about ${Math.round(plan('all').reduce((a,x)=>a+x.ms,0)/6e4)} minutes</button><button class="btn alt" data-a="work" data-k="kicks">Just the 3 kicks</button><button class="btn alt" data-a="work" data-k="form">Just the form</button></div>${S.worked?`<p style="margin-top:14px;font-weight:600">Workouts finished: ${S.worked}</p>`:''}</div></div></section></div>
+  ${vids().length&&!canEmbed()?'<div class="w"><p class="soft" style="padding-bottom:18px">The videos below open in YouTube. Ask a grown-up first.</p></div>':''}${Object.keys(TOPIC).map(c=>shelf(c,TOPIC[c])).join('')}`},
+home(){
+  const p=P(),c=pct(p),b=nowBelt(),ov=Object.values(c).reduce((a,x)=>a+x,0)/4,every=S.belts.every(x=>S.earned[id(x)]);
+  const nk=Object.keys(KICKS).filter(k=>kDone(p,k)).length,np=Object.keys(p.form).filter(i=>p.form[i]&&+i<nParts()).length;
+  return `<div class="hero"><div class="w"><div><h1>${esc(S.name)}'s Taekwondo</h1><p>${every?'You earned every belt! Ziggy bows to you.':ov>=1?'All missions done! Ziggy says you are ready for your '+esc(b.toLowerCase())+' belt.':''+(wearing()?'I am training to be a taekwondo master! Finish missions and we will both learn new moves. Tap me!':'I want to be a taekwondo master someday! First we need our '+esc(b.toLowerCase())+' belts. Let us earn them together!')}</p>
+  <div class="goal"><div class="row"><span>${every?'All belts earned':'Working on: '+esc(b.toLowerCase())+' belt'}</span><span>${Math.round(ov*100)}%</span></div>${bar(ov,'Progress to next belt')}<div style="margin-top:12px"><button class="btn" data-a="go" data-v="belts">My belts</button></div></div></div>
+  <div class="mat"><button data-a="hello" aria-label="Tap Ziggy to see a move">${zig(PO.ready,'',"Ziggy the robot in his taekwondo uniform")}</button></div></div></div>
+  <div class="w"><section><h2>Practice time</h2><div class="tiles"><button class="tile t5" data-a="go" data-v="watch"><span><h3>Practice videos</h3><p>Do a workout along with Ziggy, or watch real kids and teachers.</p><b>${S.worked?'Workouts finished: '+S.worked:'Tap to start'}</b></span>${zig(PO.side,'','')}</button></div></section><section><h2>4 missions</h2><div class="tiles">
+  <button class="tile t1" data-a="go" data-v="count"><span><h3>Count to 10</h3><p>Hana, dul, set...</p>${bar(c.count,'Counting')}</span><span class="pic" lang="ko">하나<br>둘 셋</span></button>
+  <button class="tile t2" data-a="go" data-v="kicks"><span><h3>3 kicks</h3><p>${nk} of 3 finished</p>${bar(c.kicks,'Kicks')}</span>${zig(PO.front,'','')}</button>
+  <button class="tile t3" data-a="go" data-v="form"><span><h3>${esc(S.formName)}</h3><p>${np} of ${nParts()} parts learned</p>${bar(c.form,'Form')}</span>${zig(PO.low('left'),'','')}</button>
+  <button class="tile t4" data-a="go" data-v="service"><span><h3>Self-discipline</h3><p>${p.service.length} of ${GOAL} community service acts</p>${bar(c.service,'Service')}</span>${plank(Math.min(GOAL,p.service.length+1),c.service>=1)}</button></div></section>
+  <section><h2>Ziggy's moves</h2><div class="moves">${Object.keys(M).filter(k=>M[k].how).map(k=>{const o=open(k);return `<button class="move ${o?'':'no'}" data-a="${o?'show':'locked'}" data-m="${k}">${zig(M[k].still,'',M[k].n)}${M[k].n}<small>${o?'Tap to watch':M[k].how}</small></button>`}).join('')}</div></section>
+  <details id="gu"><summary>For grown-ups</summary>
+  <p class="soft" style="margin-top:8px">Schools teach these a little differently. Match the form and belt order to your school's sheet, and let the instructor have the last word.</p>
+  <label for="f1">Child's name</label><input type="text" id="f1" value="${esc(S.name)}">
+  <label for="f2">Name of the form</label><input type="text" id="f2" value="${esc(S.formName)}">
+  <label for="f3">Moves in the form, one per line</label><p class="soft">Write "turn left 90" or "step forward", then the side and the move. Add "kihap" for a yell. Ziggy and the floor map follow what you type.</p><textarea id="f3" rows="8">${esc(S.form)}</textarea>
+  <label for="f4">Belts in order, one per line</label><p class="soft">For a striped belt, write both colors, like "Red black".</p><textarea id="f4" rows="6">${esc(S.belts.join('\n'))}</textarea>
+  <label for="f5">Practice videos, one per line</label><p class="soft">Topic, title and YouTube link, with | between them. Topics: class, kicks, form, count. Please watch each one before he does, and add your own school's videos if they have some.</p><textarea id="f5" rows="6">${esc(S.vids)}</textarea>
+  <div class="row" style="margin-top:14px"><button class="btn" data-a="settings">Save</button><button class="btn alt" data-a="wipe">Start this belt's missions over</button><span id="saved" class="soft" role="status"></span></div></details></div>`},
+belts(){
+  const b=nowBelt(),last=[...S.belts].reverse().find(x=>S.earned[id(x)]);
+  return `<div class="w"><section><h2>Check off each belt you earn</h2><div class="belts">${S.belts.map((x,i)=>{const e=S.earned[id(x)],now=!e&&x===b;return `<div class="belt ${now?'now':''}">${beltPic(x)}<div><h3>${esc(x)} belt</h3><span class="soft">${e?'Earned '+esc(day(e)):now?'Working on it now':'Coming up'}</span></div><button class="chk ${e?'on':''}" data-a="belt" data-i="${i}" ${e?(x===last?'':'disabled'):now?'':'disabled'} aria-label="${e?'Undo '+esc(x)+' belt':'Check off '+esc(x)+' belt'}">${e?tick:''}</button></div>`}).join('')}</div><p class="soft" style="margin:14px 0 30px">When you earn a belt, the 4 missions start fresh for the next one. Ziggy keeps every move he has learned.</p></section></div>`},
+count(){
+  if(game){const g=game;return `<div class="w"><section class="duo" style="padding-bottom:18px"><div class="stage">${zig(PO.ready)}</div><div><h2>${g.n<10?'Tap number '+(g.n+1):'You did it!'}</h2><p style="margin:8px 0 14px">Say each one out loud as you tap it.</p><button class="btn alt" data-a="learn">Back to learning</button></div></section><div class="nums" style="padding-bottom:30px">${g.o.map(i=>`<button class="num ${i<g.n?'done':''}" data-a="pick" data-i="${i}" ${i<g.n?'disabled':''}><b>${NUM[i][1]}</b><span lang="ko">${NUM[i][0]}</span>${i<g.n?`<div class="big">${i+1}</div>`:''}</button>`).join('')}</div></div>`}
+  return `<div class="w"><section><div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>Tap a number to hear it</h2>${P().count?'<b>Mission done!</b>':''}</div><div class="nums">${NUM.map((n,i)=>`<button class="num" data-a="hear" data-i="${i}"><div class="big">${i+1}</div><b>${n[1]}</b><span>say "${n[2]}"</span><br><span lang="ko">${n[0]}</span></button>`).join('')}</div><div class="row" style="margin:20px 0 34px"><button class="btn" data-a="all">Hear all 10</button><button class="btn" style="background:var(--red);color:#fff" data-a="game">Play: put them in order</button></div></section></div>${shelf('count','Watch and count along')}`},
+kicks(){
+  const k=KICKS[kickNow],p=P().kicks[kickNow];
+  return `<div class="w"><section style="padding-bottom:34px"><div class="tabs">${Object.keys(KICKS).map(x=>`<button class="tab ${x===kickNow?'on':''}" data-a="kick" data-k="${x}" aria-pressed="${x===kickNow}">${KICKS[x].n}${kDone(P(),x)?' ✓':''}</button>`).join('')}</div>
+  <div class="duo"><div><div class="stage">${zig(PO.ready,'','Ziggy shows a '+k.n)}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn alt" data-a="demo">Watch Ziggy slowly</button></div></div>
+  <div><h2>${k.n}</h2><p class="soft">${k.k} <span lang="ko">${k.h}</span></p><ol class="how">${k.how.map(h=>`<li>${h}</li>`).join('')}</ol><p style="margin-bottom:10px;font-weight:600">Do a real kick, then tap that leg.</p><div class="legs">${['Left','Right'].map((l,i)=>`<button class="leg ${p[i]>=GOAL?'full':''}" data-a="rep" data-i="${i}">${l} leg<span class="big">${Math.min(p[i],GOAL)}/${GOAL}</span><span>${p[i]?NUM[(p[i]-1)%10][1]+'!':'Go!'}</span></button>`).join('')}</div></div></div></section></div>${shelf('kicks','Watch and kick along')}`},
+form(){
+  const st=steps();if(!st.length)return '<div class="w"><section><p>No moves yet. A grown-up can add them on the Home screen.</p></section></div>';
+  step=Math.min(step,st.length-1);const s=st[step],n=nParts();
+  return `<div class="w"><section><p style="margin-bottom:14px"><b>Il</b> means "one". This is form number one. Start and end in ready stance.</p><div class="duo"><div class="stage">${zig(PO.ready,'','Ziggy shows '+esc(s.name))}</div><div><p class="soft">Move ${step+1} of ${st.length}</p><h2 aria-live="polite">${esc(s.name)}</h2><p style="margin:6px 0 4px;font-size:19px">${esc(s.move)}</p><p class="soft">${KO[s.pose]}</p>${s.kihap?'<p class="big" style="font-size:30px;color:var(--red);margin-top:4px">KIHAP! (big yell)</p>':''}<div class="row" style="margin:14px 0"><button class="btn alt" data-a="prev" ${step?'':'disabled'}>Back</button><button class="btn" data-a="next" ${step<st.length-1?'':'disabled'}>Next move</button><button class="btn alt" data-a="auto">${auto?'Stop':'Play it all'}</button></div>${floor(st,step)}<p class="soft" style="font-size:15px;text-align:center;margin-top:6px">The gold foot moves. The arrow shows which way you face.</p></div></div></section>
+  <section style="padding-bottom:34px"><h2>Check off what you know by heart</h2><div class="parts">${Array.from({length:n},(_,i)=>{const on=P().form[i],a=i*4+1,b=Math.min(st.length,i*4+4);return `<div class="part"><button class="chk ${on?'on':''}" data-a="part" data-i="${i}" aria-pressed="${!!on}" aria-label="I know moves ${a} to ${b}">${on?tick:''}</button><div style="flex:1"><h3>Moves ${a} to ${b}</h3></div><button class="btn alt" data-a="jump" data-i="${i*4}">Practice</button></div>`}).join('')}</div></section></div>${shelf('form','Watch and follow along')}`},
+service(){
+  const s=P().service;
+  return `<div class="w"><section style="padding-bottom:34px"><h2>Show self-discipline, break a board</h2><p style="margin:-6px 0 16px">Self-discipline means doing the right thing, even when it is hard and nobody makes you. Do 10 acts of community service that show it.</p><div class="boards">${Array.from({length:GOAL},(_,i)=>plank(i+1,i<s.length)).join('')}</div><label for="deed" style="font-weight:600">How did you show self-discipline?</label><div class="row" style="margin:8px 0 12px;flex-wrap:nowrap"><input type="text" id="deed" maxlength="140" autocomplete="off" value="${esc(draft)}"><button class="btn" data-a="add" style="white-space:nowrap;flex:none">Break it!</button></div><p class="soft" style="margin-bottom:8px">Need an idea? Go do one, then tap it.</p><div class="row">${IDEAS.map(i=>`<button class="chip" data-a="idea">${i}</button>`).join('')}</div>${s.length?`<h3 style="margin:26px 0 4px">What I did</h3><ul class="log">${s.map((x,i)=>`<li><b>${i+1}</b><span>${esc(x.text)}<br><span class="soft" style="font-size:15px">${esc(day(x.date))}</span></span><button data-a="undo" data-id="${esc(x.id)}">Remove</button></li>`).join('')}</ul>`:''}</section></div>`}
+};
+function paint(stay){
+  const y=scrollY;$('#top').hidden=V==='home';$('#ttl').textContent=V==='form'?S.formName:TT[V];
+  app.innerHTML=G[V]();scrollTo(0,stay?y:0);
+  if(V==='home')live('.mat svg',PO.ready,stay?null:M.bow.q);
+  if(V==='count'&&game)live('.stage svg',PO.ready);
+  if(V==='watch'&&W)wGo();
+  if(V==='kicks')live('.stage svg',PO.ready,stay?null:M[kickNow].q);
+  if(V==='form'&&steps().length)showStep();
+}
+/* a change from another device: don't wipe what someone is typing */
+const repaint=()=>{const a=document.activeElement;if(/INPUT|TEXTAREA/.test(a?.tagName)||$('#gu')?.open||auto||game||W||!$('#pop').hidden)return;paint(true)};
+/* going left on the map, Ziggy faces left, and his near side is then his left side */
+const west=s=>((s.h%360)+360)%360===270, face=(svg,f)=>{svg.style.transform=f?'scaleX(-1)':''};
+function moveQ(s){const sd=west(s)?(s.side==='left'?'right':'left'):s.side,to=s.pose==='kick'?PO.front:PO[s.pose](sd),wind=s.pose==='kick'?PO.cham:s.pose==='low'?PO.lowUp(sd):w(to,{L:hip,R:hip});return[[wind,260],[to,170],[to,60]]}
+function showStep(){const s=steps()[step],svg=$('.stage svg');if(!svg)return;face(svg,west(s));svg._p=PO.ready;play(svg,moveQ(s))}
+
+/* ---------- follow-along workout ---------- */
+let W=null,wT=0;
+function plan(kind){
+  const o=[],say1=(t,s,q,ms,x)=>o.push({t,s,q,ms,...x}),rest=(t,s)=>say1(t,s,[[PO.ready,300]],4500);
+  say1('Bow to start','Stand tall. Hands at your sides.',M.bow.q,4500);
+  if(kind==='all'){
+    rest('Warm up!','10 star jumps with me.');
+    for(let i=0;i<10;i++)say1(NUM[i][1]+'!','Star jump '+(i+1)+' of 10',[[PO.crouch,180],[PO.yayUp,260],[PO.crouch,200],[PO.ready,160]],1300,{i});
+    rest('Punches','Front stance. Fists tight, 10 punches.');
+    for(let i=0;i<10;i++){const a=PO.punch('left');say1(NUM[i][1]+'!','Punch '+(i+1)+' of 10',[[w(a,arm(i%2?'left':'right',[88,88])),150]],1300,{i})}
+  }
+  if(kind!=='form')for(const k in KICKS)for(const l of[0,1]){
+    rest(KICKS[k].n+'s',(l?'Now the right leg. ':'Left leg first. ')+KICKS[k].how[0]);
+    for(let i=0;i<10;i++)say1(NUM[i][1]+'!',(l?'Right':'Left')+' leg '+KICKS[k].n.toLowerCase()+' '+(i+1)+' of 10',M[k].q.map(([a,m])=>[a,m*1.2]),2300,{i,f:!l})}
+  if(kind!=='kicks'){rest(S.formName,'Ready stance. Follow my moves.');
+    steps().forEach((s,i)=>say1(s.name+(s.kihap?'. KIHAP!':''),(i+1)+' of '+steps().length+': '+s.move,moveQ(s),3400,{f:west(s)}))}
+  rest('Shake it out','Take 3 slow, deep breaths.');
+  say1('Bow to finish','Great practice!',M.bow.q,4500);
+  return o;
+}
+function wGo(){
+  clearTimeout(wT);if(!W||V!=='watch')return;
+  if(W.n>=W.o.length){W=null;change(()=>{S.worked=(S.worked||0)+1},'round','Workout done!','That is workout number '+((S.worked||0)+1)+'. Get a drink of water, champ!');return}
+  const x=W.o[W.n],svg=$('.show svg');$('#wt').textContent=x.t;$('#ws').textContent=x.s;$('#wb i').style.width=W.n/W.o.length*100+'%';
+  face(svg,x.f);if(x.i>=0)say(x.i);play(svg,x.q);
+  if(W.on)wT=setTimeout(()=>{if(W){W.n++;wGo()}},x.ms);
+}
+const stop=()=>{clearInterval(auto);auto=0;clearTimeout(wT);W=null};
+const go=v=>{stop();game=null;V=G[v]?v:'home';const h=V==='home'?'':'#'+V;if(location.hash!==h)location.hash=V;paint()};
+addEventListener('hashchange',()=>{const v=location.hash.slice(1)||'home';if(G[v]&&v!==V)go(v)});
+const slow=q=>q.map(([a,m])=>[a,m*2.6]);
+let allT=0;
+
+const A={
+ work(d){W={o:plan(d.k),n:0,on:true};paint()},
+ wpause(d,e){W.on=!W.on;e.textContent=W.on?'Pause':'Play';W.on?wGo():clearTimeout(wT)},
+ wskip(){W.n++;wGo()},wback(){W.n=Math.max(0,W.n-1);wGo()},wend(){stop();paint()},
+ did(d){const p=P();change(()=>{p.seen[d.y]=(p.seen[d.y]||0)+1},'front','Nice practice!','Ziggy saw you working hard.')},
+ yt(d){back=document.activeElement;const p=$('#pop');p.innerHTML=`<div class="pc" style="width:min(900px,100%)"><iframe class="yt" src="https://www.youtube-nocookie.com/embed/${d.y}?rel=0&playsinline=1&autoplay=1" title="${esc(d.n)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe><div class="tx"><h2 id="pt" style="font-size:24px">${esc(d.n)}</h2><div class="row" style="margin-top:12px"><button class="btn" data-a="close">Done</button></div></div></div>`;p.hidden=false;$('#pop .btn').focus()},
+ go:d=>go(d.v),close:shut,
+ again:d=>{play($('#pop svg'),M[d.m].q)},
+ hello(){const k=Object.keys(M).filter(k=>M[k].how&&open(k));A.hello.i=((A.hello.i??-1)+1)%k.length;play($('.mat svg'),M[k[A.hello.i]].q)},
+ show:d=>reward(d.m,M[d.m].n+'!','Can you do it too?'),
+ locked:(d,e)=>{const s=$('small',e);s.textContent='To unlock: '+M[d.m].how},
+ belt(d){const b=S.belts[d.i],k=id(b);
+  if(S.earned[k])return ask('Undo the '+b.toLowerCase()+' belt?','Your missions for this belt will come back.','Yes, undo',()=>{delete S.earned[k];save();paint(true)});
+  ask('Did you earn your '+b.toLowerCase()+' belt?','Check it off after your instructor gives it to you.','Yes, I earned it!',()=>{P();S.earned[k]=today();save();paint(true);reward('flip',b+' belt!','Ziggy got his '+b.toLowerCase()+' belt too. One step closer to master. Way to go, '+S.name+'!')})},
+ hear(d,e){say(+d.i);document.querySelectorAll('.num.hit').forEach(n=>n.classList.remove('hit'));e.classList.add('hit')},
+ all(){let i=0;clearInterval(allT);const f=()=>{const e=document.querySelector(`[data-a=hear][data-i="${i}"]`);if(i>9||!e)return clearInterval(allT);A.hear({i},e);i++};f();allT=setInterval(f,1100)},
+ game(){clearInterval(allT);const o=NUM.map((_,i)=>i);for(let i=9;i;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}game={o,n:0,miss:0};paint()},
+ learn(){game=null;paint()},
+ pick(d,e){const i=+d.i;if(i!==game.n){game.miss++;e.classList.remove('no');void e.offsetWidth;e.classList.add('no');const c=document.querySelector(`[data-a=pick][data-i="${game.n}"]`);if(c&&(game.t=(game.t||0)+1)>1)c.classList.add('hit');return}
+  game.t=0;say(i);game.n++;const p0=$('.stage svg')._p;
+  if(game.n<10){paint(true);const s=$('.stage svg');s._p=p0;play(s,[[PO.punch(i%2?'left':'right'),130],[PO.punch(i%2?'left':'right'),220],[PO.ready,220]]);return}
+  const m=game.miss;game=null;
+  if(m<=2)change(()=>{P().count=true},'combo','All 10 in order!','Now say all 10 to someone at home without looking.');
+  else{paint(true);reward('combo','You got to 10!','Ziggy counted '+m+' mix-ups. Play again with 2 or fewer to finish the mission.')}},
+ kick(d){kickNow=d.k;paint(true);play($('.stage svg'),M[kickNow].q)},
+ demo(){play($('.stage svg'),slow(M[kickNow].q))},
+ rep(d){const p=P().kicks[kickNow],i=+d.i;if(p[i]>=GOAL){play($('.stage svg'),M[kickNow].q);return}
+  say(p[i]);const was=kDone(P(),kickNow);
+  change(()=>{p[i]++},null);
+  if($('#pop').hidden){if(!was&&kDone(P(),kickNow))reward(kickNow,KICKS[kickNow].n+'s done!','10 on each leg. Strong work!');else play($('.stage svg'),M[kickNow].q)}
+  $(`[data-a=rep][data-i="${i}"]`)?.focus({preventScroll:true})},
+ prev(){stop();step--;paint(true)},next(){stop();step++;paint(true)},
+ jump(d){stop();step=+d.i;paint()},
+ auto(){if(auto){stop();paint(true);return}step=0;auto=setInterval(()=>{if(V!=='form'||step>=steps().length-1){stop();V==='form'&&paint(true);return}step++;paint(true)},1900);paint(true)},
+ part(d){stop();const p=P(),i=d.i;if(p.form[i]){delete p.form[i];save();paint(true);return}
+  change(()=>{p.form[i]=true},'combo','Part '+(+i+1)+' learned!','You know it by heart. Ziggy is impressed!')},
+ idea(d,e){draft=e.textContent;$('#deed').value=draft;$('#deed').focus()},
+ add(){const t=$('#deed').value.trim();if(!t){$('#deed').focus();return}draft='';
+  change(()=>{P().service.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:t,date:today()})},'board','Board broken!','That took self-discipline! That is '+(P().service.length+1)+' of '+GOAL+'.')},
+ undo(d){const p=P();p.service=p.service.filter(x=>x.id!==d.id);save();paint(true)},
+ settings(){const v=i=>$('#f'+i).value.trim();S.name=v(1)||'Sam';S.formName=v(2)||'Kibon Il Jang';S.form=v(3)||FORM;S.vids=$('#f5').value.trim();const b=[...new Map(v(4).split('\n').map(x=>x.replace(/\s+belt\s*$/i,'').trim()).filter(Boolean).map(x=>[id(x),x])).values()];if(b.length)S.belts=b;step=0;save();paint(true);$('#gu').open=true;$('#saved').textContent='Saved'},
+ wipe(){ask('Start over?','This clears counting, kicks, the form and self-discipline for the '+nowBelt().toLowerCase()+' belt. It cannot be undone.','Yes, clear them',()=>{S.prog[id(nowBelt())]=blank();save();paint(true)})}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset,b)});
+document.addEventListener('input',e=>{if(e.target.id==='deed')draft=e.target.value});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='deed')A.add();
+  if(!$('#pop').hidden){if(e.key==='Escape')shut();
+    if(e.key==='Tab'){const f=[...document.querySelectorAll('#pop button')],i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length]?.focus()}}});
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({V,kickNow,step,draft,gu:$('#gu')?.open?[1,2,3,4,5].map(i=>$('#f'+i).value):null}));
+const start=d=>{const h=location.hash.slice(1);if(G[h])V=h;if(d?.V){V=d.V;kickNow=d.kickNow;step=d.step;draft=d.draft}paint();
+  if(d?.gu&&$('#gu')){$('#gu').open=true;d.gu.forEach((x,i)=>$('#f'+(i+1)).value=x)}connect()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "Taekwondo with Ziggy",
+  "short_name": "Taekwondo",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b4fae",
+  "theme_color": "#1b4fae",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

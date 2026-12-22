@@ -322,7 +322,7 @@ const KO={up:'eolgul bakkat makgi',horse:'juchum seogi',ready:'junbi seogi',low:
 
 /* ---------- Ziggy: a robot made of joints ----------
    Angles: 0 points down, 90 points forward, 180 points up. */
-const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1,pl:0,pk:0,tn:0,rh:0,rg:-.5,fa:0,lk:.6,kh:0,ar:[1,1],kl:1,kf:0,bk:0,lo:0};
+const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1,pl:0,pk:0,tn:0,rh:0,rg:-.5,fa:0,lk:.6,kh:0,ar:[1,1],kl:1,kf:0,bk:0,lo:0,ey:0};
 let SK=null; /* colors for another robot, such as the coach */
 const pose=o=>({...base,...o});
 const hip=[-58,62];
@@ -341,7 +341,7 @@ const PO={
  att:pose({L:[10,4],R:[-10,-4],l:[4,2],k:[-4,-2],pl:.5,pk:.5,tn:1,fa:1,lk:0}),par:pose({L:[16,-52],R:[-16,52],l:[14,3],k:[-14,-3],pl:.5,pk:.5,tn:1,fa:1,lk:0}),moa:pose({L:[16,-52],R:[-16,52],l:[-2,-2],k:[2,2],pl:.5,pk:.5,tn:1,fa:1,lk:0}),
  walk:pose({L:hip,R:hip,l:[22,10],k:[-16,-20]}),apk:pose({L:hip,R:hip,l:[56,0],k:[-36,-36]}),dwk:pose({L:[52,140],R:[20,95],l:[60,18],k:[22,-50],t:-3}),beom:pose({L:[52,140],R:[20,95],l:[42,-6],k:[30,-36],lf:138}),
  /* blocks from horse stance, facing us. d is his own arm: his left is on our right */
- blk:(k,d)=>{const E={low:[34,38],mid:[84,177],chest:[12,-160],high:[160,-118],out:[52,172],knife:[60,158]}[k],H=[46,-34],n=a=>a.map(v=>-v),b=PO.horse;const rr={high:1.7,mid:1.2}[k]||1;return pose({...b,ar:d==='left'?[rr,1]:[1,rr],kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
+ blk:(k,d)=>{const E={low:[34,38],mid:[84,-183],chest:[12,-160],high:[160,-118],out:[52,172],knife:[60,158]}[k],H=[46,-34],n=a=>a.map(v=>-v),b=PO.horse;const rr={high:1.7,mid:1.2}[k]||1;return pose({...b,ar:d==='left'?[rr,1]:[1,rr],kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
  /* loaded, the way Sam's class does it: arms cross, one fist at the opposite ear and the other by the opposite armpit.
     Low block: the blocking fist is the one at the ear. High and head block: the blocking fist is the one by the armpit. */
  bup:(k,d)=>{const ear=[-98,-157],hp=[-8,-119],up=k!=='low',E=up?hp:ear,H=up?ear:hp,rE=up?1.15:1.32,rH=up?1.32:1.15,n=a=>a.map(v=>-v),b=PO.horse,L=d==='left';return pose({...b,ar:L?[rE,rH]:[rH,rE],lo:L===up?0:1,kh:k==='knife'?1:0,L:L?E:H,R:L?n(H):n(E),lk:L?.25:-.25})},
@@ -360,7 +360,7 @@ const PO={
  sturn:pose({lk:1,L:[40,140],R:[25,130],l:[70,-20],k:[0,0],t:-10,pk:.5,tn:.55,pl:.2,hd:8}),
  scham:pose({lk:1,L:[50,150],R:[30,150],l:[122,30],k:[2,-2],t:-30,pk:.85,tn:1,pl:.5,hd:24}),
  side:pose({lk:1,L:[78,96],R:[62,168],l:[97,97],k:[6,-7],t:-60,pk:1,tn:1,pl:.5,hd:36,lf:92}),
- bow:pose({lk:.3,t:52,hd:12,L:[6,6],R:[0,0],l:[-3,-3],k:[3,3]}),stand:pose({L:[6,6],R:[-4,-4],l:[-3,-3],k:[3,3]}),
+ bow:pose({lk:.3,t:46,hd:42,ey:1,L:[-34,-34],R:[-40,-40],l:[-3,-3],k:[3,3]}),stand:pose({L:[6,6],R:[-4,-4],l:[-3,-3],k:[3,3]}),
  crouch:pose({l:[45,-45],k:[60,-30],t:22,L:[-40,-20],R:[-60,-30]}),
  fly:pose({lk:1,j:48,t:-46,hd:27,L:[78,96],R:[62,168],l:[95,95],k:[84,-64],tn:1,pl:.5,pk:1}),
  tuck:pose({j:46,t:28,L:[70,110],R:[70,110],l:[110,-25],k:[118,-15]}),
@@ -402,7 +402,7 @@ function draw(p,flap=0){
   const head=`<g transform="translate(${q(up(68,2))}) rotate(${(p.t*.55+p.hd).toFixed(1)}) scale(2) translate(-28 -32.5)">
    <path d="M29 0 L24.5 6 L28 6 L26 10 L31.5 4 L28 4 Z" fill="${G}" stroke="#8A6500" stroke-width=".8"/><path d="M28 7.5V10" stroke="${O}" stroke-width="2"/>
    <rect x="12" y="9" width="32" height="24" rx="9" fill="${V}" stroke="${O}" stroke-width="1.2"/>`+(p.bk>.5?'':`<g transform="translate(${(p.lk*4).toFixed(2)} 0)"><path d="M18 13.4Q21 11.2 24.5 12.2M31.5 12.2Q35 11.2 38 13.4" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/>
-   <circle cx="21.5" cy="18.5" r="4" fill="#fff"/><circle cx="34.5" cy="18.5" r="4" fill="#fff"/><circle cx="23" cy="19" r="1.9" fill="#1A1A2E"/><circle cx="35.4" cy="18.4" r="1.9" fill="#1A1A2E"/>
+   <circle cx="21.5" cy="18.5" r="4" fill="#fff"/><circle cx="34.5" cy="18.5" r="4" fill="#fff"/><circle cx="23" cy="${(19+p.ey*1.9).toFixed(2)}" r="1.9" fill="#1A1A2E"/><circle cx="35.4" cy="${(18.4+p.ey*2.3).toFixed(2)}" r="1.9" fill="#1A1A2E"/>
    <path d="M20 26Q28 33 36 26Z" fill="#fff" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/></g>`)+`</g>`;
   let board='';
   if(p.b>=0){const y=p.b,half=s=>`<g transform="translate(${112+y*(s>0?16:8)} ${166+s*(23+y*26)}) rotate(${s*y*38})"><path d="M-6-22H6V22H-6Z" fill="#e0ac6b" stroke="#7a4a25" stroke-width="2.5"/><path d="M-1-14V14" stroke="#b97f3f" stroke-width="2"/></g>`;board=half(-1)+half(1)}
@@ -413,7 +413,7 @@ const w=(o,x)=>({...o,...x});
 const kick=(a,b,m=1)=>[[PO.ready,120*m],[a,230*m],[b,130*m],[b,330*m],[a,170*m],[PO.ready,230*m]];
 const bump=(k,n)=>[[PO.ready,120],[w(PO.crouch),220]].concat(k,n||[[PO.crouch,140],[PO.ready,260]]);
 const M={
- bow:{n:'Bow',how:'Yours from the start',ok:()=>1,still:PO.bow,q:[[PO.stand,250],[PO.bow,450],[PO.bow,500],[PO.stand,400],[PO.ready,250]]},
+ bow:{n:'Bow',how:'Yours from the start',ok:()=>1,still:PO.bow,q:[[PO.stand,250],[PO.bow,550],[PO.bow,750],[PO.stand,550],[PO.ready,250]]},
  horse:{n:'Horse stance',how:'Yours from the start',ok:()=>1,still:PO.horse,q:[[PO.ready,120],[PO.horse,420],[PO.horse,1300],[PO.ready,320]]},
  blocks:{n:'Triple block',how:'10 of each block, each arm',ok:p=>Object.keys(BLOCKS).every(k=>p.blocks[k][0]>=GOAL&&p.blocks[k][1]>=GOAL),still:PO.blk('high','left'),q:[[PO.ready,80],[PO.hw,260],...[['low','left'],['mid','right'],['high','left']].flatMap(([k,d])=>[[PO.bup(k,d),340],[PO.bup(k,d),280],[PO.blk(k,d),200],[PO.blk(k,d),750]]),[PO.hw,240],[PO.ready,300]]},
  combo:{n:'Fast punches',how:'Count to 10 in Korean',ok:p=>p.count,still:PO.punch('right'),q:[[w(PO.ready,{x:-62}),200],...['left','right','left','right','left','right'].flatMap((d,i)=>[[w(PO.step(d),{x:-60+i*20}),105],[w(PO.punch(d),{x:-50+i*20}),105],[w(PO.punch(d),{x:-50+i*20}),i===5?420:70]]),[w(PO.ready,{x:46}),260],[PO.ready,380]]},
@@ -473,7 +473,7 @@ function poses(st){
 /* fists in his own space: right, up from the hips, forward */
 const HIP=q=>[q*28,8,9];   /* fist at the waist, right on the belt */
 const arms=(k,sd)=>{const q=sd==='left'?-1:1,A={low:[[q*20,3,36],HIP(-q)],punch:[[q*5,45,64],HIP(-q)],up:[[q*30,86,30],HIP(-q)],high:[[q*2,112,20],HIP(-q)],mid:[[q*4,54,38],HIP(-q)],kick:[[q*14,42,26],[-q*14,44,30]],ready:[[q*8,12,24],[-q*8,12,24]],horse:[[q*13,42,44],[-q*13,42,44]]}[k]||[HIP(q),HIP(-q)];return q<0?{l:A[0],r:A[1]}:{l:A[1],r:A[0]}};
-const wind=(k,sd)=>{const q=sd==='left'?-1:1,A={low:[[-q*36,84,8],[q*17,40,17]],punch:[HIP(q),[-q*8,44,48]],up:[[-q*17,40,17],[q*36,84,8]],high:[[-q*17,40,17],[q*36,84,8]],mid:[[q*36,62,4],[-q*5,44,42]],kick:[[q*14,42,26],[-q*14,44,30]],ready:[[q*9,30,24],[-q*9,30,24]],horse:[[q*10,14,26],[-q*10,14,26]]}[k]||[HIP(q),HIP(-q)];return q<0?{l:A[0],r:A[1]}:{l:A[1],r:A[0]}};
+const wind=(k,sd)=>{const q=sd==='left'?-1:1,A={low:[[-q*30,80,27],[q*15,44,29]],punch:[HIP(q),[-q*8,44,48]],up:[[-q*15,44,29],[q*30,80,27]],high:[[-q*15,44,29],[q*30,80,27]],mid:[[q*36,62,4],[-q*5,44,42]],kick:[[q*14,42,26],[-q*14,44,30]],ready:[[q*9,30,24],[-q*9,30,24]],horse:[[q*10,14,26],[-q*10,14,26]]}[k]||[HIP(q),HIP(-q)];return q<0?{l:A[0],r:A[1]}:{l:A[1],r:A[0]}};
 /* one moment between two poses, u from 0 to 1 */
 function at(a,b,u){
   /* a turn has 3 beats: look and load the fists, hold for a moment while his back or front is toward us
@@ -487,6 +487,7 @@ function at(a,b,u){
   const low=(a.low||0)+((b.low||0)-(a.low||0))*g,w=wind(b.k,b.sd),e=arms(b.k,b.sd),f=arms(a.k,a.sd),c=ez(u/(tn?.32:.5)),x=ez((u-(tn?.64:.52))/(tn?.24:.34));   /* the fist finishes as the foot lands */
  
   S.fl=mix(mix(f.l,w.l,c),e.l,x);S.fr=mix(mix(f.r,w.r,c),e.r,x);
+  if(b.k!=='punch'){const o=16*Math.sin(Math.PI*c)+14*Math.sin(Math.PI*x);S.fl[2]+=o;S.fr[2]+=o}   /* around the front of his body, never through it */
   const F=fwd(h),fl=dot(S.l,F),fr=dot(S.r,F),bias=a.f+(b.f-a.f)*g,mid=mix(S.l,S.r,.5),span=Math.abs(fl-fr);
   S.hip=add([mid[0],0,mid[2]],F,span*(bias-.5));
   const lim=(s,q)=>{const t=add(S.hip,rgt(h),q*11),d=Math.hypot(t[0]-S[s][0],t[2]-S[s][2]);return S[s][1]>30?99:S[s][1]+7+Math.sqrt(Math.max(300,87*87-d*d))};
@@ -540,7 +541,7 @@ function draw(cv,S,st,i,o={}){
     if(d<17*k0){const m=[(h[0]+t[0])/2,(h[1]+t[1])/2];tube([m[0],m[1]-9*k0],[m[0],m[1]+8*k0],8,8.5,V)}else tube(h,t,7.5,7.5,V);
     cloth(P(l.hj),P(l.kn),P(add(l.kn,sub(l.ft,l.kn),.86)),14,14,17,tint(l.t))}));
   /* arms */
-  const AR=['l','r'].map(s=>{const g=q1(s),sj=loc(g*24,58,0),fi=S['f'+s],[el,hd]=bend(sj,loc(...fi),32,34,add(add([0,-1,0],R,g*.55),F,-.5));return{sj:loc(g*22,60,0),el,hd,far:(far(sj)+far(el)+far(hd))/3-far(hip)}});
+  const AR=['l','r'].map(s=>{const g=q1(s),sj=loc(g*24,58,0),fi=S['f'+s],cx=Math.max(0,Math.min(1,.5-g*fi[0]/24)),[el,hd]=bend(sj,loc(...fi),32,34,add(add([0,-1,0],R,g*(.55-.4*cx)),F,-.5+1.3*cx));return{sj:loc(g*22,60,0),el,hd,cx,far:fi[2]>12&&g*fi[0]<16&&(cx>.5||face<-.2)?(face>0?-9:9):(far(sj)+far(el)+far(hd))/3-far(hip)}});
   const arm=a=>()=>{const s0=P(a.sj),e=P(a.el),h=P(a.hd),u=nrm(e,h),dv=[u[1],-u[0]],at=r=>[h[0]+dv[0]*r*k0,h[1]+dv[1]*r*k0],hem=[e[0]+(h[0]-e[0])*.52,e[1]+(h[1]-e[1])*.52],col=tint((a.far-4)/26);
     const sh=(e[0]-s0[0])*(h[0]-e[0])+(e[1]-s0[1])*(h[1]-e[1])<-.25*Math.hypot(e[0]-s0[0],e[1]-s0[1])*Math.hypot(h[0]-e[0],h[1]-e[1]);
     if(sh)tube(s0,e,12,12,col);tube(e,h,6,6,V);tube(at(-9),at(11),10,10,Au);
@@ -557,7 +558,7 @@ function draw(cv,S,st,i,o={}){
     if(wb){const l=bp(-.98,5),r=bp(.98,5),st=(ps,col,w)=>{c.beginPath();ps.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.strokeStyle=col;c.lineWidth=w*k0;c.lineCap='round';c.stroke()};
       st([l,r],O,15);st([l,r],c1,10);if(c2)st([l,r],c2,3.4);
       if(face>-.3){const n=P(loc(3,5,17)),t1=P(loc(-5,-20,20)),t2=P(loc(12,-19,20));for(const t of[t1,t2]){st([n,t],O,11.5);st([n,t],c1,7)}c.beginPath();c.arc(n[0],n[1],7*k0,0,7);c.fillStyle=c1;c.fill();c.strokeStyle=O;c.lineWidth=2.5*k0;c.stroke()}}});
-  AR.filter(a=>a.far>2&&far(a.hd)<far(hip)+3).forEach(a=>B.push(()=>{const e=P(a.el),h=P(a.hd),u=nrm(e,h),dv=[u[1],-u[0]],at=r=>[h[0]+dv[0]*r*k0,h[1]+dv[1]*r*k0];tube(at(-9),at(11),10,10,Au)}));
+  AR.filter(a=>a.far>2&&a.cx<.5&&far(a.hd)<far(hip)+3).forEach(a=>B.push(()=>{const e=P(a.el),h=P(a.hd),u=nrm(e,h),dv=[u[1],-u[0]],at=r=>[h[0]+dv[0]*r*k0,h[1]+dv[1]*r*k0];tube(at(-9),at(11),10,10,Au)}));
   const nearArms=AR.filter(a=>a.far<=2).sort((x,y)=>y.far-x.far);
   const Fh=fwd(S.look),Rh=rgt(S.look),T=66,hc=add(loc(0,T+24,2),Fh,S.lead),pw=(a,n)=>Math.pow(Math.abs(a),n);
   /* a rounded head: every spot on it is given by an angle around (0 is his nose) and an angle up */
@@ -647,7 +648,7 @@ function floor(st,i){
 }
 
 /* ---------- screens ---------- */
-let quiet=false,V='home',camFront=false,slowMo=false,kickNow='round',step=-1,game=null,draft='',auto=0,partOpen=0;
+let quiet=false,V='home',camFront=true,slowMo=false,kickNow='round',step=-1,game=null,draft='',auto=0,partOpen=0;
 const TT={home:'',count:'Count to 10',kicks:'Kicks',form:'',service:'Self-discipline',watch:'Practice videos',blocks:'Blocks',drills:'Kick drills',words:'Taekwondo words',belts:'My belts'};
 const app=$('#app');
 const bar=(x,l)=>`<div class="bar" role="progressbar" aria-label="${l}" aria-valuenow="${Math.round(x*100)}"><i style="width:${x*100}%"></i></div>`;
@@ -786,7 +787,7 @@ function wGo(){
   clearTimeout(wT);if(!W||V!=='watch')return;
   if(W.n>=W.o.length){W=null;change(()=>{S.worked=(S.worked||0)+1},'round','Workout done!','That is workout number '+((S.worked||0)+1)+'. Get a drink of water, champ!');return}
   const x=W.o[W.n],svg=$('.show svg');$('#wt').textContent=x.t;$('#ws').textContent=x.s;$('#wb i').style.width=W.n/W.o.length*100+'%';
-  $('#wz').hidden=!!x.form;$('#wc').hidden=!x.form;if(x.form)Z3.go($('#wc'),steps(),x.form);else{face(svg,x.f);if(x.i>=0)say(x.i);play(svg,x.q)}
+  $('#wz').hidden=!!x.form;$('#wc').hidden=!x.form;if(x.form)Z3.go($('#wc'),steps(),x.form,{front:camFront});else{face(svg,x.f);if(x.i>=0)say(x.i);play(svg,x.q)}
   if(W.on)wT=setTimeout(()=>{if(W){W.n++;wGo()}},x.ms);
 }
 const stop=()=>{clearTimeout(auto);auto=0;clearTimeout(wT);W=null};

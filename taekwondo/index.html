@@ -165,8 +165,11 @@ const HUE={white:'#ffffff',yellow:'#ffd92e',gold:'#f2b705',orange:'#f58220',gree
 
 const BLOCKS={
  low:{n:'Low block',k:'arae makgi',h:'아래막기',z:'Low',stops:'kicks to your belly or legs',how:['Load up: blocking fist by your opposite ear, other fist tight at your waist.','Sweep the blocking arm down across your body.','Stop just above your knee. Keep the other fist at your waist.']},
- mid:{n:'Middle block',k:'momtong makgi',h:'몸통막기',z:'Middle',stops:'punches to your chest',how:['Lift the blocking fist up beside your ear, elbow out.','Swing your forearm in toward the middle of your chest.','Stop in front of you, fist as high as your shoulder. Your other fist snaps to your waist.']},
- high:{n:'High block',k:'eolgul makgi',h:'얼굴막기',z:'High',stops:'hits to your head',how:['Start with the blocking fist low, by your other side.','Drive your forearm up in front of your face.','Stop one fist above your forehead, arm slanted. Your other fist snaps to your waist.']}};
+ mid:{n:'High block',k:'eolgul bakkat makgi',h:'얼굴 바깥막기',z:'High',stops:'punches to your face and shoulders',how:['Load up: blocking fist low by your opposite side, other arm crossed over it.','Swing the blocking arm up and out in front of you.','Stop with your fist as high as your eyes, elbow bent. Other fist at your waist.']},
+ high:{n:'Head block',k:'eolgul makgi',h:'얼굴막기',z:'Head',stops:'strikes coming down on your head',how:['Start with the blocking fist low, in front of your belt. Other fist at your waist.','Drive your forearm straight up past your face.','Stop with your forearm over your head, a little in front, slanted so a hit slides off.']}};
+const OI=[['out','right'],['in','right'],['out','left'],['in','left']];
+const LV=[['low','Low','below the hands'],['mid','Middle','between the hands'],['high','High','above the hands']];
+const SI=['right','left'].flatMap(l=>LV.map(v=>[v[0],l]));
 /* words: [group, english, korean, hangul, how to say it, what it means, pose] */
 const WG={stance:'Stances (seogi)',block:'Blocks (makgi)',hit:'Punches and strikes',kick:'Kicks (chagi)',call:'What the instructor calls out',more:'Good to know'};
 const WORDS=[
@@ -179,15 +182,18 @@ const WORDS=[
  ['stance','Horse stance','juchum seogi','주춤서기','joo-choom suh-gee','Feet wide, knees bent, back straight.',()=>PO.horse],
  ['stance','Tiger stance','beom seogi','범서기','bum suh-gee','Weight on your back leg. Only the ball of your front foot touches.',()=>PO.beom],
  ['block','Low block','arae makgi','아래막기','ah-reh mahk-gee','Stops low kicks.',()=>PO.blk('low','left')],
- ['block','Middle block','momtong makgi','몸통막기','mohm-tong mahk-gee','Stops hits to your chest.',()=>PO.blk('mid','left')],
+ ['block','High block','eolgul bakkat makgi','얼굴 바깥막기','ul-gool bah-kaht mahk-gee','Fist as high as your eyes, elbow bent.',()=>PO.blk('mid','left')],
+ ['block','Head block','eolgul makgi','얼굴막기','ul-gool mahk-gee','Forearm over your head, slanted. Some schools say high block.',()=>PO.blk('high','left')],
+ ['block','Middle block','momtong makgi','몸통막기','mohm-tong mahk-gee','In front of your chest.',()=>PO.blk('chest','left')],
  ['block','Outside block','bakkat makgi','바깥막기','bah-kaht mahk-gee','Your arm swings from the middle to the outside.',()=>PO.blk('out','left')],
- ['block','High block','eolgul makgi','얼굴막기','ul-gool mahk-gee','Stops hits to your head.',()=>PO.blk('high','left')],
  ['block','Knife hand block','sonnal makgi','손날막기','sohn-nahl mahk-gee','Open hand. Block with the pinky side.',()=>PO.blk('knife','left')],
  ['hit','Middle punch','momtong jireugi','몸통 지르기','mohm-tong jee-roo-gee','A punch to the chest.',()=>PO.punch('right')],
  ['hit','High punch','eolgul jireugi','얼굴 지르기','ul-gool jee-roo-gee','A punch at face height.',()=>w(PO.punch('right'),{R:[108,108]})],
  ['kick','Front kick','ap chagi','앞차기','ahp chah-gee','Hit with the ball of your foot.',()=>PO.front],
  ['kick','Roundhouse kick','dollyeo chagi','돌려차기','dohl-yuh chah-gee','Comes around from the side. Hit with the top of your foot.',()=>PO.round],
  ['kick','Side kick','yeop chagi','옆차기','yup chah-gee','Turn sideways. Hit with your heel.',()=>PO.side],
+ ['kick','Outside kick','bakkat chagi','바깥차기','bah-kaht chah-gee','Your foot swings from the middle to the outside.',()=>PO.oi(-118,-118,{kl:.95,kf:1,t:8})],
+ ['kick','Inside kick','an chagi','안차기','ahn chah-gee','Your foot swings from the outside in across the middle.',()=>PO.oi(-205,-205,{kl:.72,kf:1})],
  ['call','Attention!','charyeot','차렷','cha-ryut','Stand tall and still.',()=>PO.att],
  ['call','Bow','kyeongnye','경례','kyung-nyeh','Bow to show respect.',()=>PO.bow],
  ['call','Ready','junbi','준비','joon-bee','Get in ready stance.'],
@@ -221,7 +227,7 @@ const canEmbed=()=>/^https?:$/.test(location.protocol)&&!window.claude&&!/claude
 
 /* ---------- saved progress ---------- */
 const KEY='ziggy-tkd-v1';
-const fresh=()=>({name:'Sam',formName:'Kibon Il Jang',form:FORM,start:'horse',vids:VIDS,worked:0,words:0,blockBest:0,belts:['White','Yellow','Orange','Green','Blue','Purple','Brown','Red','Black'],earned:{},prog:{}});
+const fresh=()=>({name:'Sam',formName:'Kibon Il Jang',form:FORM,start:'horse',vids:VIDS,worked:0,words:0,blockBest:0,seqs:0,belts:['White','Yellow','Orange','Green','Blue','Purple','Brown','Red','Black'],earned:{},prog:{}});
 let S=fresh(),dirty=false,ref=null,ready=false,busy=false;
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j){S={...fresh(),...j.s};dirty=!!j.d}}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({s:S,d:dirty}))}catch(e){}};
@@ -235,9 +241,9 @@ async function push(){
 }
 /* join two copies without losing anything Sam did on either device */
 function join(a,b){
-  const o={...a,...b,worked:Math.max(a.worked||0,b.worked||0),words:Math.max(a.words||0,b.words||0),blockBest:Math.max(a.blockBest||0,b.blockBest||0),earned:{...a.earned,...b.earned},prog:{...a.prog}};
+  const o={...a,...b,worked:Math.max(a.worked||0,b.worked||0),words:Math.max(a.words||0,b.words||0),seqs:Math.max(a.seqs||0,b.seqs||0),blockBest:Math.max(a.blockBest||0,b.blockBest||0),earned:{...a.earned,...b.earned},prog:{...a.prog}};
   for(const k in b.prog){const x={...blank(),...a.prog[k]},y={...blank(),...b.prog[k]},z=o.prog[k]=blank();
-    z.count=x.count||y.count;z.form={...x.form,...y.form};z.seen={...x.seen,...y.seen};for(const q in BLOCKS)z.blocks[q]=[0,1].map(i=>Math.max(x.blocks[q][i],y.blocks[q][i]));
+    z.count=x.count||y.count;z.form={...x.form,...y.form};z.seen={...x.seen,...y.seen};z.oi=x.oi.map((v,i)=>Math.max(v,y.oi[i]));z.si=x.si.map((v,i)=>Math.max(v,y.si[i]));for(const q in BLOCKS)z.blocks[q]=[0,1].map(i=>Math.max(x.blocks[q][i],y.blocks[q][i]));
     for(const q in KICKS)z.kicks[q]=[0,1].map(i=>Math.max((x.kicks[q]||[0,0])[i],(y.kicks[q]||[0,0])[i]));
     z.service=[...x.service,...y.service.filter(s=>!x.service.some(t=>t.id===s.id))]}
   return o;
@@ -275,7 +281,7 @@ async function shareBelt(){
 addEventListener('online',shareBelt);
 
 /* ---------- progress sums ---------- */
-const blank=()=>({count:false,kicks:{round:[0,0],front:[0,0],side:[0,0]},form:{},service:[],seen:{},blocks:{low:[0,0],mid:[0,0],high:[0,0]}});
+const blank=()=>({count:false,kicks:{round:[0,0],front:[0,0],side:[0,0]},form:{},service:[],seen:{},blocks:{low:[0,0],mid:[0,0],high:[0,0]},oi:[0,0,0,0],si:[0,0,0,0,0,0]});
 const id=b=>b.toLowerCase().trim().replace(/\W+/g,'-');
 const nowBelt=()=>S.belts.find(b=>!S.earned[id(b)])||S.belts[S.belts.length-1];
 const wearing=()=>{let w=null;for(const b of S.belts)if(S.earned[id(b)])w=b;return w};
@@ -303,16 +309,17 @@ function parse(txt){
     if(side===front){F=[B[0]+d[0],B[1]+d[1]]}else{B=F;F=[F[0]+d[0],F[1]+d[1]]}
     front=side;
     const kihap=/kihap|ki yap|yell/.test(s),name=rest.replace(/,?\s*(with )?(kihap|ki yap|yell).*/,'').replace(/,\s*$/,'')||rest;
-    const pose=/low/.test(rest)?'low':/high|face|rising/.test(rest)?'high':/kick/.test(rest)?'kick':/block/.test(rest)?'mid':'punch';
+    const pose=/kick/.test(rest)?'kick':/block/.test(rest)?(/low/.test(rest)?'low':/head|face|rising/.test(rest)?'high':/high/.test(rest)?'up':'mid'):'punch';
     return{F,B,h,side,kihap,pose,deg,turn:m?m[1]:'',name:name[0].toUpperCase()+name.slice(1),
       move:m?'Look first! '+({90:'Quarter turn',180:'Half turn',270:'Big three-quarter turn'}[deg]||'Turn')+' to the '+m[1]:'Step forward'};
   });
 }
-const KO={horse:'juchum seogi',ready:'junbi seogi',low:'arae makgi',high:'eolgul makgi',mid:'momtong makgi',punch:'momtong jireugi',kick:'chagi'};
+const KO={up:'eolgul bakkat makgi',horse:'juchum seogi',ready:'junbi seogi',low:'arae makgi',high:'eolgul makgi',mid:'momtong makgi',punch:'momtong jireugi',kick:'chagi'};
 
 /* ---------- Ziggy: a robot made of joints ----------
    Angles: 0 points down, 90 points forward, 180 points up. */
-const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1,pl:0,pk:0,tn:0,rh:0,rg:-.5,fa:0,lk:.6,kh:0,ar:1};
+const base={t:0,j:0,r:0,sx:1,x:0,hd:0,L:[8,62],R:[-6,56],l:[-13,-13],k:[13,13],lf:90,rf:90,b:-1,pl:0,pk:0,tn:0,rh:0,rg:-.5,fa:0,lk:.6,kh:0,ar:[1,1],kl:1,kf:0};
+let SK=null; /* colors for another robot, such as the coach */
 const pose=o=>({...base,...o});
 const hip=[-58,62];
 const fs=s=>s==='left'?{l:[52,2],k:[-36,-36]}:{k:[52,2],l:[-36,-36]};
@@ -323,13 +330,16 @@ const PO={
  /* juchum seogi (horse stance): feet wide, knees bent, back straight, fists in front */
  horse:pose({l:[31,13],k:[-31,-13],L:[24,-128],R:[-24,128],pl:.5,pk:.5,tn:1,fa:1,hd:0,lk:0}),
  low:s=>pose({...fs(s),...arm(s,[34,34])}),lowUp:s=>pose({...fs(s),...arm(s,[60,170])}),
- punch:s=>pose({...fs(s),...arm(s,[88,88])}),high:s=>pose({...fs(s),...arm(s,[118,168])}),mid:s=>pose({...fs(s),...arm(s,[58,148])}),
+ punch:s=>pose({...fs(s),...arm(s,[88,88])}),high:s=>pose({...fs(s),...arm(s,[118,168])}),up:s=>pose({...fs(s),...arm(s,[80,172])}),mid:s=>pose({...fs(s),...arm(s,[58,148])}),
  /* stances, hands resting on the belt */
  att:pose({L:[10,4],R:[-10,-4],l:[4,2],k:[-4,-2],pl:.5,pk:.5,tn:1,fa:1,lk:0}),par:pose({L:[16,-52],R:[-16,52],l:[14,3],k:[-14,-3],pl:.5,pk:.5,tn:1,fa:1,lk:0}),moa:pose({L:[16,-52],R:[-16,52],l:[-2,-2],k:[2,2],pl:.5,pk:.5,tn:1,fa:1,lk:0}),
  walk:pose({L:hip,R:hip,l:[22,10],k:[-16,-20]}),apk:pose({L:hip,R:hip,l:[56,0],k:[-36,-36]}),dwk:pose({L:[52,140],R:[20,95],l:[60,18],k:[22,-50],t:-3}),beom:pose({L:[52,140],R:[20,95],l:[42,-6],k:[30,-36],lf:138}),
  /* blocks from horse stance, facing us. d is his own arm: his left is on our right */
- blk:(k,d)=>{const E={low:[34,38],mid:[12,-160],high:[156,-122],out:[52,172],knife:[60,158]}[k],H=[46,-34],n=a=>a.map(v=>-v),b=PO.horse;return pose({...b,ar:k==='high'?1.28:1,kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
- bup:(k,d)=>{const E={low:[-114,-158],mid:[96,176],high:[-22,-74],out:[-34,-150],knife:[-34,-150]}[k],H={low:[46,-34],mid:[12,-60],high:[14,-150],out:[14,-60],knife:[14,-60]}[k],n=a=>a.map(v=>-v),b=PO.horse;return pose({...b,ar:k==='low'?1.2:1,kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
+ blk:(k,d)=>{const E={low:[34,38],mid:[84,177],chest:[12,-160],high:[160,-118],out:[52,172],knife:[60,158]}[k],H=[46,-34],n=a=>a.map(v=>-v),b=PO.horse;const rr={high:1.7,mid:1.2}[k]||1;return pose({...b,ar:d==='left'?[rr,1]:[1,rr],kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
+ bup:(k,d)=>{const E={low:[-94,-161],mid:[-17,-72],chest:[96,176],high:[-6,-60],out:[-34,-150],knife:[-34,-150]}[k],H={low:[46,-34],mid:[-12,-126],chest:[12,-60],high:[46,-34],out:[14,-60],knife:[14,-60]}[k],n=a=>a.map(v=>-v),b=PO.horse;const rr=k==='low'?1.2:1;return pose({...b,ar:d==='left'?[rr,1]:[1,rr],kh:k==='knife'?1:0,L:d==='left'?E:H,R:d==='left'?n(H):n(E),lk:d==='left'?.25:-.25})},
+ /* out and in kicks, facing us: k is his right leg (on our left). His foot travels an arc in front of him. */
+ oi:(a,b,o={})=>pose({pl:.5,pk:.5,tn:1,fa:1,lk:0,L:[30,-150],R:[-30,150],l:[6,2],k:[a,b],...o}),
+ sideAt:v=>({low:pose({...PO.side,l:[57,57],t:-30,hd:18}),mid:PO.side,high:pose({...PO.side,l:[137,137],t:-84,hd:52})})[v],
  /* halfway through a step: feet pass each other, knees bent, fist loaded on the hip */
  step:s=>pose({l:[24,-22],k:[14,-26],t:4,...arm(s==='left'?'right':'left',[70,80]),[s==='left'?'L':'R']:hip}),
  cham:pose({...guard,k:[108,10],l:[2,-4],t:-4}),
@@ -352,9 +362,9 @@ const lerp=(a,b,u)=>{const o={};for(const k in a)o[k]=Array.isArray(a[k])?a[k].m
 const pt=(o,n,a)=>[o[0]+n*Math.sin(a*Math.PI/180),o[1]+n*Math.cos(a*Math.PI/180)];
 const beltHue=b=>{const f=[];for(const w of String(b).toLowerCase().split(/[^a-z]+/))if(HUE[w])f.push(HUE[w]);return f.length?f:['#8b8d98']};
 function draw(p,flap=0){
-  const O='#3E1D6E',V='#8A4FD8',G='#F2B705',wb=wearing(),[c1,c2]=beltHue(wb||'White');
+  const O='#3E1D6E',V=SK?SK.v:'#8A4FD8',G='#F2B705',wb=SK?SK.b:wearing(),[c1,c2]=beltHue(wb||'White');
   const tilt=p.t*Math.PI/180,hp=[1,-1].map(d=>[9*d*p.tn*Math.cos(tilt),9*d*p.tn*Math.sin(tilt)]);
-  const kn=[pt(hp[0],43,p.l[0]),pt(hp[1],43,p.k[0])],an=[pt(kn[0],42,p.l[1]),pt(kn[1],42,p.k[1])];
+  const kn=[pt(hp[0],43,p.l[0]),pt(hp[1],43*p.kl,p.k[0])],an=[pt(kn[0],42,p.l[1]),pt(kn[1],42*p.kl,p.k[1])];
   const whip=()=>{const e=pt(kn[0],42*p.rg,p.l[0]);e[1]+=24*(1-p.rg*p.rg);return e};
   if(p.rh)an[0]=[an[0][0]+(whip()[0]-an[0][0])*p.rh,an[0][1]+(whip()[1]-an[0][1])*p.rh];
   const hy=262-Math.max(an[0][1],an[1][1],kn[0][1],kn[1][1])-p.j;
@@ -373,8 +383,8 @@ function draw(p,flap=0){
   const leg=(i,th,f,c)=>{const g=Math.cos(Math.PI*(i?p.pk:p.pl)),h1=-9*g-9*(1-Math.abs(g)),h2=24*g+10*(1-Math.abs(g));const hem=[kn[i][0]+(an[i][0]-kn[i][0])*.86,kn[i][1]+(an[i][1]-kn[i][1])*.86];let f1=pt(an[i],h1,th[1]+f),f2=pt(an[i],h2,th[1]+f);
     if(!i&&p.rh){const g1=pt(an[0],-6*p.rg,p.l[0]),g2=pt(an[0],23*p.rg,p.l[0]);g2[1]+=13*(1-Math.abs(p.rg));f1=[f1[0]+(g1[0]-f1[0])*p.rh,f1[1]+(g1[1]-f1[1])*p.rh];f2=[f2[0]+(g2[0]-f2[0])*p.rh,f2[1]+(g2[1]-f2[1])*p.rh]}
     return box(f1,f2,7.5,V)+(!i&&p.rh>.05&&p.rg<.75?tube(kn[0],hem,14,16,c)+tube(hp[0],pt(kn[0],7,p.l[0]),14,14,c):cloth(hp[i],kn[i],hem,14,14,17,c))};
-  const armm=(a,c,s)=>{s=s*(1-p.tn)+(s>0?25:-22)*p.tn;const sh=up(55,s),e=pt(sh,31*p.ar,a[0]),h=pt(e,31*p.ar,a[1]);
-    const fold=Math.cos((a[0]-a[1])*Math.PI/180)<-.45;return (fold?tube(up(60,s),pt(e,7,a[0]),12,12,c):'')+box(pt(e,8,a[1]),pt(h,-6,a[1]),6,V)+(p.kh>.5?box(pt(h,-8,a[1]),pt(h,19,a[1]),5.5,G):box(pt(h,-9,a[1]),pt(h,11,a[1]),10,G))+(fold?tube(e,pt(e,15*p.ar,a[1]),12,14.5,c):cloth(up(60,s),e,pt(e,15*p.ar,a[1]),12,12,14.5,c))};
+  const armm=(a,c,s)=>{const rc=p.ar[s>0?0:1];s=s*(1-p.tn)+(s>0?25:-22)*p.tn;const sh=up(55,s),e=pt(sh,31*rc,a[0]),h=pt(e,31*rc,a[1]);
+    const fold=Math.cos((a[0]-a[1])*Math.PI/180)<-.45;return (fold?tube(up(60,s),pt(e,7,a[0]),12,12,c):'')+box(pt(e,8,a[1]),pt(h,-6,a[1]),6,V)+(p.kh>.5?box(pt(h,-8,a[1]),pt(h,19,a[1]),5.5,G):box(pt(h,-9,a[1]),pt(h,11,a[1]),10,G))+(fold?tube(e,pt(e,15*rc,a[1]),12,14.5,c):cloth(up(60,s),e,pt(e,15*rc,a[1]),12,12,14.5,c))};
   const far=v=>'#'+['dd','d5','f0'].map(h=>Math.round(parseInt(h,16)+(255-parseInt(h,16))*p.tn).toString(16)).join('');
   const body=shape([up(66,-24),up(66,24),up(4,24),up(-15,29),up(-15,-29),up(4,-24)],'#fff')+
     `<path d="M${q(up(65,-15))}L${q(up(6,12-8*p.tn))}M${q(up(65,18-3*p.tn))}L${q(up(32,1-3*p.tn))}" fill="none" stroke="${/black/i.test(wb||'')?'#1c1c22':'#b9aed6'}" stroke-width="6"/><path d="M${q(up(-15,14))}L${q(up(2,12))}" stroke="${O}" stroke-width="2.5"/>`; /* black collar once he is a black belt */
@@ -388,7 +398,7 @@ function draw(p,flap=0){
    <path d="M20 26Q28 33 36 26Z" fill="#fff" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/></g></g>`;
   let board='';
   if(p.b>=0){const y=p.b,half=s=>`<g transform="translate(${112+y*(s>0?16:8)} ${166+s*(23+y*26)}) rotate(${s*y*38})"><path d="M-6-22H6V22H-6Z" fill="#e0ac6b" stroke="#7a4a25" stroke-width="2.5"/><path d="M-1-14V14" stroke="#b97f3f" stroke-width="2"/></g>`;board=half(-1)+half(1)}
-  return `${board}<ellipse cx="${p.x}" cy="274" rx="${Math.max(24,58-p.j*.6)}" ry="7" fill="#000" opacity=".2"/><g transform="translate(${p.x.toFixed(1)} ${hy.toFixed(1)}) scale(${p.sx.toFixed(3)} 1) rotate(${p.r.toFixed(1)} 0 -20)">${p.fa>.5?'':armm(p.L,far(),4)}${leg(0,p.l,p.lf,far())}${leg(1,p.k,p.rf,'#fff')}${body}${bt}${head}${p.fa>.5?armm(p.L,far(),4):''}${armm(p.R,'#fff',-4)}</g>`;
+  return `${board}<ellipse cx="${p.x}" cy="274" rx="${Math.max(24,58-p.j*.6)}" ry="7" fill="#000" opacity=".2"/><g transform="translate(${p.x.toFixed(1)} ${hy.toFixed(1)}) scale(${p.sx.toFixed(3)} 1) rotate(${p.r.toFixed(1)} 0 -20)">${p.fa>.5?'':armm(p.L,far(),4)}${leg(0,p.l,p.lf,far())}${p.kf>.5?'':leg(1,p.k,p.rf,'#fff')}${body}${bt}${head}${p.fa>.5?armm(p.L,far(),4):''}${armm(p.R,'#fff',-4)}${p.kf>.5?leg(1,p.k,p.rf,'#fff'):''}</g>`;
 }
 const zig=(p,cls='',lab='Ziggy the robot')=>`<svg class="zig ${cls}" viewBox="-150 -14 300 300" role="img" aria-label="${lab}">${draw(p)}</svg>`;
 const w=(o,x)=>({...o,...x});
@@ -397,7 +407,7 @@ const bump=(k,n)=>[[PO.ready,120],[w(PO.crouch),220]].concat(k,n||[[PO.crouch,14
 const M={
  bow:{n:'Bow',how:'Yours from the start',ok:()=>1,still:PO.bow,q:[[PO.stand,250],[PO.bow,450],[PO.bow,500],[PO.stand,400],[PO.ready,250]]},
  horse:{n:'Horse stance',how:'Yours from the start',ok:()=>1,still:PO.horse,q:[[PO.ready,120],[PO.horse,420],[PO.horse,1300],[PO.ready,320]]},
- blocks:{n:'Triple block',how:'10 of each block, each arm',ok:p=>Object.keys(BLOCKS).every(k=>p.blocks[k][0]>=GOAL&&p.blocks[k][1]>=GOAL),still:PO.blk('high','left'),q:[[PO.ready,80],[PO.horse,260],...[['low','left'],['mid','right'],['high','left']].flatMap(([k,d])=>[[PO.bup(k,d),230],[PO.blk(k,d),130],[PO.blk(k,d),280]]),[PO.horse,240],[PO.ready,300]]},
+ blocks:{n:'Triple block',how:'10 of each block, each arm',ok:p=>Object.keys(BLOCKS).every(k=>p.blocks[k][0]>=GOAL&&p.blocks[k][1]>=GOAL),still:PO.blk('high','left'),q:[[PO.ready,80],[PO.horse,260],...[['low','left'],['mid','right'],['high','left']].flatMap(([k,d])=>[[PO.bup(k,d),340],[PO.blk(k,d),200],[PO.blk(k,d),750]]),[PO.horse,240],[PO.ready,300]]},
  combo:{n:'Fast punches',how:'Count to 10 in Korean',ok:p=>p.count,still:PO.punch('right'),q:[[w(PO.ready,{x:-62}),200],...['left','right','left','right','left','right'].flatMap((d,i)=>[[w(PO.step(d),{x:-60+i*20}),105],[w(PO.punch(d),{x:-50+i*20}),105],[w(PO.punch(d),{x:-50+i*20}),i===5?420:70]]),[w(PO.ready,{x:46}),260],[PO.ready,380]]},
  round:{n:'Roundhouse kick',how:'10 roundhouse kicks, each leg',ok:p=>kDone(p,'round'),still:PO.round,q:[[PO.ready,100],[PO.rturn,170],[PO.rcham,170],[PO.round,170],[PO.round,320],[PO.rcham,170],[PO.rturn,150],[PO.ready,220]]},
  front:{n:'Front kick',how:'10 front kicks, each leg',ok:p=>kDone(p,'front'),still:PO.front,q:kick(PO.cham,PO.front)},
@@ -418,11 +428,11 @@ function play(svg,q,end){
   let i=0,from=svg._p||q[0][0],t0=performance.now();
   const f=()=>{const t=performance.now();
     while(i<q.length&&t-t0>=q[i][1]){t0+=q[i][1];from=q[i][0];i++}
-    if(i>=q.length){const z=w(from,{r:0});svg._p=z;svg.innerHTML=draw(z);svg._busy=false;const n=svg._q;if(n){svg._q=null;n()}else end?end():idle(svg);return}
+    if(i>=q.length){const z=w(from,{r:0});svg._p=z;svg.innerHTML=(svg._b||'')+draw(z);svg._busy=false;const n=svg._q;if(n){svg._q=null;n()}else end?end():idle(svg);return}
     const a=q[i][0].b>=0&&from.b<0?w(from,{b:q[i][0].b}):q[i][0].b<0&&from.b>=0?w(from,{b:-1}):from;
     let u=Math.max(0,(t-t0)/q[i][1]);u=u*u*(3-2*u);
     svg._p=lerp(a,q[i][0],u);{const z=q[i][0],v=Math.min(1,(t-t0)/q[i][1]*2.2),e=v*v*(3-2*v);svg._p.hd=a.hd+(z.hd-a.hd)*e;svg._p.lk=a.lk+(z.lk-a.lk)*e} /* he looks first, then moves */
-    svg.innerHTML=draw(svg._p,Math.sin(t/110));runs.set(svg,requestAnimationFrame(f))};
+    svg.innerHTML=(svg._b||'')+draw(svg._p,Math.sin(t/110));runs.set(svg,requestAnimationFrame(f))};
   runs.set(svg,requestAnimationFrame(f));
 }
 /* let him finish the move he is doing, then do the newest one asked for */
@@ -430,7 +440,7 @@ const after=(svg,go)=>{if(!svg)return;if(svg._busy)svg._q=go;else go()};
 /* breathing, so he looks awake */
 function idle(svg){
   if(still||!svg.isConnected)return;const b=svg._p||PO.ready;let last=0;
-  const f=t=>{if(!svg.isConnected)return;if(t-last>45){last=t;const s=Math.sin(t/420);svg.innerHTML=draw(w(b,{t:b.t+s*1.4,hd:b.hd+s*2}),Math.sin(t/600)*.6)}runs.set(svg,requestAnimationFrame(f))};
+  const f=t=>{if(!svg.isConnected)return;if(t-last>45){last=t;const s=Math.sin(t/420);svg.innerHTML=(svg._b||'')+draw(w(b,{t:b.t+s*1.4,hd:b.hd+s*2}),Math.sin(t/600)*.6)}runs.set(svg,requestAnimationFrame(f))};
   runs.set(svg,requestAnimationFrame(f));
 }
 const live=(sel,p,q)=>{const s=$(sel);if(!s)return;s._p=p;s.innerHTML=draw(p);q?play(s,q):idle(s)};
@@ -454,19 +464,23 @@ function poses(st){
 }
 /* fists in his own space: right, up from the hips, forward */
 const HIP=q=>[q*28,8,9];   /* fist at the waist, right on the belt */
-const arms=(k,sd)=>{const q=sd==='left'?-1:1,A={low:[[q*20,3,36],HIP(-q)],punch:[[q*5,45,64],HIP(-q)],high:[[q*3,84,30],HIP(-q)],mid:[[q*4,54,38],HIP(-q)],kick:[[q*14,42,26],[-q*14,44,30]],ready:[[q*8,12,24],[-q*8,12,24]],horse:[[q*13,42,44],[-q*13,42,44]]}[k]||[HIP(q),HIP(-q)];return q<0?{l:A[0],r:A[1]}:{l:A[1],r:A[0]}};
-const wind=(k,sd)=>{const q=sd==='left'?-1:1,A={low:[[-q*27,86,13],HIP(-q)],punch:[HIP(q),[-q*8,44,48]],high:[[-q*12,14,20],[q*3,50,30]],mid:[[q*36,62,4],[-q*5,44,42]],kick:[[q*14,42,26],[-q*14,44,30]],ready:[[q*9,30,24],[-q*9,30,24]],horse:[[q*10,14,26],[-q*10,14,26]]}[k]||[HIP(q),HIP(-q)];return q<0?{l:A[0],r:A[1]}:{l:A[1],r:A[0]}};
+const arms=(k,sd)=>{const q=sd==='left'?-1:1,A={low:[[q*20,3,36],HIP(-q)],punch:[[q*5,45,64],HIP(-q)],up:[[q*30,86,30],HIP(-q)],high:[[q*2,112,20],HIP(-q)],mid:[[q*4,54,38],HIP(-q)],kick:[[q*14,42,26],[-q*14,44,30]],ready:[[q*8,12,24],[-q*8,12,24]],horse:[[q*13,42,44],[-q*13,42,44]]}[k]||[HIP(q),HIP(-q)];return q<0?{l:A[0],r:A[1]}:{l:A[1],r:A[0]}};
+const wind=(k,sd)=>{const q=sd==='left'?-1:1,A={low:[[-q*36,84,8],HIP(-q)],punch:[HIP(q),[-q*8,44,48]],up:[[-q*14,12,18],[q*3,50,30]],high:[[-q*4,12,24],HIP(-q)],mid:[[q*36,62,4],[-q*5,44,42]],kick:[[q*14,42,26],[-q*14,44,30]],ready:[[q*9,30,24],[-q*9,30,24]],horse:[[q*10,14,26],[-q*10,14,26]]}[k]||[HIP(q),HIP(-q)];return q<0?{l:A[0],r:A[1]}:{l:A[1],r:A[0]}};
 /* one moment between two poses, u from 0 to 1 */
 function at(a,b,u){
-  const g=ez(u/.72),h=a.h+(b.h-a.h)*g,mv=b.sd==='left'?'l':'r',S={h};
-  for(const s of['l','r']){S[s]=mix(a[s],b[s],g);S[s][1]=0;const d=len(sub(a[s],b[s]));if(s===mv&&d>8)S[s][1]=Math.sin(Math.PI*Math.min(1,u/.72))*11;S['a'+s]=h}
+  /* a turn has 3 beats: look and load the fists, hold for a moment while his back or front is toward us
+     (so the fist by his ear and the fist at his waist can both be seen), then finish the turn and block */
+  const tr=b.h-a.h,tn=Math.abs(tr)>1&&b.k!=='horse'&&b.k!=='ready';let fc=0;
+  if(tn){const lo=Math.min(a.h,b.h),hi=Math.max(a.h,b.h),m=[];for(let x=Math.ceil(lo/180)*180;x<=hi;x+=180)m.push(x);if(m.length)fc=m.map(x=>(x-a.h)/tr).sort((x,y)=>x-y)[0]}
+  const g=tn?(u<.34?fc*ez(u/.34):u<.56?fc:fc+(1-fc)*ez((u-.56)/.26)):ez(u/.72),h=a.h+(b.h-a.h)*g,mv=b.sd==='left'?'l':'r',S={h};
+  for(const s of['l','r']){S[s]=mix(a[s],b[s],g);S[s][1]=0;const d=len(sub(a[s],b[s]));if(s===mv&&d>8)S[s][1]=Math.sin(Math.PI*(tn?g:Math.min(1,u/.72)))*(tn&&u>.3&&u<.6?4:11);S['a'+s]=h}
   if(b.k==='kick'){const p=Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(u-.15)/.7))));S[mv]=add(add(S[mv],[0,1,0],86*p),fwd(h),24*p)}
-  const low=(a.low||0)+((b.low||0)-(a.low||0))*g,w=wind(b.k,b.sd),e=arms(b.k,b.sd),f=arms(a.k,a.sd),tn=Math.abs(b.h-a.h)>1,c=ez(u/(tn?.3:.5)),x=ez((u-(tn?.74:.62))/(tn?.2:.26));S.cue=tn&&b.k!=='horse'&&b.k!=='ready'&&u>.2&&u<.8?1:0;
+  const low=(a.low||0)+((b.low||0)-(a.low||0))*g,w=wind(b.k,b.sd),e=arms(b.k,b.sd),f=arms(a.k,a.sd),c=ez(u/(tn?.32:.5)),x=ez((u-(tn?.76:.62))/(tn?.18:.26));
   S.fl=mix(mix(f.l,w.l,c),e.l,x);S.fr=mix(mix(f.r,w.r,c),e.r,x);
   const F=fwd(h),fl=dot(S.l,F),fr=dot(S.r,F),bias=a.f+(b.f-a.f)*g,mid=mix(S.l,S.r,.5),span=Math.abs(fl-fr);
   S.hip=add([mid[0],0,mid[2]],F,span*(bias-.5));
   const lim=(s,q)=>{const t=add(S.hip,rgt(h),q*11),d=Math.hypot(t[0]-S[s][0],t[2]-S[s][2]);return S[s][1]>30?99:S[s][1]+7+Math.sqrt(Math.max(300,87*87-d*d))};
-  S.look=h+Math.max(-82,Math.min(82,b.h-h))*ez(u/.2);S.lead=Math.sin(Math.PI*Math.min(1,u/.8))*7;
+  S.look=h+Math.max(-1,Math.min(1,(b.h-h)/82))*(tn?48:82)*ez(u/.2);S.lead=Math.sin(Math.PI*Math.min(1,u/.8))*7;
   S.low=low;S.hip[1]=Math.min(90-1*low,lim('l',-1),lim('r',1));
   S.bob=Math.max(0,x-Math.abs(x-.5));
   return S;
@@ -564,17 +578,11 @@ function draw(cv,S,st,i,o={}){
     c.restore()};
   B.push(headFn);nearArms.forEach(a=>B.push(arm(a)));
   B.forEach(f=>f());
-  /* on turns: ring both loaded fists and name the spot. A fist hidden behind him shows through, like an x-ray. */
-  if(S.cue){const mx=P(hip)[0],fz=Math.max(13,Math.min(20,11*k0));for(const a of AR){const e=P(a.el),h=P(a.hd),u=nrm(e,h),dv=[u[1],-u[0]],at=r=>[h[0]+dv[0]*r*k0,h[1]+dv[1]*r*k0],hid=a.far>2&&!(far(a.hd)<far(hip)+3),d=h[0]<mx?-1:1,ear=a===AR.reduce((m,z)=>P(z.hd)[1]<P(m.hd)[1]?z:m);
-    if(hid){c.globalAlpha=.8;tube(at(-9),at(11),10,10,Au);c.globalAlpha=1}
-    c.beginPath();c.arc(h[0],h[1],18*k0,0,7);c.strokeStyle='#fff';c.lineWidth=3*k0;c.stroke();
-    const lx=mx+d*58*k0;c.beginPath();c.moveTo(h[0]+d*18*k0,h[1]);if((lx-h[0])*d>18*k0)c.lineTo(lx,h[1]);c.stroke();
-    c.font=`700 ${fz}px Lexend,sans-serif`;c.textAlign=d<0?'right':'left';c.textBaseline='middle';const tx=((lx-h[0])*d>18*k0?lx:h[0]+d*18*k0)+d*5;c.lineWidth=4;c.strokeStyle='#143d8a';c.lineJoin='round';const w0=ear?'ear':'waist';c.strokeText(w0,tx,h[1]);c.fillStyle='#fff';c.fillText(w0,tx,h[1]);c.textBaseline='alphabetic'}}
 }
 const runs=new WeakMap();
 /* play move i (1 is the first move) on a canvas */
 function go(cv,st,i,o={}){i=Math.max(0,i);
-  cancelAnimationFrame(runs.get(cv)||0);const p=poses(st),b=p[Math.min(i,p.length-1)],a=p[Math.max(0,Math.min(i,p.length-1)-1)],turn=Math.abs(b.h-a.h),ms=(i?(turn>1?1150:800)+turn*4:900)*(o.slow?2.4:1),t0=performance.now();
+  cancelAnimationFrame(runs.get(cv)||0);const p=poses(st),b=p[Math.min(i,p.length-1)],a=p[Math.max(0,Math.min(i,p.length-1)-1)],turn=Math.abs(b.h-a.h),ms=(i?(turn>1&&b.k!=='horse'&&b.k!=='ready'?2400:950)+turn*4.2:900)*(o.slow?2.4:1),t0=performance.now();
   const fr=()=>{if(!cv.isConnected)return;const t=performance.now(),u=!i?1:Math.min(1,(t-t0)/ms),S=at(a,b,u);S.shout=b.kihap&&u>.75;draw(cv,S,st,i,o);cv._on=u<1;if(u<1)runs.set(cv,requestAnimationFrame(fr))};
   fr(t0);
   if(!cv._ro){cv._ro=new ResizeObserver(()=>{if(cv._redo&&!cv._on)cv._redo()});cv._ro.observe(cv)}
@@ -630,20 +638,43 @@ function floor(st,i){
 
 /* ---------- screens ---------- */
 let quiet=false,V='home',camFront=false,slowMo=false,kickNow='round',step=-1,game=null,draft='',auto=0,partOpen=0;
-const TT={home:'',count:'Count to 10',kicks:'Kicks',form:'',service:'Self-discipline',watch:'Practice videos',blocks:'Blocks',words:'Taekwondo words',belts:'My belts'};
+const TT={home:'',count:'Count to 10',kicks:'Kicks',form:'',service:'Self-discipline',watch:'Practice videos',blocks:'Blocks',drills:'Kick drills',words:'Taekwondo words',belts:'My belts'};
 const app=$('#app');
 const bar=(x,l)=>`<div class="bar" role="progressbar" aria-label="${l}" aria-valuenow="${Math.round(x*100)}"><i style="width:${x*100}%"></i></div>`;
 const card=v=>`<div class="vid">${canEmbed()?`<button class="pl" data-a="yt" data-y="${v.y}" data-n="${esc(v.n)}"><i></i><span>${esc(v.n)}</span></button>`:`<a href="https://www.youtube.com/watch?v=${v.y}" target="_blank" rel="noopener"><i></i><span>${esc(v.n)}</span></a>`}<button class="btn" data-a="did" data-y="${v.y}">${P().seen[v.y]?'I practiced '+P().seen[v.y]+(P().seen[v.y]>1?' times':' time'):'I practiced this!'}</button></div>`;
 const shelf=(c,h)=>{const v=vids().filter(x=>x.c===c);return v.length?`<div class="w"><section style="padding:0 0 34px"><h2>${h}</h2><div class="vids">${v.map(card).join('')}</div></section></div>`:''};
-let blockNow='low',bg=null,wq=null;
+let blockNow='low',bg=null,wq=null,drill='oi',dq=null,dSlow=false,dT=0;
+const coach=()=>{SK={v:'#1f8f84',b:'Black'};const t=draw(pose({pl:.5,tn:0,lk:.6,kh:1,l:[56,-4],k:[-40,-42],L:[104,106],R:[52,52],hd:-4}));SK=null;return `<g transform="translate(182 0) scale(-1 1)">${t}</g>`};
+const oiQ=d=>{const z=(a,b,o)=>PO.oi(a,b,o),st=z(-8,-4),ss=z(-368,-364),A=[z(-66,-30,{kl:.95,t:5}),z(-112,-112,{kl:.95,kf:1,t:9}),z(-172,-172,{kl:.66,kf:1,t:2}),z(-222,-222,{kl:.78,kf:1,t:-3}),z(-300,-318,{kl:.8,kf:1})];
+  return d==='in'?[[st,160],[A[0],220],[A[1],150],[A[2],130],[A[3],150],[A[3],160],[A[4],190],[ss,200],[st,0]]:[[st,160],[ss,0],[A[4],220],[A[3],160],[A[2],130],[A[1],150],[A[1],160],[A[0],180],[st,200]]};
+const siQ=v=>[[PO.ready,100],[PO.sturn,200],[PO.scham,200],[PO.sideAt(v),140],[PO.sideAt(v),460],[PO.scham,190],[PO.sturn,160],[PO.ready,220]];
+const dItem=([a,l])=>drill==='oi'?{t:(a==='out'?'Out':'In')+', '+l+' leg',s:a==='out'?'Swing your foot from the middle to the outside.':'Swing your foot from the outside in, across the middle.',q:oiQ(a),f:l==='left'}:{t:LV.find(v=>v[0]===a)[1]+', '+l+' leg',s:'Side kick '+LV.find(v=>v[0]===a)[2]+'.',q:siQ(a),f:l==='right'};
+const dList=()=>drill==='oi'?OI:SI;
+function dSet(){const v=$('.stage svg');if(!v)return;const wide=drill==='si';v.setAttribute('viewBox',wide?'-128 -14 390 300':'-150 -14 300 300');v.style.transformOrigin='50% 50%';v.style.maxWidth=wide?'500px':'';v._b=wide?coach():''}
+/* the follow-along sequence: out, in on the right, then out, in on the left, back and forth */
+function dGo(){
+  clearTimeout(dT);const g=dq;if(!g||V!=='drills')return;
+  if(g.i>=g.o.length){dq=null;S.seqs=(S.seqs||0)+1;save();paint();reward(drill==='oi'?'round':'side','Sequence done!','That was '+g.o.length+' kicks without stopping. Strong legs, '+S.name+'!');return}
+  const x=dItem(g.o[g.i]),v=$('.stage svg');$('#dt').textContent=x.t;$('#ds').textContent=x.s;$('#dn').textContent='Kick '+(g.i+1)+' of '+g.o.length;$('#db i').style.width=g.i/g.o.length*100+'%';
+  face(v,x.f);say(g.i%10);const k=dSlow?2:1;play(v,x.q.map(([a,m])=>[a,m*k]));
+  if(g.on)dT=setTimeout(()=>{if(dq===g){g.i++;dGo()}},dSlow?3700:2050);
+}
 const G={
+drills(){
+  const p=P()[drill],oi=drill==='oi',tabs=`<div class="tabs">${[['oi','Roundhouse: out and in'],['si','Side kick: low, middle, high']].map(([k,n])=>`<button class="tab ${k===drill?'on':''}" data-a="drill" data-k="${k}" aria-pressed="${k===drill}">${n}</button>`).join('')}</div>`;
+  const pic=`<div class="stage">${zig(PO.ready,'',oi?'Ziggy shows out and in kicks':'Ziggy side kicks while his coach holds two hands out')}</div>`;
+  if(dq)return `<div class="w"><section style="padding-bottom:34px">${tabs}<div class="duo">${pic}<div><div class="say2"><p class="soft" id="dn"></p><h2 id="dt" aria-live="polite"></h2><p id="ds" style="margin-top:8px;font-size:19px"></p></div><div class="bar" id="db" style="background:var(--panel)"><i style="width:0;background:var(--red)"></i></div><div class="row" style="margin-top:16px"><button class="btn" data-a="dpause">${dq.on?'Pause':'Play'}</button><button class="btn alt" data-a="dslow">${dSlow?'Normal speed':'Slow motion'}</button><button class="btn alt" data-a="dstop">Stop</button></div></div></div></section></div>`;
+  const b=(x,i)=>`<button class="leg ${p[i]>=GOAL?'full':''}" style="min-height:104px" data-a="drep" data-i="${i}">${oi?(x[0]==='out'?'Out':'In'):LV.find(v=>v[0]===x[0])[1]}<span class="big" style="font-size:34px">${Math.min(p[i],GOAL)}/${GOAL}</span></button>`;
+  const set=l=>`<h3 style="margin:14px 0 8px">${l==='right'?'Right':'Left'} leg</h3><div class="legs" style="grid-template-columns:repeat(${oi?2:3},minmax(0,1fr))">${dList().map((x,i)=>x[1]===l?b(x,i):'').join('')}</div>`;
+  return `<div class="w"><section style="padding-bottom:34px">${tabs}<div class="duo"><div>${pic}<button class="btn" style="width:100%;margin-top:14px;background:var(--red);color:#fff;min-height:64px" data-a="dseq">Do the whole sequence</button><p class="soft" style="font-size:15px;margin-top:8px">${oi?'Out, in on the right. Out, in on the left. Back and forth, 4 times.':'Low, middle, high on the right, then the left, 3 times.'}${S.seqs?' Sequences finished: '+S.seqs+'.':''}</p></div>
+  <div><h2>${oi?'Out and in':'Low, middle, high'}</h2><p style="margin-top:8px">${oi?'<b>Out:</b> your foot swings from the middle to the outside. <b>In:</b> your foot swings from the outside in, across the middle. Lift your knee first and keep your hands up.':'Ask someone to hold two hands out, one above the other, with a space between. Side kick <b>below</b> them, <b>between</b> them, then <b>above</b> them. Try not to touch their hands!'}</p><p style="font-weight:600;margin-top:10px">Do a real kick, then tap it.</p>${set('right')}${set('left')}${oi?'<p class="soft" style="font-size:15px;margin-top:10px">Ziggy is facing you, so his right leg is on your left.</p>':'<p class="soft" style="font-size:15px;margin-top:10px">Helper: keep your arms long and your face back.</p>'}</div></div></section></div>`},
 blocks(){
   if(bg){const g=bg,end=g.n>=10;return `<div class="w"><section style="padding-bottom:34px"><div class="duo"><div class="stage">${zig(PO.horse,'','Ziggy gets ready to block')}</div><div><div class="say2">${end?'':`<p class="soft">Attack ${g.n+1} of 10</p>`}<h2 id="atk" aria-live="polite">${end?'You did it!':'Here it comes...'}</h2><p style="margin:8px 0 14px" id="atkm">Do the block with your real arms, then tap it.</p></div><div style="display:grid;gap:10px">${['high','mid','low'].map(k=>`<button class="btn" data-a="stopit" data-k="${k}" style="min-height:64px">${BLOCKS[k].n}</button>`).join('')}</div><p style="margin:14px 0">Blocked: <b id="bsc">${g.ok}</b></p><button class="btn alt" data-a="bgend">Back to practice</button></div></div></section></div>`}
   const k=BLOCKS[blockNow],p=P().blocks[blockNow];
   return `<div class="w"><section style="padding-bottom:34px"><div class="tabs">${Object.keys(BLOCKS).map(x=>`<button class="tab ${x===blockNow?'on':''}" data-a="block" data-k="${x}" aria-pressed="${x===blockNow}">${BLOCKS[x].n}${P().blocks[x].every(v=>v>=GOAL)?' ✓':''}</button>`).join('')}</div>
   <div class="duo"><div><div class="stage">${zig(PO.horse,'','Ziggy shows a '+k.n)}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn alt" data-a="bdemo">Watch Ziggy slowly</button></div></div>
   <div><h2>${k.n}</h2><p class="soft">${k.k} <span lang="ko">${k.h}</span></p><p style="margin-top:8px">It stops ${k.stops}.</p><ol class="how">${k.how.map(h=>`<li>${h}</li>`).join('')}</ol><p style="margin-bottom:10px;font-weight:600">Get in horse stance. Do a real block, then tap that arm.</p><div class="legs">${['Left','Right'].map((l,i)=>`<button class="leg ${p[i]>=GOAL?'full':''}" data-a="brep" data-i="${i}">${l} arm<span class="big">${Math.min(p[i],GOAL)}/${GOAL}</span><span>${p[i]?NUM[(p[i]-1)%10][1]+'!':'Go!'}</span></button>`).join('')}</div><p class="soft" style="font-size:15px;margin-top:10px">Ziggy is facing you, so his left arm is on your right.</p></div></div>
-  <div style="background:var(--red);color:#fff;border-radius:22px;padding:18px;margin-top:22px" class="row"><div style="flex:1 1 240px"><h3>Block it!</h3><p>An attack comes high, middle or low. Pick the block that stops it.${S.blockBest?' Your best: '+S.blockBest+' of 10.':''}</p></div><button class="btn" data-a="bgame">Play</button></div></section></div>`},
+  <div style="background:var(--red);color:#fff;border-radius:22px;padding:18px;margin-top:22px" class="row"><div style="flex:1 1 240px"><h3>Block it!</h3><p>An attack comes low, high or down on the head. Pick the block that stops it.${S.blockBest?' Your best: '+S.blockBest+' of 10.':''}</p></div><button class="btn" data-a="bgame">Play</button></div></section></div>`},
 words(){
   const pics=x=>x[6]?zig(x[6](),'','')+'':'';
   if(wq){const q=wq.q[wq.n],x=WORDS[q.a];return `<div class="w"><section style="padding-bottom:34px;max-width:760px;margin:0 auto"><p class="soft">Question ${wq.n+1} of ${wq.q.length}</p>${q.pic?`<h2>Which one is ${esc(x[2])}?</h2><p class="soft" style="margin:4px 0 14px"><span lang="ko">${x[3]}</span>, say "${x[4]}" <button class="chip" data-a="hearw" data-i="${q.a}">Hear it</button></p><div class="moves" style="grid-template-columns:repeat(3,minmax(0,1fr))">${q.o.map(i=>`<button class="move num" data-a="wpick" data-i="${i}">${pics(WORDS[i])}</button>`).join('')}</div>`:`<h2>What is this called?</h2><div class="stage" style="max-width:320px;margin:14px auto">${pics(x)}</div><div style="display:grid;gap:10px">${q.o.map(i=>`<button class="btn alt num" style="min-height:58px;padding:8px" data-a="wpick" data-i="${i}">${WORDS[i][2]}</button>`).join('')}</div>`}<p id="wfb" role="status" style="min-height:30px;margin-top:14px;font-weight:600"></p><button class="btn alt" data-a="wstop">Back to the words</button></section></div>`}
@@ -659,7 +690,8 @@ home(){
   <div class="goal"><div class="row"><span>${every?'All belts earned':'Working on: '+esc(b.toLowerCase())+' belt'}</span><span>${Math.round(ov*100)}%</span></div>${bar(ov,'Progress to next belt')}<div style="margin-top:12px"><button class="btn" data-a="go" data-v="belts">My belts</button></div></div></div>
   <div class="mat"><button data-a="hello" aria-label="Tap Ziggy to see a move">${zig(PO.horse,'',"Ziggy the robot in his taekwondo uniform")}</button></div></div></div>
   <div class="w"><section><h2>Practice time</h2><div class="tiles"><button class="tile t5" data-a="go" data-v="watch"><span><h3>Practice videos</h3><p>Do a workout along with Ziggy, or watch real kids and teachers.</p><b>${S.worked?'Workouts finished: '+S.worked:'Tap to start'}</b></span>${zig(PO.side,'','')}</button>
-  <button class="tile" style="background:#0f7a6b" data-a="go" data-v="blocks"><span><h3>Practice blocks</h3><p>Low, middle and high, then play Block it!</p><b>${Object.values(p.blocks).filter(v=>v.every(n=>n>=GOAL)).length} of 3 finished</b></span>${zig(PO.blk('high','left'),'','')}</button>
+  <button class="tile" style="background:#0f7a6b" data-a="go" data-v="blocks"><span><h3>Practice blocks</h3><p>Low, high and head block, then play Block it!</p><b>${Object.values(p.blocks).filter(v=>v.every(n=>n>=GOAL)).length} of 3 finished</b></span>${zig(PO.blk('high','left'),'','')}</button>
+  <button class="tile t2" style="grid-column:1/-1" data-a="go" data-v="drills"><span><h3>Kick drills</h3><p>Roundhouse out and in, then side kicks low, middle and high.</p><b>${S.seqs?'Sequences finished: '+S.seqs:'Tap to start'}</b></span>${zig(PO.oi(-118,-118,{kl:.95,kf:1,t:8}),'','')}</button>
   <button class="tile" style="background:var(--night)" data-a="go" data-v="words"><span><h3>Taekwondo words</h3><p>Every stance, block and kick in Korean.</p><b>${S.words?'Best quiz: '+S.words+' of 8':'Tap to learn'}</b></span>${zig(PO.horse,'','')}</button></div></section><section><h2>4 missions</h2><div class="tiles">
   <button class="tile t1" data-a="go" data-v="count"><span><h3>Count to 10</h3><p>Hana, dul, set...</p>${bar(c.count,'Counting')}</span><span class="pic" lang="ko">하나<br>둘 셋</span></button>
   <button class="tile t2" data-a="go" data-v="kicks"><span><h3>3 kicks</h3><p>${nk} of 3 finished</p>${bar(c.kicks,'Kicks')}</span>${zig(PO.front,'','')}</button>
@@ -685,7 +717,7 @@ kicks(){
   const k=KICKS[kickNow],p=P().kicks[kickNow];
   return `<div class="w"><section style="padding-bottom:34px"><div class="tabs">${Object.keys(KICKS).map(x=>`<button class="tab ${x===kickNow?'on':''}" data-a="kick" data-k="${x}" aria-pressed="${x===kickNow}">${KICKS[x].n}${kDone(P(),x)?' ✓':''}</button>`).join('')}</div>
   <div class="duo"><div><div class="stage">${zig(PO.ready,'','Ziggy shows a '+k.n)}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn alt" data-a="demo">Watch Ziggy slowly</button></div></div>
-  <div><h2>${k.n}</h2><p class="soft">${k.k} <span lang="ko">${k.h}</span></p><ol class="how">${k.how.map(h=>`<li>${h}</li>`).join('')}</ol><p style="margin-bottom:10px;font-weight:600">Do a real kick, then tap that leg.</p><div class="legs">${['Left','Right'].map((l,i)=>`<button class="leg ${p[i]>=GOAL?'full':''}" data-a="rep" data-i="${i}">${l} leg<span class="big">${Math.min(p[i],GOAL)}/${GOAL}</span><span>${p[i]?NUM[(p[i]-1)%10][1]+'!':'Go!'}</span></button>`).join('')}</div></div></div></section></div>${shelf('kicks','Watch and kick along')}`},
+  <div><h2>${k.n}</h2><p class="soft">${k.k} <span lang="ko">${k.h}</span></p><ol class="how">${k.how.map(h=>`<li>${h}</li>`).join('')}</ol><p style="margin-bottom:10px;font-weight:600">Do a real kick, then tap that leg.</p><div class="legs">${['Left','Right'].map((l,i)=>`<button class="leg ${p[i]>=GOAL?'full':''}" data-a="rep" data-i="${i}">${l} leg<span class="big">${Math.min(p[i],GOAL)}/${GOAL}</span><span>${p[i]?NUM[(p[i]-1)%10][1]+'!':'Go!'}</span></button>`).join('')}</div></div></div></section></div>${kickNow==='front'?'':`<div class="w"><div class="row" style="background:var(--panel);border-radius:22px;padding:18px;margin-bottom:34px"><div style="flex:1 1 240px"><h3>${kickNow==='round'?'Roundhouse: out and in':'Side kick: low, middle, high'}</h3><p class="soft">${kickNow==='round'?'Practice both ways on both legs.':'Practice with someone holding two hands out.'}</p></div><button class="btn" data-a="todrill" data-k="${kickNow==='round'?'oi':'si'}">Practice</button></div></div>`}${shelf('kicks','Watch and kick along')}`},
 form(){
   const st=steps();if(!st.length)return '<div class="w"><section><p>No moves yet. A grown-up can add them on the Home screen.</p></section></div>';
   step=Math.max(-1,Math.min(step,st.length));const end=step===st.length,beg=step<0,n=nParts(),hs=S.start!=='ready',s=end||beg?{name:(end?'Back to ':'Start in ')+(hs?'horse stance':'ready stance'),move:(end?'Turn to the front. ':'')+(hs?'Feet wide, knees bent, back straight, fists in front.':'Feet apart, fists in front of your belt.'),pose:hs?'horse':'ready'}:st[step];
@@ -706,13 +738,14 @@ function paint(stay){
   if(nw)return;
   if(V==='home')live('.mat svg',PO.horse,stay?null:M.bow.q.concat([[PO.horse,420]]));
   if(V==='count'&&game)live('.stage svg',PO.ready);
-    if(V==='blocks')live('.stage svg',PO.horse,stay||bg?null:blockQ(blockNow,'left'));
+    if(V==='drills'&&!nw){dSet();const v=$('.stage svg'),x=dItem(dList()[0]);live('.stage svg',drill==='oi'?PO.oi(-8,-4):PO.ready);face(v,x.f);if(dq)dGo();else play(v,x.q)}
+  if(V==='blocks')live('.stage svg',PO.horse,stay||bg?null:blockQ(blockNow,'left'));
   if(V==='blocks'&&bg&&!stay)attack();
   if(V==='kicks')live('.stage svg',PO.ready,stay?null:M[kickNow].q);
   if(V==='form'&&steps().length&&!quiet)showStep();
 }
 /* a change from another device: don't wipe what someone is typing */
-const repaint=()=>{const a=document.activeElement;if(/INPUT|TEXTAREA/.test(a?.tagName)||$('#gu')?.open||auto||game||bg||wq||W||!$('#pop').hidden)return;paint(true)};
+const repaint=()=>{const a=document.activeElement;if(/INPUT|TEXTAREA/.test(a?.tagName)||$('#gu')?.open||auto||game||bg||wq||dq||W||!$('#pop').hidden)return;paint(true)};
 /* going left on the map, Ziggy faces left, and his near side is then his left side */
 const west=s=>((s.h%360)+360)%360===270, face=(svg,f)=>{svg.style.transform=f?'scaleX(-1)':''};
 function moveQ(s){const sd=west(s)?(s.side==='left'?'right':'left'):s.side,to=s.pose==='kick'?PO.front:PO[s.pose](sd),wind=s.pose==='kick'?PO.cham:s.pose==='low'?PO.lowUp(sd):w(to,{L:hip,R:hip});return[[wind,260],[to,170],[to,60]]}
@@ -734,7 +767,7 @@ function plan(kind){
     rest(KICKS[k].n+'s',(l?'Now the right leg. ':'Left leg first. ')+KICKS[k].how[0]);
     for(let i=0;i<10;i++)say1(NUM[i][1]+'!',(l?'Right':'Left')+' leg '+KICKS[k].n.toLowerCase()+' '+(i+1)+' of 10',M[k].q.map(([a,m])=>[a,m*1.2]),2300,{i,f:!l!==(k!=='front')})}
   if(kind!=='kicks'){o.push({t:S.start!=='ready'?'Horse stance':'Ready stance',s:'Get set for '+S.formName,form:-1,q:[],ms:4000});
-    steps().forEach((s,i)=>say1(s.name+(s.kihap?'. KIHAP!':''),(i+1)+' of '+steps().length+': '+s.move,moveQ(s),4000,{form:i+1}))}
+    steps().forEach((s,i)=>say1(s.name+(s.kihap?'. KIHAP!':''),(i+1)+' of '+steps().length+': '+s.move,moveQ(s),s.deg?3900+s.deg*4.2:3200,{form:i+1}))}
   rest('Shake it out','Take 3 slow, deep breaths.');
   say1('Bow to finish','Great practice!',M.bow.q,4500);
   return o;
@@ -747,32 +780,42 @@ function wGo(){
   if(W.on)wT=setTimeout(()=>{if(W){W.n++;wGo()}},x.ms);
 }
 const stop=()=>{clearTimeout(auto);auto=0;clearTimeout(wT);W=null};
-const go=v=>{if(!$('#pop').hidden)shut();stop();game=null;bg=null;wq=null;clearTimeout(bT);V=G[v]?v:'home';const h=V==='home'?'':'#'+V;if(location.hash!==h)location.hash=V;paint()};
+const go=v=>{if(!$('#pop').hidden)shut();stop();game=null;bg=null;wq=null;dq=null;clearTimeout(bT);clearTimeout(dT);V=G[v]?v:'home';const h=V==='home'?'':'#'+V;if(location.hash!==h)location.hash=V;paint()};
 addEventListener('hashchange',()=>{const v=location.hash.slice(1)||'home';if(G[v]&&v!==V)go(v)});
 let bT=0;
-const blockQ=(k,d)=>[[PO.bup(k,d),260],[PO.bup(k,d),220],[PO.blk(k,d),130],[PO.blk(k,d),420],[PO.horse,260]];
+const blockQ=(k,d)=>[[PO.bup(k,d),380],[PO.bup(k,d),420],[PO.blk(k,d),220],[PO.blk(k,d),1250],[PO.horse,420]];
 /* Block it!: a glove comes at Ziggy high, middle or low */
 function attack(){
   const g=bg;if(!g||g.n>=10)return;let k;do{k=['high','mid','low'][Math.floor(Math.random()*3)]}while(g.last2===k&&g.last===k);g.last2=g.last;g.last=k;g.k=k;g.miss=false;
-  bT=setTimeout(()=>{if(bg!==g||V!=='blocks')return;$('#atk').textContent={high:'High punch! Protect your head!',mid:'Punch to the middle!',low:'Low kick! Protect your belly!'}[k];
-    const s=$('.stage');s.querySelector('.glove')?.remove();s.insertAdjacentHTML('beforeend',`<i class="glove" style="top:${{high:24,mid:46,low:66}[k]}%"></i>`);g.open=true},700);
+  bT=setTimeout(()=>{if(bg!==g||V!=='blocks')return;$('#atk').textContent={high:'Coming down on the head!',mid:'High punch!',low:'Low kick!'}[k];
+    const s=$('.stage');s.querySelector('.glove')?.remove();s.insertAdjacentHTML('beforeend',`<i class="glove" style="top:${{high:9,mid:32,low:64}[k]}%;${k==='high'?'left:34%':''}"></i>`);g.open=true},700);
 }
-const slow=q=>q.map(([a,m])=>[a,m*2.6]);
+const slow=(q,k=2.6)=>q.map(([a,m])=>[a,m*k]);
 let allT=0;
 
 const A={
+ todrill(d){drill=d.k;go('drills')},
+ drill(d){clearTimeout(dT);dq=null;drill=d.k;paint()},
+ drep(d){const i=+d.i,p=P()[drill],x=dItem(dList()[i]),hit=()=>{const v=$('.stage svg');after(v,()=>{face(v,x.f);play(v,x.q.map(([a,m])=>[a,m*.8]))})};if(p[i]>=GOAL){hit();return}
+  say(p[i]);const was=p.every(v=>v>=GOAL);change(()=>{p[i]++},null);
+  if($('#pop').hidden){if(!was&&p.every(v=>v>=GOAL))reward(drill==='oi'?'round':'side','Drill done!','10 of every kick. That is a lot of work!');else hit()}
+  $(`[data-a=drep][data-i="${i}"]`)?.focus({preventScroll:true})},
+ dseq(){const l=dList(),o=[];for(let r=0;r<(drill==='oi'?4:3);r++)o.push(...l);dq={o,i:0,on:true};paint()},
+ dpause(d,e){dq.on=!dq.on;e.textContent=dq.on?'Pause':'Play';dq.on?dGo():clearTimeout(dT)},
+ dslow(d,e){dSlow=!dSlow;e.textContent=dSlow?'Normal speed':'Slow motion';if(dq.on)dGo()},
+ dstop(){clearTimeout(dT);dq=null;paint()},
  block(d){blockNow=d.k;paint(true);play($('.stage svg'),blockQ(blockNow,'left'))},
- bdemo(){const v=$('.stage svg');play(v,slow(blockQ(blockNow,'left').concat(blockQ(blockNow,'right'))))},
- brep(d){const p=P().blocks[blockNow],i=+d.i,hit=()=>{const v=$('.stage svg'),q=blockQ(blockNow,i?'right':'left').map(([a,m])=>[a,m*.8]);after(v,()=>play(v,q))};if(p[i]>=GOAL){hit();return}
+ bdemo(){const v=$('.stage svg');play(v,slow(blockQ(blockNow,'left').concat(blockQ(blockNow,'right')),1.8))},
+ brep(d){const p=P().blocks[blockNow],i=+d.i,hit=()=>{const v=$('.stage svg'),q=blockQ(blockNow,i?'right':'left');after(v,()=>play(v,q))};if(p[i]>=GOAL){hit();return}
   say(p[i]);const was=p.every(v=>v>=GOAL);change(()=>{p[i]++},null);
   if($('#pop').hidden){if(!was&&p.every(v=>v>=GOAL))reward('blocks',BLOCKS[blockNow].n+'s done!','10 on each arm. Nothing gets past you!');else hit()}
   $(`[data-a=brep][data-i="${i}"]`)?.focus({preventScroll:true})},
  bgame(){bg={n:0,ok:0};paint()},bgend(){clearTimeout(bT);bg=null;paint()},
- stopit(d,e){const g=bg;if(!g||!g.open)return;if(d.k!==g.k){g.miss=true;$('#atkm').textContent='That is the '+BLOCKS[d.k].z.toLowerCase()+' one. Look where the glove is and try again.';e.classList.remove('no');void e.offsetWidth;e.classList.add('no');return}
-  g.open=false;if(!g.miss)g.ok++;g.n++;const v=$('.stage svg'),dd=g.n%2?'right':'left';play(v,[[PO.bup(d.k,dd),120],[PO.blk(d.k,dd),90],[PO.blk(d.k,dd),420],[PO.horse,240]]);speak(BLOCKS[d.k].h,BLOCKS[d.k].k);
+ stopit(d,e){const g=bg;if(!g||!g.open)return;if(d.k!==g.k){g.miss=true;$('#atkm').textContent='That is the '+BLOCKS[d.k].n.toLowerCase()+'. Look where the glove is and try again.';e.classList.remove('no');void e.offsetWidth;e.classList.add('no');return}
+  g.open=false;if(!g.miss)g.ok++;g.n++;const v=$('.stage svg'),dd=g.n%2?'right':'left';play(v,[[PO.bup(d.k,dd),190],[PO.blk(d.k,dd),150],[PO.blk(d.k,dd),1000],[PO.horse,340]]);speak(BLOCKS[d.k].h,BLOCKS[d.k].k);
   setTimeout(()=>$('.glove')?.classList.add('off'),180);$('#atk').textContent=BLOCKS[d.k].k+'! Blocked!';$('#atkm').textContent='Do the block with your real arms, then tap it.';$('#bsc').textContent=g.ok;
   bT=setTimeout(()=>{if(bg!==g)return;if(g.n<10){const c=$('.w p.soft');if(c)c.textContent='Attack '+(g.n+1)+' of 10';$('#atk').textContent='Here it comes...';attack();return}
-    bg=null;const best=g.ok>(S.blockBest||0);if(best){S.blockBest=g.ok;save()}paint();reward('blocks',g.ok+' of 10 blocked!',g.ok>=9?'Nothing gets past you!':g.ok>=6?'Strong blocking! Can you beat it?':'Good try! Look where the attack is going first.')},1150)},
+    bg=null;const best=g.ok>(S.blockBest||0);if(best){S.blockBest=g.ok;save()}paint();reward('blocks',g.ok+' of 10 blocked!',g.ok>=9?'Nothing gets past you!':g.ok>=6?'Strong blocking! Can you beat it?':'Good try! Look where the attack is going first.')},1900)},
  hearw(d,e){const x=WORDS[d.i];speak(x[3],x[4]);document.querySelectorAll('.num.hit').forEach(n=>n.classList.remove('hit'));if(!wq){e.classList.add('hit');const v=$('svg',e);if(v&&x[6]){v._p=PO.ready;play(v,[[x[6](),380],[x[6](),500]],()=>{})}}},
  wquiz(){const pool=WORDS.map((x,i)=>i).filter(i=>WORDS[i][6]&&WORDS[i][0]!=='call'),sh=a=>{a=a.slice();for(let i=a.length-1;i;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   wq={n:0,ok:0,q:sh(pool).slice(0,8).map((a,k)=>({a,pic:k%2===1,o:sh([a,...sh(pool.filter(i=>i!==a&&WORDS[i][0]===WORDS[a][0])).slice(0,2),...sh(pool.filter(i=>i!==a&&WORDS[i][0]!==WORDS[a][0])).slice(0,2)].slice(0,3))}))};paint();},
@@ -812,7 +855,7 @@ const A={
   $(`[data-a=rep][data-i="${i}"]`)?.focus({preventScroll:true})},
  prev(){stop();step=Math.max(-1,step-1);paint(true)},next(){stop();step=Math.min(steps().length,step+1);paint(true)},
  jump(d){stop();step=+d.i;paint()},
- auto(){if(auto){stop();paint(true);return}step=-1;auto=1;const nx=()=>{const ms=showStep();auto=setTimeout(()=>{if(V!=='form'||step>=steps().length){stop();V==='form'&&paint(true);return}step++;quiet=true;paint(true);quiet=false;nx()},ms+(slowMo?1100:650))};quiet=true;paint(true);quiet=false;nx()},
+ auto(){if(auto){stop();paint(true);return}step=-1;auto=1;const nx=()=>{const ms=showStep();auto=setTimeout(()=>{if(V!=='form'||step>=steps().length){stop();V==='form'&&paint(true);return}step++;quiet=true;paint(true);quiet=false;nx()},ms+(slowMo?1800:/low|high|mid|up/.test(steps()[step]?.pose||'')?1500:850))};quiet=true;paint(true);quiet=false;nx()},
  replay(){stop();paint(true)},side(){camFront=!camFront;const r=auto;if(!r)paint(true);else{quiet=true;paint(true);quiet=false;const cv=$('#cam');Z3.go(cv,steps(),step+1,{front:camFront,slow:slowMo})}},slow(){slowMo=!slowMo;if(auto){quiet=true;paint(true);quiet=false}else paint(true);auto&&showStep()},
  part(d){stop();const p=P(),i=d.i;if(p.form[i]){delete p.form[i];save();paint(true);return}
   change(()=>{p.form[i]=true},'combo','Part '+(+i+1)+' learned!','You know it by heart. Ziggy is impressed!')},

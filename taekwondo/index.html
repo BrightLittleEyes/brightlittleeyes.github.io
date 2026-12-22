@@ -321,7 +321,7 @@ const guard={L:[35,140],R:[15,130]};
 const PO={
  ready:pose({}),
  /* juchum seogi (horse stance): feet wide, knees bent, back straight, fists in front */
- horse:pose({l:[60,-3],k:[-60,3],L:[24,-128],R:[-24,128],pl:.5,pk:.5,tn:1,fa:1,hd:0,lk:0}),
+ horse:pose({l:[43,7],k:[-43,-7],L:[24,-128],R:[-24,128],pl:.5,pk:.5,tn:1,fa:1,hd:0,lk:0}),
  low:s=>pose({...fs(s),...arm(s,[34,34])}),lowUp:s=>pose({...fs(s),...arm(s,[60,170])}),
  punch:s=>pose({...fs(s),...arm(s,[88,88])}),high:s=>pose({...fs(s),...arm(s,[118,168])}),mid:s=>pose({...fs(s),...arm(s,[58,148])}),
  /* stances, hands resting on the belt */
@@ -467,7 +467,7 @@ function at(a,b,u){
   S.hip=add([mid[0],0,mid[2]],F,span*(bias-.5));
   const lim=(s,q)=>{const t=add(S.hip,rgt(h),q*11),d=Math.hypot(t[0]-S[s][0],t[2]-S[s][2]);return S[s][1]>30?99:S[s][1]+7+Math.sqrt(Math.max(300,87*87-d*d))};
   S.look=h+Math.max(-82,Math.min(82,b.h-h))*ez(u/.2);S.lead=Math.sin(Math.PI*Math.min(1,u/.8))*7;
-  S.low=low;S.hip[1]=Math.min(90-25*low,lim('l',-1),lim('r',1));
+  S.low=low;S.hip[1]=Math.min(90-14*low,lim('l',-1),lim('r',1));
   S.bob=Math.max(0,x-Math.abs(x-.5));
   return S;
 }

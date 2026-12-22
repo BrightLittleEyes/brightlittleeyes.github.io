@@ -345,16 +345,18 @@ const runs=new WeakMap();
 function play(svg,q,end){
   if(!svg)return;
   cancelAnimationFrame(runs.get(svg)||0);
-  if(still){svg.innerHTML=draw(q[Math.floor(q.length/2)][0]);end&&end();return}
+  svg._busy=true;svg._q=null;
   let i=0,from=svg._p||q[0][0],t0=performance.now();
-  const f=t=>{
+  const f=()=>{const t=performance.now();
     while(i<q.length&&t-t0>=q[i][1]){t0+=q[i][1];from=q[i][0];i++}
-    if(i>=q.length){const z=w(from,{r:0});svg._p=z;svg.innerHTML=draw(z);end?end():idle(svg);return}
+    if(i>=q.length){const z=w(from,{r:0});svg._p=z;svg.innerHTML=draw(z);svg._busy=false;const n=svg._q;if(n){svg._q=null;n()}else end?end():idle(svg);return}
     const a=q[i][0].b>=0&&from.b<0?w(from,{b:q[i][0].b}):q[i][0].b<0&&from.b>=0?w(from,{b:-1}):from;
     let u=Math.max(0,(t-t0)/q[i][1]);u=u*u*(3-2*u);
     svg._p=lerp(a,q[i][0],u);svg.innerHTML=draw(svg._p,Math.sin(t/110));runs.set(svg,requestAnimationFrame(f))};
   runs.set(svg,requestAnimationFrame(f));
 }
+/* let him finish the move he is doing, then do the newest one asked for */
+const after=(svg,go)=>{if(!svg)return;if(svg._busy)svg._q=go;else go()};
 /* breathing, so he looks awake */
 function idle(svg){
   if(still||!svg.isConnected)return;const b=svg._p||PO.ready;let last=0;
@@ -466,9 +468,9 @@ const runs=new WeakMap();
 /* play move i (1 is the first move) on a canvas */
 function go(cv,st,i,o={}){
   cancelAnimationFrame(runs.get(cv)||0);const p=poses(st),b=p[Math.min(i,p.length-1)],a=p[Math.max(0,Math.min(i,p.length-1)-1)],turn=Math.abs(b.h-a.h),ms=(i?750+turn*3.6:1)*(o.slow?2.4:1),t0=performance.now();
-  const fr=t=>{if(!cv.isConnected)return;const u=still||!i?1:Math.min(1,(t-t0)/ms),S=at(a,b,u);S.shout=b.kihap&&u>.75;draw(cv,S,st,i,o);if(u<1)runs.set(cv,requestAnimationFrame(fr))};
-  fr(still?t0+ms:t0);
-  if(!cv._ro){cv._ro=new ResizeObserver(()=>{if(cv._redo)cv._redo()});cv._ro.observe(cv)}
+  const fr=()=>{if(!cv.isConnected)return;const t=performance.now(),u=!i?1:Math.min(1,(t-t0)/ms),S=at(a,b,u);S.shout=b.kihap&&u>.75;draw(cv,S,st,i,o);cv._on=u<1;if(u<1)runs.set(cv,requestAnimationFrame(fr))};
+  fr(t0);
+  if(!cv._ro){cv._ro=new ResizeObserver(()=>{if(cv._redo&&!cv._on)cv._redo()});cv._ro.observe(cv)}
   cv._redo=()=>{const S=at(a,b,1);S.shout=b.kihap;draw(cv,S,st,i,o)};
   document.fonts?.ready;
   return ms;
@@ -573,11 +575,14 @@ service(){
 };
 function paint(stay){
   const y=scrollY;$('#top').hidden=V==='home';$('#ttl').textContent=V==='form'?S.formName:TT[V];
+  setTimeout(()=>{if(V==='watch'&&W&&!stay)wGo()},0);
+  const sel=V==='home'?'.mat svg':'.stage svg',old=stay&&V!=='form'&&V===paint.v?$(sel):null;paint.v=V;
   app.innerHTML=G[V]();scrollTo(0,stay?y:0);
+  const nw=old&&$(sel);if(nw){old.setAttribute('aria-label',nw.getAttribute('aria-label'));nw.replaceWith(old);if(!old._busy)old.innerHTML=draw(old._p||PO.ready)}
+  if(nw)return;
   if(V==='home')live('.mat svg',PO.ready,stay?null:M.bow.q);
   if(V==='count'&&game)live('.stage svg',PO.ready);
-  if(V==='watch'&&W)wGo();
-  if(V==='kicks')live('.stage svg',PO.ready,stay?null:M[kickNow].q);
+    if(V==='kicks')live('.stage svg',PO.ready,stay?null:M[kickNow].q);
   if(V==='form'&&steps().length&&!quiet)showStep();
 }
 /* a change from another device: don't wipe what someone is typing */
@@ -628,7 +633,7 @@ const A={
  yt(d){back=document.activeElement;const p=$('#pop');p.innerHTML=`<div class="pc" style="width:min(900px,100%)"><iframe class="yt" src="https://www.youtube-nocookie.com/embed/${d.y}?rel=0&playsinline=1&autoplay=1" title="${esc(d.n)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe><div class="tx"><h2 id="pt" style="font-size:24px">${esc(d.n)}</h2><div class="row" style="margin-top:12px"><button class="btn" data-a="close">Done</button></div></div></div>`;p.hidden=false;$('#pop .btn').focus()},
  go:d=>go(d.v),close:shut,
  again:d=>{play($('#pop svg'),M[d.m].q)},
- hello(){const k=Object.keys(M).filter(k=>M[k].how&&open(k));A.hello.i=((A.hello.i??-1)+1)%k.length;play($('.mat svg'),M[k[A.hello.i]].q)},
+ hello(){const k=[...new Set(['bow','front','combo','round','side',...Object.keys(M).filter(k=>M[k].how&&open(k))])],v=$('.mat svg');A.hello.i=((A.hello.i??0)+1)%k.length;const m=M[k[A.hello.i]].q;after(v,()=>play(v,m))},
  show:d=>reward(d.m,M[d.m].n+'!','Can you do it too?'),
  locked:(d,e)=>{const s=$('small',e);s.textContent='To unlock: '+M[d.m].how},
  belt(d){const b=S.belts[d.i],k=id(b);
@@ -644,12 +649,12 @@ const A={
   const m=game.miss;game=null;
   if(m<=2)change(()=>{P().count=true},'combo','All 10 in order!','Now say all 10 to someone at home without looking.');
   else{paint(true);reward('combo','You got to 10!','Ziggy counted '+m+' mix-ups. Play again with 2 or fewer to finish the mission.')}},
- kick(d){kickNow=d.k;paint(true);play($('.stage svg'),M[kickNow].q)},
- demo(){play($('.stage svg'),slow(M[kickNow].q))},
- rep(d){const p=P().kicks[kickNow],i=+d.i;if(p[i]>=GOAL){play($('.stage svg'),M[kickNow].q);return}
+ kick(d){kickNow=d.k;paint(true);face($('.stage svg'),false);play($('.stage svg'),M[kickNow].q)},
+ demo(){const v=$('.stage svg');face(v,false);play(v,slow(M[kickNow].q))},
+ rep(d){const p=P().kicks[kickNow],i=+d.i,kq=M[kickNow].q.map(([a,m])=>[a,m*.75]),hit=()=>{const v=$('.stage svg');after(v,()=>{face(v,i===0);play(v,kq)})};if(p[i]>=GOAL){hit();return}
   say(p[i]);const was=kDone(P(),kickNow);
   change(()=>{p[i]++},null);
-  if($('#pop').hidden){if(!was&&kDone(P(),kickNow))reward(kickNow,KICKS[kickNow].n+'s done!','10 on each leg. Strong work!');else play($('.stage svg'),M[kickNow].q)}
+  if($('#pop').hidden){if(!was&&kDone(P(),kickNow))reward(kickNow,KICKS[kickNow].n+'s done!','10 on each leg. Strong work!');else hit()}
   $(`[data-a=rep][data-i="${i}"]`)?.focus({preventScroll:true})},
  prev(){stop();step=Math.max(0,step-1);paint(true)},next(){stop();step=Math.min(steps().length,step+1);paint(true)},
  jump(d){stop();step=+d.i;paint()},

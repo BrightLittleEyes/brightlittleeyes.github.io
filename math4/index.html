@@ -2393,16 +2393,18 @@ const runs=new WeakMap();
 function play(svg,q,end){
   if(!svg)return;
   cancelAnimationFrame(runs.get(svg)||0);
-  if(still){svg.innerHTML=draw(q[Math.floor(q.length/2)][0]);end&&end();return}
+  svg._busy=true;svg._q=null;
   let i=0,from=svg._p||q[0][0],t0=performance.now();
-  const f=t=>{
+  const f=()=>{const t=performance.now();
     while(i<q.length&&t-t0>=q[i][1]){t0+=q[i][1];from=q[i][0];i++}
-    if(i>=q.length){const z=w(from,{r:0});svg._p=z;svg.innerHTML=draw(z);end?end():idle(svg);return}
+    if(i>=q.length){const z=w(from,{r:0});svg._p=z;svg.innerHTML=draw(z);svg._busy=false;const n=svg._q;if(n){svg._q=null;n()}else end?end():idle(svg);return}
     const a=q[i][0].b>=0&&from.b<0?w(from,{b:q[i][0].b}):q[i][0].b<0&&from.b>=0?w(from,{b:-1}):from;
     let u=Math.max(0,(t-t0)/q[i][1]);u=u*u*(3-2*u);
     svg._p=lerp(a,q[i][0],u);svg.innerHTML=draw(svg._p,Math.sin(t/110));runs.set(svg,requestAnimationFrame(f))};
   runs.set(svg,requestAnimationFrame(f));
 }
+/* let him finish the move he is doing, then do the newest one asked for */
+const after=(svg,go)=>{if(!svg)return;if(svg._busy)svg._q=go;else go()};
 /* breathing, so he looks awake */
 function idle(svg){
   if(still||!svg.isConnected)return;const b=svg._p||PO.ready;let last=0;
